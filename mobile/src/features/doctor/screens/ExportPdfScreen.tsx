@@ -50,6 +50,7 @@ export const ExportPdfScreen: React.FC<ExportPdfScreenProps> = ({ caseId, onBack
   // Ngôn ngữ của tài liệu PDF tạo ra (riêng biệt khỏi giao diện hệ thống)
   const [pdfLanguage, setPdfLanguage] = useState<'vi' | 'en'>('vi');
   const [includeGradCam, setIncludeGradCam] = useState<boolean>(true);
+  const [includeSuspiciousOverlay, setIncludeSuspiciousOverlay] = useState<boolean>(true);
   const [pdfVersion] = useState<string>('V1.0 - Tiêu chuẩn lâm sàng');
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
 
@@ -146,7 +147,11 @@ export const ExportPdfScreen: React.FC<ExportPdfScreenProps> = ({ caseId, onBack
     );
   }
 
-  const buildReportData = (lang: 'vi' | 'en', attachGradCam: boolean): ClinicalReportData => {
+  const buildReportData = (
+    lang: 'vi' | 'en',
+    attachGradCam: boolean,
+    attachSuspicious: boolean = true,
+  ): ClinicalReportData => {
     const predictedClass: 'Benign' | 'Malignant' | 'Normal' =
       currentCase.aiLabelSummary === 'Ác tính'
         ? 'Malignant'
@@ -199,9 +204,13 @@ export const ExportPdfScreen: React.FC<ExportPdfScreenProps> = ({ caseId, onBack
         imageUri: img.uri || img.filePath,
         hasGradCam: img.hasGradCam,
         gradCamUri: img.gradcamUri || undefined,
+        suspiciousOverlayUri: img.suspiciousOverlayUri || undefined,
+        suspiciousCount: img.suspiciousCount || img.suspiciousRegions?.length || 0,
+        suspiciousRegions: img.suspiciousRegions || [],
       })),
       language: lang,
       includeGradCam: attachGradCam,
+      includeSuspiciousOverlay: attachSuspicious,
       version: pdfVersion,
     };
   };
@@ -209,7 +218,7 @@ export const ExportPdfScreen: React.FC<ExportPdfScreenProps> = ({ caseId, onBack
   const handleGeneratePdf = async () => {
     setIsGenerating(true);
     try {
-      const reportData = buildReportData(pdfLanguage, includeGradCam);
+      const reportData = buildReportData(pdfLanguage, includeGradCam, includeSuspiciousOverlay);
       const generated = await PdfReportService.exportCasePdf(reportData);
 
       // Lưu trữ bền vững vào kho lưu trữ mã hóa cục bộ (Chính sách 3A)
@@ -261,7 +270,11 @@ export const ExportPdfScreen: React.FC<ExportPdfScreenProps> = ({ caseId, onBack
 
       // Nếu tệp chưa có URI vật lý (ví dụ bản mẫu ban đầu), biên dịch ngay lập tức
       if (!targetUri) {
-        const reportData = buildReportData(selectedPdfToShare.language, selectedPdfToShare.hasGradCam);
+        const reportData = buildReportData(
+          selectedPdfToShare.language,
+          selectedPdfToShare.hasGradCam,
+          selectedPdfToShare.hasSuspiciousOverlay ?? true,
+        );
         const compiled = await PdfReportService.exportCasePdf(reportData);
         targetUri = compiled.fileUri;
       }
@@ -285,7 +298,11 @@ export const ExportPdfScreen: React.FC<ExportPdfScreenProps> = ({ caseId, onBack
 
   const handleDirectPrint = async (item: ExportedPdfItem) => {
     try {
-      const reportData = buildReportData(item.language, item.hasGradCam);
+      const reportData = buildReportData(
+        item.language,
+        item.hasGradCam,
+        item.hasSuspiciousOverlay ?? true,
+      );
       await PdfReportService.printDirectly(reportData);
     } catch (err: any) {
       console.error('[ExportPdfScreen] Lỗi khi in:', err);
@@ -354,13 +371,25 @@ export const ExportPdfScreen: React.FC<ExportPdfScreenProps> = ({ caseId, onBack
           />
 
           {/* Tùy chọn đính kèm Grad-CAM */}
-          <View style={{ marginBottom: spacing.md }}>
+          <View style={{ marginBottom: spacing.sm }}>
             <Checkbox
               checked={includeGradCam}
               onValueChange={setIncludeGradCam}
               label={t(
                 'doctor_detail.pdf_attach_gradcam',
                 'Đính kèm bản đồ nhiệt Grad-CAM của từng lát cắt',
+              )}
+            />
+          </View>
+
+          {/* Tùy chọn đính kèm Vùng nghi ngờ */}
+          <View style={{ marginBottom: spacing.md }}>
+            <Checkbox
+              checked={includeSuspiciousOverlay}
+              onValueChange={setIncludeSuspiciousOverlay}
+              label={t(
+                'doctor_detail.pdf_attach_suspicious_overlay',
+                'Đính kèm ảnh viền phổi & vùng nghi ngờ đã khoanh',
               )}
             />
           </View>

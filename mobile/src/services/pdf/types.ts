@@ -1,3 +1,15 @@
+export interface SuspiciousRegionPdfData {
+  id: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  camMax: number;
+  camMean?: number;
+  areaPx?: number;
+  areaPercent?: number;
+}
+
 export interface ClinicalReportData {
   caseCode: string;
   patientName: string;
@@ -29,9 +41,13 @@ export interface ClinicalReportData {
     imageUri?: string;
     hasGradCam?: boolean;
     gradCamUri?: string;
+    suspiciousOverlayUri?: string;
+    suspiciousCount?: number;
+    suspiciousRegions?: SuspiciousRegionPdfData[];
   }[];
   language: 'vi' | 'en';
   includeGradCam: boolean;
+  includeSuspiciousOverlay?: boolean;
   version?: string;
 }
 
@@ -43,5 +59,5 @@ export interface ExportedPdfResult {
   fileSize: string;
   language: 'vi' | 'en';
   hasGradCam: boolean;
+  hasSuspiciousOverlay?: boolean;
 }
-

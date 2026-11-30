@@ -50,7 +50,7 @@ export class PdfReportService {
           benignScore: 'Khả năng Lành tính (Benign)',
           malignantScore: 'Khả năng Ác tính (Malignant)',
           normalScore: 'Khả năng Bình thường (Normal)',
-          slicesSectionTitle: 'HÌNH ẢNH LÁT CẮT CT & BẢN ĐỒ NHIỆT GRAD-CAM',
+          slicesSectionTitle: 'HÌNH ẢNH LÁT CẮT CT & BẢN ĐỒ NHIỆT / VÙNG KHOANH TỔN THƯƠNG',
           doctorAssessment: 'ĐÁNH GIÁ LÂM SÀNG & KHUYẾN NGHỊ BÁC SĨ',
           doctorSignature: 'Chữ ký Bác sĩ chẩn đoán',
           disclaimerTitle: 'LƯU Ý PHÁP LÝ & Y KHOA:',
@@ -60,6 +60,13 @@ export class PdfReportService {
           classMalignant: 'Nguy cơ Ác tính (Malignant)',
           classNormal: 'Bình thường (Normal)',
           gradcamNote: 'Vùng kích hoạt Gradient-weighted Class Activation Mapping (Grad-CAM)',
+          suspiciousNote: 'Vùng nghi ngờ đã khoanh (Viền phổi & Khung tổn thương)',
+          suspiciousTableTitle: 'Tọa độ & đặc trưng tổn thương nghi ngờ',
+          suspiciousColId: 'Vùng',
+          suspiciousColCoords: 'Tọa độ khung [x, y, w, h]',
+          suspiciousColCamMax: 'CAM Max',
+          suspiciousColArea: 'Diện tích',
+          origNote: 'Lát cắt gốc 2D',
         }
       : {
           title: 'LUNG CT SCAN DIAGNOSTIC REPORT',
@@ -83,7 +90,7 @@ export class PdfReportService {
           benignScore: 'Benign Probability',
           malignantScore: 'Malignant Probability',
           normalScore: 'Normal Probability',
-          slicesSectionTitle: 'CT SLICE IMAGES & GRAD-CAM HEATMAP',
+          slicesSectionTitle: 'CT SLICE IMAGES & GRAD-CAM / SUSPICIOUS LESIONS OVERLAY',
           doctorAssessment: 'CLINICAL EVALUATION & RECOMMENDATIONS',
           doctorSignature: 'Physician Signature',
           disclaimerTitle: 'MEDICAL & LEGAL DISCLAIMER:',
@@ -93,6 +100,13 @@ export class PdfReportService {
           classMalignant: 'Malignant Risk',
           classNormal: 'Normal',
           gradcamNote: 'Gradient-weighted Class Activation Mapping (Grad-CAM) Activation Region',
+          suspiciousNote: 'Suspicious Regions Overlay (Lung Contours & Bounding Boxes)',
+          suspiciousTableTitle: 'Detected Suspicious Lesion Coordinates & Metrics',
+          suspiciousColId: 'Region',
+          suspiciousColCoords: 'Bounding Box [x, y, w, h]',
+          suspiciousColCamMax: 'Peak CAM',
+          suspiciousColArea: 'Area',
+          origNote: 'Original 2D CT Slice',
         };
 
     const predictedText =
@@ -123,7 +137,7 @@ export class PdfReportService {
               slice.imageUri
                 ? `<div class="img-box">
                     <img src="${slice.imageUri}" alt="CT Slice" />
-                    <span class="img-caption">Lát cắt gốc 2D</span>
+                    <span class="img-caption">${labels.origNote}</span>
                   </div>`
                 : ''
             }
@@ -135,7 +149,48 @@ export class PdfReportService {
                   </div>`
                 : ''
             }
+            ${
+              data.includeSuspiciousOverlay && slice.suspiciousOverlayUri
+                ? `<div class="img-box">
+                    <img src="${slice.suspiciousOverlayUri}" alt="Suspicious Overlay" />
+                    <span class="img-caption">${labels.suspiciousNote}</span>
+                  </div>`
+                : ''
+            }
           </div>
+          ${
+            data.includeSuspiciousOverlay && slice.suspiciousRegions && slice.suspiciousRegions.length > 0
+              ? `
+              <div class="suspicious-table-box">
+                <div class="suspicious-table-title">${labels.suspiciousTableTitle} (${slice.suspiciousRegions.length} ${labels.suspiciousColId.toLowerCase()}):</div>
+                <table class="suspicious-table">
+                  <thead>
+                    <tr>
+                      <th style="width: 15%;">${labels.suspiciousColId}</th>
+                      <th style="width: 35%;">${labels.suspiciousColCoords}</th>
+                      <th style="width: 25%;">${labels.suspiciousColCamMax}</th>
+                      <th style="width: 25%;">${labels.suspiciousColArea}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${slice.suspiciousRegions
+                      .map(
+                        (reg) => `
+                      <tr>
+                        <td style="text-align: center; font-weight: 700;">#${reg.id}</td>
+                        <td style="font-family: monospace;">[x=${reg.x}, y=${reg.y}, w=${reg.w}, h=${reg.h}]</td>
+                        <td style="font-weight: 600; color: rgb(211, 47, 47);">${reg.camMax.toFixed(2)}</td>
+                        <td>${reg.areaPx || 0} px ${reg.areaPercent ? `(${reg.areaPercent.toFixed(2)}%)` : ''}</td>
+                      </tr>
+                    `,
+                      )
+                      .join('')}
+                  </tbody>
+                </table>
+              </div>
+            `
+              : ''
+          }
         </div>
       `,
       )
@@ -295,6 +350,38 @@ export class PdfReportService {
       margin-top: 4px;
       display: block;
     }
+    .suspicious-table-box {
+      margin-top: 10px;
+      padding: 8px 10px;
+      background: rgb(255, 255, 255);
+      border: 1px solid rgb(223, 225, 230);
+      border-radius: 4px;
+    }
+    .suspicious-table-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: rgb(7, 71, 166);
+      margin-bottom: 6px;
+    }
+    .suspicious-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+    .suspicious-table th {
+      background-color: rgb(244, 245, 247);
+      color: rgb(66, 82, 110);
+      padding: 4px 8px;
+      border: 1px solid rgb(223, 225, 230);
+      text-align: left;
+      font-weight: 600;
+    }
+    .suspicious-table td {
+      padding: 4px 8px;
+      border: 1px solid rgb(223, 225, 230);
+      font-size: 11px;
+      color: rgb(23, 43, 77);
+    }
     .signature-box {
       margin-top: 25px;
       display: flex;
@@ -417,7 +504,7 @@ export class PdfReportService {
 
   <div class="signature-box">
     <div class="signature-content">
-      <div style="font-size: 11px; color: rgb(94, 108, 132); margin-bottom: 4px;">Ngày ${new Date().getDate()} tháng ${new Date().getMonth() + 1} năm ${new Date().getFullYear()}</div>
+      <div style="font-size: 11px; color: rgb(94, 108, 132); margin-bottom: 4px;">${isVi ? `Ngày ${new Date().getDate()} tháng ${new Date().getMonth() + 1} năm ${new Date().getFullYear()}` : `Date: ${new Date().toLocaleDateString('en-US')}`}</div>
       <div style="font-weight: 700; color: rgb(9, 30, 66);">${labels.doctorSignature}</div>
       <div class="signature-line">${data.doctorName}</div>
     </div>
@@ -447,6 +534,7 @@ export class PdfReportService {
       data.slices.map(async (slice) => {
         let resolvedImageUri = slice.imageUri;
         let resolvedGradCamUri = slice.gradCamUri;
+        let resolvedSuspiciousOverlayUri = slice.suspiciousOverlayUri;
 
         if (
           resolvedImageUri &&
@@ -492,10 +580,30 @@ export class PdfReportService {
           }
         }
 
+        if (
+          resolvedSuspiciousOverlayUri &&
+          !resolvedSuspiciousOverlayUri.startsWith('data:') &&
+          !resolvedSuspiciousOverlayUri.startsWith('http://') &&
+          !resolvedSuspiciousOverlayUri.startsWith('https://')
+        ) {
+          try {
+            const base64 = await readFileAsBase64(resolvedSuspiciousOverlayUri);
+            if (base64) {
+              const mime = resolvedSuspiciousOverlayUri.toLowerCase().endsWith('.png')
+                ? 'image/png'
+                : 'image/jpeg';
+              resolvedSuspiciousOverlayUri = `data:${mime};base64,${base64}`;
+            }
+          } catch (err) {
+            console.warn('[PdfReportService] Không thể nạp Base64 ảnh Suspicious Overlay:', err);
+          }
+        }
+
         return {
           ...slice,
           imageUri: resolvedImageUri,
           gradCamUri: resolvedGradCamUri,
+          suspiciousOverlayUri: resolvedSuspiciousOverlayUri,
         };
       }),
     );
@@ -540,6 +648,7 @@ export class PdfReportService {
       fileSize: '1.2 MB',
       language: data.language,
       hasGradCam: data.includeGradCam,
+      hasSuspiciousOverlay: Boolean(data.includeSuspiciousOverlay),
     };
   }
 

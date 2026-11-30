@@ -46,10 +46,26 @@ describe('PDF-01: PdfReportService Unit Tests', () => {
         imageUri: 'file:///data/user/0/com.anonymous.mobile/files/slice_45.png',
         hasGradCam: true,
         gradCamUri: 'file:///data/user/0/com.anonymous.mobile/files/gradcam_45.png',
+        suspiciousOverlayUri: 'file:///data/user/0/com.anonymous.mobile/files/suspicious_45.png',
+        suspiciousCount: 1,
+        suspiciousRegions: [
+          {
+            id: 1,
+            x: 174,
+            y: 272,
+            w: 72,
+            h: 54,
+            camMax: 0.88,
+            camMean: 0.64,
+            areaPx: 2494,
+            areaPercent: 0.95,
+          },
+        ],
       },
     ],
     language: 'vi',
     includeGradCam: true,
+    includeSuspiciousOverlay: true,
   };
 
   beforeEach(() => {
@@ -69,6 +85,11 @@ describe('PDF-01: PdfReportService Unit Tests', () => {
     expect(html).toContain('LƯU Ý PHÁP LÝ & Y KHOA:');
     expect(html).toContain('slice_45.png');
     expect(html).toContain('gradcam_45.png');
+    expect(html).toContain('suspicious_45.png');
+    expect(html).toContain('Vùng nghi ngờ đã khoanh');
+    expect(html).toContain('[x=174, y=272, w=72, h=54]');
+    expect(html).toContain('0.88');
+    expect(html).toContain('2494 px (0.95%)');
   });
 
   test('2. generateHtmlReport (English) sinh đúng thuật ngữ y khoa song ngữ', () => {
@@ -97,6 +118,7 @@ describe('PDF-01: PdfReportService Unit Tests', () => {
     expect(result.fileUri).toContain('BaoCao_CT_CA-2026-9901_vi.pdf');
     expect(result.language).toBe('vi');
     expect(result.hasGradCam).toBe(true);
+    expect(result.hasSuspiciousOverlay).toBe(true);
     expect(result.fileSize).toBeDefined();
   });
 
