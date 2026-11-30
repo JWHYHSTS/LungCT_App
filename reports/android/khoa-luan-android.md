@@ -435,9 +435,10 @@ Thực nghiệm đo lường thời gian suy luận kỹ thuật trên môi trư
        | **TOTAL RSS** | **`1,075.4 MB`** (`1,075,448 KB`) | Tổng không gian bộ nhớ tiến trình thường trú |
   4. **Kiểm chứng Vòng đời lưu trữ SQLCipher & Mã hóa trên đĩa**:
      - Ca bệnh `CA-2026-000001 • Nguyễn Văn A` sau khi phân tích được cập nhật nhãn `Ác tính`, hoàn tất ca bệnh và bảo toàn 100% dữ liệu điểm số trong cơ sở dữ liệu mã hóa SQLite / SQLCipher on-device.
-  5. **Kiểm chứng Xuất Báo cáo Y tế PDF Cục bộ**:
-     - Biên dịch thành công tệp `BaoCao_CT_CA-2026-000001_vi.pdf` (Dung lượng 1.2 MB) trực tiếp trên thiết bị bằng `expo-print`.
-     - Phiếu PDF hiển thị đầy đủ thông tin hành chính, biểu đồ thanh xác suất 3 lớp nhãn, chữ ký Bác sĩ chẩn đoán và điều khoản miễn trừ pháp lý y khoa lâm sàng.
+  5. **Kiểm chứng Xuất Báo cáo Y tế PDF Cục bộ (PDF-01 Nâng cao)**:
+     - Biên dịch thành công tệp `BaoCao_CT_CA-2026-000001_vi.pdf` (Dung lượng ~1.2 MB) trực tiếp trên thiết bị bằng `expo-print` hoàn toàn On-Device, không gửi dữ liệu ra máy chủ ngoại vi.
+     - Phiếu PDF hiển thị chuẩn y tế: thông tin hành chính ca bệnh, biểu đồ thanh xác suất 3 lớp nhãn, ảnh lát cắt gốc CT, bản đồ nhiệt Grad-CAM, ảnh viền phổi & vùng nghi ngờ đã khoanh (Suspicious Overlay), kèm **Bảng tọa độ và chỉ số định lượng tổn thương** (Hộp bao [x, y, w, h], Điểm CAM Max, Diện tích pixel và tỷ lệ %).
+     - Ứng dụng xử lý mã hóa Base64 Data URI cho toàn bộ ảnh nhúng vào HTML template, khắc phục triệt để rào cản an ninh WebView Android 11+ (`file:///` URI access), bảo đảm phiếu in kết xuất sắc nét và tương thích tính năng chia sẻ/in trực tiếp (`expo-sharing`).
   6. **Kiểm chứng Kiến trúc Offline-First & Sync Engine với Cloud Firestore**:
      - Trung tâm đồng bộ `SyncCenterModal` nhận diện trạng thái mạng `Trực tuyến`, đẩy ca bệnh và tổng kết phân loại AI lên Firestore thành công, xóa sạch hàng đợi Outbox (0 mục chờ gửi).
   7. **Kiểm chứng Quản trị viên (Admin) & Thống kê Thời gian thực**:
