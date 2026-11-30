@@ -1,4 +1,0 @@
-# GitHub Linguist configuration
-# Keep Jupyter Notebooks detectable while refreshing language statistics
-*.ipynb linguist-detectable=true
-mobile/src/** linguist-detectable=true
