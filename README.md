@@ -113,7 +113,7 @@ Dự án đã hoàn tất việc **tiếp nhận và kiểm kê tài nguyên đ�
 ### Hiện trạng tài nguyên đã có trong đồ án:
 
 1. **Sơ đồ kiến trúc & pipeline**: Đã tiếp nhận đầy đủ tại [`docs/architecture/`](docs/architecture/) gồm `LungCT_KienTruc.drawio` (4 trang) và `LungCT_Pipeline.drawio` (5 trang).
-2. **Notebook nghiên cứu**: Đã tiếp nhận `LungCT_Reproduction_Improved.ipynb` tại [`ai/notebooks/`](ai/notebooks/) (chứa 49 cell tái lập và cải tiến mô hình).
+2. **Notebook nghiên cứu**: Đã tiếp nhận `LungCT_Reproduction_Improved.ipynb` và `colab_target.ipynb` tại [`ai/notebooks/`](ai/notebooks/) phục vụ nghiên cứu và đối chứng thực nghiệm On-Device Grad-CAM.
 3. **Mô hình nguồn chính (Primary FP32)**: Đã tiếp nhận `LungCT_Primary_20261024T050904_329781Z.zip` (923 MB) kèm tệp xác thực `.sha256` khớp mã băm tuyệt đối tại [`ai/models/source/primary/`](ai/models/source/primary/).
 4. **Mô hình ứng viên nhẹ (LightCandidate FP16)**: Đã tiếp nhận `LungCT_LightCandidate_20261024T050904_329781Z.zip` (748.8 MB) tại [`ai/models/source/light_candidate/`](ai/models/source/light_candidate/) (đã tự động ghi nhận mã băm SHA256).
 5. **Bộ icon đồ họa chuẩn**: Đã tiếp nhận và lập đặc tả 48 icon y tế tại [`docs/requirements/LungCT_Icons_DacTa.md`](docs/requirements/LungCT_Icons_DacTa.md).
