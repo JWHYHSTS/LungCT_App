@@ -26,6 +26,8 @@
 # Native Module
 -keep class com.anonymous.mobile.LungCtPipelineModule { *; }
 -keep class com.anonymous.mobile.NativeCryptoVaultModule { *; }
+-keep class com.anonymous.mobile.LungCtNotificationsModule { *; }
+-keep class com.anonymous.mobile.LungCtMessagingService { *; }
 
 # SQLCipher keep rules
 -keep class net.zetetic.database.sqlcipher.** { *; }

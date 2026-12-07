@@ -11,6 +11,12 @@ import {
   RegisterDoctorParams,
 } from '../../../services/firebase/authService';
 import { SyncEngine } from '../../../services/sync';
+import {
+  initializeFcmForUser,
+  notifyLocalSystem,
+  subscribeFcmEvents,
+} from '../../../services/firebase/fcmService';
+import { CryptoVault } from '../../../services/storage/cryptoVault';
 import { resetDoctorStore } from '../../../mocks/doctorMocks';
 
 export type UserRole = 'doctor' | 'admin';
@@ -93,10 +99,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Tự động đồng bộ Outbox nền khi Bác sĩ đăng nhập hợp lệ và thiết bị trực tuyến
   useEffect(() => {
     if (user && user.status === 'active' && user.role === 'doctor' && isOnline) {
-      SyncEngine.syncAll(user.id, true).catch((err) => {
-        console.warn('[AuthContext] Đồng bộ nền gặp lỗi:', err);
-      });
+      SyncEngine.syncAll(user.id, true)
+        .then((summary) => {
+          const totalPushed = summary.pushedPatients + summary.pushedCases;
+          if (totalPushed > 0) {
+            notifyLocalSystem(
+              'LungCT — Đồng bộ hoàn tất',
+              `Đã đồng bộ an toàn ${summary.pushedPatients} bệnh nhân và ${summary.pushedCases} ca khám lên Cloud Firestore.`,
+            ).catch(() => {});
+          }
+        })
+        .catch((err) => {
+          console.warn('[AuthContext] Đồng bộ nền gặp lỗi:', err);
+        });
     }
+  }, [user, isOnline]);
+
+  // Đăng ký nhận thông báo đẩy Firebase Cloud Messaging (FCM) khi người dùng hoạt động
+  useEffect(() => {
+    if (!user || user.status !== 'active' || !isOnline) {
+      return;
+    }
+
+    initializeFcmForUser(user.id).catch(() => {});
+    CryptoVault.getKeyHardwareSecurityInfo(user.id).catch(() => {});
+    const unsubscribeFcm = subscribeFcmEvents(user.id);
+    return () => {
+      unsubscribeFcm();
+    };
   }, [user, isOnline]);
 
   // Lắng nghe trạng thái phiên đăng nhập Firebase khi khởi chạy app

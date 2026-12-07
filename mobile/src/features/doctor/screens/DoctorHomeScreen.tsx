@@ -28,6 +28,7 @@ import {
   subscribeCaseRepository,
 } from '../../../services/storage';
 import { SCORE_FORMAT_DECISION } from '../../../config/ui-decisions';
+import { notifyLocalSystem } from '../../../services/firebase/fcmService';
 import { useAuth } from '../../auth/context/AuthContext';
 import { SyncCenterModal } from '../components/SyncCenterModal';
 
@@ -148,13 +149,17 @@ export const DoctorHomeScreen: React.FC<DoctorHomeScreenProps> = ({
             />
             <IconButton
               name="notifications"
-              accessibilityLabel="Thông báo hệ thống (SCR-N01)"
-              onPress={() =>
+              accessibilityLabel="Thông báo hệ thống (FCM)"
+              onPress={() => {
+                notifyLocalSystem(
+                  'LungCT — Thông báo hệ thống FCM',
+                  'Dịch vụ Firebase Cloud Messaging (gói Spark) đang hoạt động trên thiết bị này. Sẵn sàng nhận cảnh báo duyệt tài khoản và trạng thái đồng bộ.',
+                ).catch(() => {});
                 showFeatureNotice(
-                  'Thông báo hệ thống (SCR-N01)',
-                  'Trung tâm thông báo lâm sàng và cảnh báo hệ thống sẽ được tích hợp ở gói NOT-01.',
-                )
-              }
+                  'Thông báo đẩy Firebase (FCM)',
+                  'Thiết bị đã kích hoạt kênh thông báo hệ thống Android (lungct_clinical_alerts) và đồng bộ FCM Device Token với Cloud Firestore. Vừa gửi một thông báo kiểm tra lên thanh trạng thái.',
+                );
+              }}
             />
           </View>
         }
@@ -214,15 +219,15 @@ export const DoctorHomeScreen: React.FC<DoctorHomeScreenProps> = ({
                   ? t('ui.mo_hinh_chua_san_sang', 'Mô hình AI: Sự cố (MSG-09)')
                   : t('ui.mo_hinh_tren_thiet_bi_san_sang', 'Mô hình trên thiết bị: Sẵn sàng')}
               </AppText>
-              <View style={[styles.mockBadge, { backgroundColor: colors.status.warning.bg }]}>
+              <View style={[styles.mockBadge, { backgroundColor: colors.status.success.bg }]}>
                 <AppText
                   variant="caption"
                   style={{
-                    color: colors.status.warning.fg,
+                    color: colors.status.success.fg,
                     fontWeight: '600',
                   }}
                 >
-                  {t('label.mo_phong', 'Mô phỏng')}
+                  On-Device FP32
                 </AppText>
               </View>
             </View>

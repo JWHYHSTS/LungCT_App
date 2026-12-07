@@ -10,7 +10,8 @@ class LungCtNativePackage : ReactPackage {
   override fun createNativeModules(reactContext: ReactApplicationContext): List<NativeModule> {
     return listOf(
       LungCtPipelineModule(reactContext),
-      NativeCryptoVaultModule(reactContext)
+      NativeCryptoVaultModule(reactContext),
+      LungCtNotificationsModule(reactContext)
     )
   }
 
