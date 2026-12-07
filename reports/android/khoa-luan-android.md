@@ -46,11 +46,11 @@
   - [3.5 Thiết kế giao diện người dùng](#35-thiết-kế-giao-diện-người-dùng)
 - [CHƯƠNG 4: CÀI ĐẶT, THỰC NGHIỆM VÀ ĐÁNH GIÁ](#chương-4-cài-đặt-thực-nghiệm-và-đánh-giá)
   - [4.1 Môi trường cài đặt và triển khai](#41-môi-trường-cài-đặt-và-triển-khai)
-  - [4.2 Cài đặt các dịch vụ đám mây Firebase (Authentication, Firestore, Storage)](#42-cài-đặt-các-dịch-vụ-đám-mây-firebase-authentication-firestore-storage)
-  - [4.3 Cài đặt ứng dụng React Native và Tầng suy luận On-Device Android](#43-cài-đặt-ứng-dụng-react-native-và-tầng-suy-luận-on-device-android)
-  - [4.4 Cấu hình, đóng gói và phát hành phân hệ Android](#44-cấu-hình-đóng-gói-và-phát-hành-phân-hệ-android)
+  - [4.2 Chuyển đổi và tích hợp mô hình trên thiết bị](#42-chuyển-đổi-và-tích-hợp-mô-hình-trên-thiết-bị)
+  - [4.3 Cài đặt ứng dụng React Native và các dịch vụ Firebase](#43-cài-đặt-ứng-dụng-react-native-và-các-dịch-vụ-firebase)
+  - [4.4 Cấu hình, đóng gói và phát hành ứng dụng Android](#44-cấu-hình-đóng-gói-và-phát-hành-ứng-dụng-android)
   - [4.5 Thực nghiệm và đo lường kết quả](#45-thực-nghiệm-và-đo-lường-kết-quả)
-  - [4.6 Đánh giá và so sánh hai phân hệ Android - iOS](#46-đánh-giá-và-so-sánh-hai-phân-hệ-android---ios)
+  - [4.6 Đánh giá kết quả và đối sánh phạm vi đề tài](#46-đánh-giá-kết-quả-và-đối-sánh-phạm-vi-đề-tài)
 - [CHƯƠNG 5: KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN](#chương-5-kết-luận-và-hướng-phát-triển)
   - [5.1 Kết quả đạt được](#51-kết-quả-đạt-được)
   - [5.2 Hạn chế](#52-hạn-chế)
@@ -65,7 +65,7 @@ Ung thư phổi hiện là loại ung thư phổ biến hàng đầu và là ngu
 
 Khóa luận này nghiên cứu và phát triển **phân hệ Android** trong giải pháp di động toàn diện **LungCT**, hỗ trợ bác sĩ đánh giá phân loại ảnh CT phổi ngay trên điện thoại thông minh. Dựa trên đề cương đã được phê duyệt, đề tài được nâng cấp về mặt kiến trúc: Chuyển đổi mô hình học sâu lai kết hợp giữa mạng nơ-ron tích chập và biến đổi thị giác **AACNN-ViT Adaptive** sang định dạng tối ưu **ONNX Runtime Mobile (FP32)** kết hợp khối **Fusion LiteRT (FP32)**, cho phép **thực thi suy luận phân loại 3 lớp trực tiếp trên thiết bị (On-Device Edge AI) hoàn toàn ngoại tuyến không cần kết nối mạng Internet**.
 
-Về mặt thực nghiệm kỹ thuật, pipeline suy luận phân loại đã chạy thành công trên máy ảo Android Emulator x86_64 API 34 và điện thoại vật lý Xiaomi Redmi Note 12 Turbo (Android 14) với thời gian suy luận kỹ thuật đạt ~1.580 ms trong ứng dụng APK (đối với lát cắt CT đối chứng; không gọi là độ trễ lâm sàng). Khóa luận xây dựng hoàn chỉnh giao diện theo thiết kế 59 màn hình Figma bằng React Native New Architecture (TypeScript), hiện thực hóa tầng lưu trữ cục bộ mã hóa toàn bộ tệp SQLite cấp trang bằng **SQLCipher 4.6.1** kết hợp **Android Keystore (`NativeCryptoVaultModule.kt`, AES-256-GCM)** và kiểm chứng thuật toán bảo toàn dữ liệu nháp AUTH-08. Đồng thời, ứng dụng đã tích hợp đầy đủ **Firebase Authentication (đăng nhập, đăng ký chờ duyệt, quên mật khẩu)**, **Cloud Firestore & Sync Engine Offline-First (hàng đợi Outbox, phát hiện xung đột, đồng bộ nền khi có mạng)**, **xuất phiếu kết quả PDF vật lý (`expo-print` & `expo-sharing`)**, và đóng gói thành công tệp **`app-release.apk` v1.0.15 (`versionCode 16`)** đạt 100% kiểm thử tự động Jest (**19/19 suites, 176/176 tests**). Đặc biệt, khóa luận đã nghiên cứu và hiện thực hóa thành công thuật toán **Grad-CAM On-Device thuần túy (100% Native)** chạy trực tiếp trên thiết bị Android không cần máy chủ: trích xuất activation maps từ `conv5_block3_out` (16x16x2048), tính gradient giải tích-số học qua mô hình đuôi (Tail model) và lan truyền ngược qua các ma trận trọng số $W_1, W_0$, nội suy song tuyến và phủ bảng màu Jet LUT với độ trễ chỉ ~80–130 ms. Hệ thống dịch vụ đám mây Firebase giữ vai trò xác thực danh tính, quản trị và đồng bộ hồ sơ khi có kết nối mạng.
+Về mặt thực nghiệm kỹ thuật, pipeline suy luận phân loại đã chạy thành công trên máy ảo Android Emulator x86_64 API 34 và điện thoại vật lý Xiaomi Redmi Note 12 Turbo (`23049RAD8C`, Snapdragon 7+ Gen 2) với thời gian suy luận kỹ thuật đạt ~1.580 ms trên máy ảo và ~1.463 ms (ViT 317 ms + Fusion 1.146 ms) trên máy thật (không gọi là độ trễ lâm sàng). Khóa luận xây dựng hoàn chỉnh giao diện theo thiết kế 59 màn hình Figma bằng React Native New Architecture (TypeScript), hiện thực hóa tầng lưu trữ cục bộ mã hóa toàn bộ tệp SQLite cấp trang bằng **SQLCipher 4.6.1** kết hợp **Android Keystore (`NativeCryptoVaultModule.kt`, AES-256-GCM + kiểm chứng `KeyInfo`)** và kiểm chứng thuật toán bảo toàn dữ liệu nháp AUTH-08. Đồng thời, ứng dụng đã tích hợp đầy đủ **Firebase Authentication (đăng nhập, đăng ký chờ duyệt, quên mật khẩu)**, **Cloud Firestore & Sync Engine Offline-First (hàng đợi Outbox, phát hiện xung đột, đồng bộ nền khi có mạng)**, **Firebase Cloud Messaging (`LungCtMessagingService` & `LungCtNotificationsModule` miễn phí trên gói Spark)**, **Pinch-to-Zoom & Ghi chú thủ công của bác sĩ trên lát cắt CT (UI-10)**, **xuất phiếu kết quả PDF-01 nâng cao (`expo-print` & `expo-sharing`, đính kèm ảnh viền phổi vùng nghi ngờ & bảng tọa độ định lượng)**, đạt **0 lỗi TypeScript**, **0 lỗi / 0 cảnh báo ESLint**, **21/21 test suites với 181/181 tests Jest thành công (100%)**, và đóng gói thành công tệp **`app-release.apk` v1.0.20 (`versionCode 21`)**. Đặc biệt, khóa luận đã hiện thực hóa thành công thuật toán **Grad-CAM On-Device 100% Native không cần Autograd** kết hợp **Phân đoạn phổi (Otsu + Flood Fill) & Khoanh vùng nghi ngờ** trùng khớp số học với thực nghiệm Google Colab (`colab_target.ipynb`, Mục 24 & Mục 28) với độ trễ chỉ ~80–130 ms và cơ chế tái chế `Bitmap` tối ưu bộ nhớ đa lát cắt (**MEM-01**).
 
 ---
 
@@ -109,7 +109,7 @@ Xây dựng ứng dụng di động phân hệ Android bằng React Native (Type
 2. **Tối ưu và tích hợp mô hình On-Device**: Chuyển đổi và đóng gói mô hình AACNN-ViT Adaptive sang định dạng FP32 di động; xây dựng native pipeline tiền xử lý ảnh chuẩn Pillow Nearest Resample trực tiếp trên Android; nghiên cứu giải pháp Grad-CAM on-device không cần Autograd.
 3. **Phân tích và thiết kế hệ thống**: Xây dựng kiến trúc Offline-First Edge AI kết hợp dịch vụ đám mây Firebase; mô hình hóa hệ thống bằng biểu đồ UML; thiết kế tầng lưu trữ cục bộ mã hóa toàn bộ tệp (Repository Pattern, SQLCipher 4.6.1 + Android Keystore AES-256-GCM), cơ chế đồng bộ Outbox/xung đột hai chiều và xử lý chính sách AUTH-08.
 4. **Hiện thực hóa phân hệ Android**: Cài đặt các màn hình chuẩn theo hệ thống thiết kế Figma bằng React Native (TypeScript); hoàn thiện phân hệ Bác sĩ và Quản trị viên kết nối Cloud Firestore thật, xuất báo cáo PDF vật lý và đồng bộ ngoại tuyến/trực tuyến.
-5. **Thực nghiệm, đóng gói và đo lường kỹ thuật**: Đánh giá độ chính xác phân loại 3 lớp (Normal, Benign, Malignant) trên bộ dữ liệu IQ-OTH/NCCD; đóng gói tệp APK Release độc lập; kiểm thử tự động và đo kiểm thời gian suy luận kỹ thuật On-Device, tính bền vững lưu trữ qua vòng đời ứng dụng trên máy ảo Android x86_64 API 34 và chuẩn bị nghiệm thu trên điện thoại Android vật lý thật (dự kiến Xiaomi Redmi Note 12 Turbo).
+5. **Thực nghiệm, đóng gói và đo lường kỹ thuật**: Đánh giá độ chính xác phân loại 3 lớp (Normal, Benign, Malignant) trên bộ dữ liệu IQ-OTH/NCCD; đối chứng sai lệch số học giữa Google Colab và Android Native; đóng gói tệp APK Release độc lập (`v1.0.20`, `versionCode 21`); kiểm thử tự động và đo kiểm thời gian suy luận kỹ thuật On-Device, tiêu thụ RAM và tính bền vững lưu trữ trên máy ảo Android x86_64 API 34 và điện thoại vật lý thật **Xiaomi Redmi Note 12 Turbo**.
 
 ### 3. Phạm vi nghiên cứu
 
@@ -125,7 +125,7 @@ Xây dựng ứng dụng di động phân hệ Android bằng React Native (Type
 - **Nền tảng thực nghiệm**: Phân hệ Android hỗ trợ từ Android 7.0 (`minSdkVersion = 24`) đến Android 16 (`targetSdkVersion = 36`, `compileSdk = 37`). Môi trường đo kiểm: Máy ảo Android Studio Emulator (API 34) và điện thoại Android vật lý đại diện (dự kiến Xiaomi Redmi Note 12 Turbo).
 - **Phân định phạm vi chức năng ngoại tuyến và trực tuyến**:
   - *Ngoại tuyến (Offline)*: Tiền xử lý ảnh, suy luận phân loại AI On-Device, hiển thị trạng thái giải thích mô hình (hoặc `MSG-11` khi Grad-CAM ngoại tuyến chưa khả dụng), quản lý hồ sơ bệnh nhân và ca bệnh trên bộ lưu trữ mã hóa SQLCipher cục bộ, ghi nhận thao tác vào hàng đợi Outbox, xuất báo cáo PDF vật lý.
-  - *Trực tuyến (Online)*: Đăng nhập/Đăng ký/Quên mật khẩu qua Firebase Authentication, kiểm tra trạng thái phê duyệt tài khoản trên Firestore, đồng bộ hai chiều hàng đợi Outbox (`SyncEngine`) và cập nhật thống kê quản trị viên. (*Firebase Cloud Storage sao lưu ảnh và FCM thông báo đẩy là phần mở rộng Cloud tiếp theo*).
+  - *Trực tuyến (Online)*: Đăng nhập/Đăng ký/Quên mật khẩu qua Firebase Authentication, kiểm tra trạng thái phê duyệt tài khoản trên Firestore, đồng bộ hai chiều hàng đợi Outbox (`SyncEngine`), thông báo đẩy **Firebase Cloud Messaging (FCM)** miễn phí trên gói Spark và cập nhật thống kê quản trị viên. (*Firebase Cloud Storage sao lưu tệp ảnh/PDF lên đám mây được định hướng mở rộng khi nâng cấp gói cước Blaze*).
 - **Khuyến cáo y khoa**: Kết quả của ứng dụng mang tính chất hỗ trợ tham khảo (Clinical Decision Support), không thay thế kết luận chẩn đoán chính thức của bác sĩ chuyên khoa; hệ thống chưa qua thử nghiệm lâm sàng thực địa trên bệnh nhân thật.
 
 ### 4. Phương pháp nghiên cứu
@@ -219,38 +219,31 @@ Khóa luận chọn hướng tiếp cận **Kiến trúc Trí tuệ Nhân tạo 
 - **Sơ đồ lớp và mô hình thực thể liên kết (ERD)**: 6 thực thể chuẩn hóa gồm `AccountEntity`, `PatientEntity`, `CaseEntity`, `CTImageEntity`, `AIPredictionResultEntity`, `DoctorStatsProjection`.
 
 ### 3.3 Thiết kế kiến trúc tổng thể
-Hệ thống được thiết kế theo mô hình Clean Architecture đa tầng:
+Hệ thống được thiết kế theo mô hình Clean Architecture đa tầng kết hợp **100% On-Device Edge AI** và các dịch vụ đám mây Firebase (xác thực, đồng bộ, thông báo đẩy). Toàn bộ sơ đồ nguồn được quản lý tại `docs/architecture/LungCT_KienTruc.drawio` và `docs/architecture/LungCT_Pipeline.drawio`:
 
-```
-+-------------------------------------------------------------+
-|                     PRESENTATION LAYER                      |
-|  - 17 Màn hình React Native (Figma 59 screens)              |
-|  - Design System Tokens (Palette, Spacing, Typography)      |
-|  - Theme Provider (Light / Dark) & i18n Localization        |
-+-------------------------------------------------------------+
-                              |
-+-------------------------------------------------------------+
-|                       DOMAIN LAYER                          |
-|  - Diagnostic Workflows & Case Lifecycle Management         |
-|  - Business Entities & Validations (Q-20 Mã BN duy nhất)    |
-|  - Storage & Inference Interfaces (ILocalStorageAdapter)    |
-+-------------------------------------------------------------+
-                              |
-+-------------------------------------------------------------+
-|                  INFRASTRUCTURE LAYER                       |
-|  +---------------------------+ +--------------------------+ |
-|  | Native AI Engine (C++/Java)| | Local Storage Engine     | |
-|  | - ONNX Runtime Mobile     | | - Encrypted Local Storage| |
-|  | - LiteRT Runtime          | | - AES-256-GCM CryptoVault| |
-|  | - Pillow Nearest Resample | | - Android Keystore Bridge| |
-|  +---------------------------+ +--------------------------+ |
-|  +--------------------------------------------------------+ |
-|  | Cloud Services (Khi Online): Firebase Cloud Services   | |
-|  +--------------------------------------------------------+ |
-+-------------------------------------------------------------+
-```
+![Hình 3.1 — Kiến trúc tổng thể hệ thống LungCT Android (On-Device Edge AI + Firebase)](../../docs/architecture/exports/hinh_3_1_kien_truc_tong_the_android.png)
+
+*Hình 3.1: Kiến trúc tổng thể ứng dụng LungCT Android theo mô hình Offline-First Edge AI kết hợp dịch vụ đám mây Firebase.*
+
+#### Kiến trúc Pipeline suy luận AI, Grad-CAM không Autograd và Phân đoạn vùng nghi ngờ On-Device
+Để vận hành toàn bộ chuỗi phân loại và giải thích trực quan ngay trên điện thoại Android không phụ thuộc máy chủ, ứng dụng cài đặt pipeline 6 bước trong tầng Native Kotlin/C++ (`LungCtPipelineModule.kt`):
+1. **Giải mã & Tối ưu bộ nhớ (MEM-01)**: Giải mã lát cắt CT 2D (JPG/PNG) trong vùng sandbox, trích mảng pixel gốc và gọi `bitmap.recycle()` ngay lập tức nhằm giảm đỉnh tiêu thụ RAM trước khi chạy mạng học sâu; sử dụng khóa đồng bộ `inferenceLock` chống cấp phát tensor song song khi xử lý đa lát cắt.
+2. **Tiền xử lý 2 nhánh chuẩn Pillow Nearest Resample**: Cài đặt trực tiếp thuật toán lấy mẫu Nearest Neighbour khớp tuyệt đối với Pillow (`Geometry.c`), xuất đồng thời tensor ViT `(1, 3, 224, 224)` và tensor CNN `(1, 512, 512, 3)` định dạng Float32.
+3. **Suy luận lai Adaptive AACNN-ViT**: Chạy ONNX Runtime Mobile (`vit_cls.onnx`) trích vector CLS 768 chiều, hợp nhất cùng nhánh ResNet50 trong LiteRT (`fusion_model_multi.tflite`) để xuất đồng thời phân phối xác suất 3 lớp `[0: Benign, 1: Malignant, 2: Normal]` và activation map `conv5_block3_out` ($16 \times 16 \times 2048$).
+4. **Grad-CAM giải tích – số học không cần Autograd**: Dùng mô hình đuôi `gradcam_tail.tflite` tính sai phân trung tâm ($\epsilon = 10^{-3}$) trên 256 chiều `cnn_tok` để tìm vector gradient $\mathbf{v}_{\text{grad}}$, lan truyền ngược qua ma trận trọng số $W_1, W_0$ kết hợp đạo hàm ReLU, nội suy song tuyến và ánh xạ bảng màu **Jet LUT 256** (độ trễ ~80–130 ms).
+5. **Phân đoạn phổi (Otsu + Flood Fill) & Khoanh vùng nghi ngờ**: Tách mặt nạ nhu mô phổi bằng ngưỡng hóa Otsu + Flood Fill biên + phép biến đổi hình thái học (Open/Close) để vẽ viền phổi xanh lá; giao bản đồ nhiệt ($\text{CAM} \ge 50\%$) với mặt nạ phổi để trích xuất các thành phần liên thông (*Connected Components*), vẽ hộp bao tổn thương và xuất tọa độ định lượng $[x, y, w, h]$, $CAM_{\max}$, diện tích (pixel & tỷ lệ %).
+6. **Hiển thị đa chế độ, Ghi chú thủ công (UI-10) & Xuất báo cáo PDF-01**: Hỗ trợ 3 chế độ xem di động (`Ảnh gốc` · `Grad-CAM` · `Vùng nghi ngờ`), thao tác Pinch-to-Zoom (1.0x–4.0x), Pan, ghim ghi chú thủ công của bác sĩ tách biệt với vùng AI gợi ý, và xuất báo cáo PDF cục bộ chuẩn lâm sàng.
+
+![Hình 3.2 — Pipeline xử lý ảnh CT, Grad-CAM không Autograd và Khoanh vùng nghi ngờ On-Device](../../docs/architecture/exports/hinh_3_2_pipeline_ai_gradcam_vung_nghi_ngo.png)
+
+*Hình 3.2: Quy trình xử lý ảnh CT On-Device 6 bước từ giải mã, suy luận AACNN-ViT, Grad-CAM Native đến phân đoạn phổi và xuất PDF-01.*
 
 ### 3.4 Thiết kế cơ sở dữ liệu và tầng lưu trữ an toàn
+
+![Hình 3.3 — Kiến trúc bảo mật lưu trữ SQLCipher, đồng bộ Offline-First và thông báo FCM](../../docs/architecture/exports/hinh_3_3_luu_tru_dong_bo_fcm.png)
+
+*Hình 3.3: Mô hình bảo mật lưu trữ cục bộ hai tầng (Android Keystore + SQLCipher 4.6.1), đồng bộ Outbox Offline-First và thông báo đẩy FCM.*
+
 - **Kiến trúc CSDL SQLite quan hệ kết hợp mã hóa toàn bộ tệp nhị phân cấp trang (SQLCipher Architecture)**:
   - Do yêu cầu bảo toàn dữ liệu y tế, tránh nghẽn RAM khi nạp toàn bộ mảng JSON lớn của AsyncStorage, hệ thống thiết kế cơ sở dữ liệu SQLite quan hệ chuẩn hóa tại đường dẫn cô lập `/data/data/com.anonymous.mobile/databases/lungct_secure_{ownerId}.db`.
   - Hệ thống 4 bảng quan hệ chuẩn:
@@ -298,7 +291,10 @@ Hệ thống được thiết kế theo mô hình Clean Architecture đa tầng:
 Giao diện ứng dụng được thiết kế bám sát 59 khung thiết kế Figma:
 - Thiết lập hệ thống Design Tokens gồm bảng màu y tế, khoảng cách và phông chữ chuẩn.
 - Cấu trúc thanh điều hướng Tab Bar 5 mục: Trang chủ (Home), Bệnh nhân (Patients), Ca bệnh (Cases), Thống kê (Stats), Tôi (Profile).
-- Màn hình hiển thị kết quả phân tích AI: Trực quan hóa tỷ lệ phần trăm 3 lớp (Lành tính, Ác tính, Bình thường), thanh trượt độ trong suốt Grad-CAM Opacity (0% - 100%) và nút điều hướng chuyển đổi lát cắt.
+- **Màn hình hiển thị kết quả phân tích AI (`AIImageResultScreen` & `CTImageView`)**:
+  - Trực quan hóa 3 chế độ xem chuẩn di động: **Ảnh gốc** — **Grad-CAM** (kèm thanh trượt Opacity 0–100% và thang màu Jet 5 mốc) — **Vùng nghi ngờ** (viền nhu mô phổi xanh lá + hộp bao vùng nghi ngờ kèm tọa độ định lượng).
+  - Tích hợp công cụ **Pinch-to-Zoom (1.0x–4.0x)**, kéo di chuyển (Pan) có giới hạn biên, chạm đúp phóng to/đặt lại, thanh điều khiển một tay (`−` / `1.0x` / `+`), và tính năng **đánh dấu & ghi chú thủ công của bác sĩ (UI-10)** bằng ghim xanh dương tách biệt hoàn toàn với vùng AI gợi ý, lưu trữ mã hóa theo từng lát cắt.
+  - Tổng hợp chẩn đoán ca bệnh đa lát cắt theo nguyên tắc ưu tiên lâm sàng (có $\ge 1$ lát cắt Ác tính sẽ ưu tiên cảnh báo toàn ca ở mức Ác tính).
 
 ---
 
@@ -309,54 +305,51 @@ Giao diện ứng dụng được thiết kế bám sát 59 khung thiết kế F
   - Máy tính phát triển: Windows 11 64-bit, Node.js `v22.19.0`, Expo SDK `~58.0.19`, React Native `0.88.0`, TypeScript `~6.0.3`, OpenJDK 17, Android Build Tools `37.0.0`, Android NDK `27.1.12297006`.
 - **Môi trường thực nghiệm**:
   - Máy ảo (giai đoạn kiểm chứng MOB-02 & SQLCipher): Android Studio Emulator (`sdk_gphone64_x86_64`, API 34, độ phân giải 1080x2400).
-  - Thiết bị vật lý mục tiêu nghiệm thu tổng thể: Điện thoại Android thật (dự kiến **Xiaomi Redmi Note 12 Turbo**, đang chờ kết nối ở Đầu việc 5 để đo kiểm thực tế).
+  - Thiết bị vật lý thực nghiệm nghiệm thu tổng thể: Điện thoại Android thật **Xiaomi Redmi Note 12 Turbo** (`3f385c90`, model `23049RAD8C`, Snapdragon 7+ Gen 2, `arm64-v8a`).
 
-### 4.2 Cài đặt các dịch vụ đám mây Firebase (Authentication, Firestore, Đồng bộ)
-- **Firebase Authentication (`firebase ^13.2.0` JS Modular SDK)**:
-  - Tích hợp phiên bản Firebase JS Modular SDK `^13.2.0` kết hợp cơ chế lưu phiên đăng nhập bền vững trên thiết bị thông qua `@react-native-async-storage/async-storage`, đồng thời hỗ trợ **đăng nhập, đăng ký tài khoản bác sĩ mới, khôi phục mật khẩu qua email (`resetPassword`) và cập nhật trạng thái tài khoản**.
-  - Quy trình đăng ký tài khoản bác sĩ mới: Mọi tài khoản khởi tạo thành công trên Authentication được ghi nhận vào Cloud Firestore với trạng thái `status: 'pending'` (Chờ duyệt) theo đặc tả SCR-A04; hệ thống kiểm soát truy cập theo trạng thái `pending` / `locked` / `active` trước khi cấp quyền vào màn hình Bác sĩ.
-  - Phân quyền người dùng (`role: 'doctor' | 'admin'`): Được xác thực tập trung từ Cloud Firestore, loại bỏ hoàn toàn cơ chế phân quyền mô phỏng dựa trên chuỗi email hay `mockUsers`.
-- **Cloud Firestore, Bộ quy tắc bảo mật & Đồng bộ hai chiều Offline-First (`SyncEngine`)**:
-  - Thiết lập tệp cấu hình `infra/firebase/firestore.rules` phân định rạch ròi 3 tầng dữ liệu: Hồ sơ người dùng (`/users`), Hồ sơ bệnh nhân (`/patients`) và Ca bệnh chẩn đoán (`/cases`), chỉ cho phép Quản trị viên đang hoạt động phê duyệt/khóa bác sĩ và đọc thống kê quản trị thực tế.
-  - Hiện thực hóa tầng đồng bộ hai chiều (`mobile/src/services/sync/` gồm `syncEngine.ts`, `syncService.ts`), hàng đợi thao tác ngoại tuyến Outbox (`SyncOperation` trong `localStorageService.ts`), phát hiện và xử lý xung đột chỉnh sửa bản ghi, tự động theo dõi trạng thái mạng để đồng bộ nền qua `expo-network`, cùng giao diện `SyncCenterModal` hiển thị trên 6 màn hình của phân hệ Bác sĩ.
-- **Phân định phạm vi Cloud Storage & Cloud Messaging**:
-  - Firebase chỉ phục vụ nghiệp vụ người dùng, đồng bộ hồ sơ và lưu trữ sao lưu khi trực tuyến; **tuyệt đối không sử dụng Firebase hay máy chủ từ xa làm backend suy luận AI hay sinh Grad-CAM**. Tích hợp upload ảnh CT/PDF lên Cloud Storage và thông báo đẩy FCM thuộc hạng mục mở rộng Cloud tiếp theo.
+### 4.2 Chuyển đổi và tích hợp mô hình trên thiết bị
+1. **Chuyển đổi và đóng gói trọng số On-Device FP32**:
+   - Đóng gói mô hình lai Adaptive AACNN-ViT sang 2 nhánh chạy song hành trực tiếp trên thiết bị: `vit_cls.onnx` + `vit_cls.onnx.data` (ONNX Runtime Mobile `1.31.1`) và `fusion_model_multi.tflite` + `gradcam_tail.tflite` + ma trận trọng số $W_1, W_0$ (Google LiteRT `1.4.0`).
+   - Cố định thứ tự nhãn đầu ra `0: Benign`, `1: Malignant`, `2: Normal` xuyên suốt từ Google Colab (`colab_target.ipynb`) sang Android Native.
+2. **Cài đặt Engine suy luận On-Device, Grad-CAM Native & Tối ưu bộ nhớ (MEM-01)**:
+   - Cài đặt thuật toán tiền xử lý **Pillow Nearest Resample** chuẩn xác trong `LungCtPipelineModule.kt`, giảm sai số so với Python xuống $\le 9.89 \times 10^{-5}$.
+   - Hiện thực hóa **Grad-CAM giải tích – số học không cần Autograd** trên `conv5_block3_out` ($16 \times 16 \times 2048$) kèm bảng màu Jet LUT 256 mức và phát hiện trung thực hiện tượng bão hòa gradient (`ZERO_CAM`).
+   - Cài đặt **Phân đoạn phổi (Otsu + Flood Fill + Morphological Open/Close)** và thuật toán tìm **Vùng nghi ngờ** (Connected Components, bounding box $[x, y, w, h]$, $CAM_{\max}$, diện tích) khớp số học với Google Colab Mục 24 & 28.
+   - Tối ưu quản lý bộ nhớ đa lát cắt (**MEM-01**): tái chế `Bitmap` gốc ngay sau `getPixels()` và trong khối `finally` của mọi ảnh phủ, đồng bộ hóa luồng bằng `inferenceLock`, tự động cắt tỉa cache `gradcam_cache` và cung cấp API `releaseInferenceMemory()` giải phóng RAM khi rời màn hình.
 
-### 4.3 Cài đặt ứng dụng React Native, AI On-Device và Xuất báo cáo PDF
-1. **Triển khai giao diện và điều hướng**:
-   - Hoàn thành hệ thống màn hình Auth, Bác sĩ và Quản trị viên kết nối dữ liệu thật qua Repository và Cloud Firestore, hỗ trợ song ngữ Việt - Anh và giao diện Sáng/Tối.
-2. **Cài đặt Engine suy luận On-Device Native C++**:
-   - Tích hợp `onnxruntime-react-native` (`^1.24.3`) và `react-native-fast-tflite` (`^3.0.1`) qua Nitro Modules, liên kết với `com.microsoft.onnxruntime:onnxruntime-android:1.31.0` và `com.google.ai.edge.litert:litert:1.4.0`.
-   - Cài đặt thuật toán nội suy ma trận **Pillow Nearest Resample** về kích thước `(1, 3, 224, 224)` trong `LungCtPipelineModule.kt` / mã native, giải quyết triệt để sự sai lệch kết quả giữa Python và Android Bitmap.
-   - Thực thi suy luận phiên bản mô hình FP32 nguyên bản (ViT ONNX + LiteRT Fusion) với thứ tự nhãn cố định `0: Benign`, `1: Malignant`, `2: Normal`.
-3. **Cài đặt Tầng lưu trữ cục bộ an toàn**:
-   - Hiện thực hóa lớp `EncryptedLocalStorageService` theo `ILocalStorageAdapter` kết hợp `NativeCryptoVaultModule.kt` (Android Keystore AES-256-GCM + SQLCipher 4.6.1).
-   - Loại bỏ cơ chế mã hóa dự phòng thô sơ trên runtime sản phẩm; khi native vault chưa sẵn sàng, hệ thống từ chối lưu và báo lỗi rõ ràng.
-   - Cài đặt thuật toán bảo toàn dữ liệu nháp AUTH-08 và cô lập dữ liệu theo `ownerId`.
-4. **Cài đặt Xuất phiếu kết quả PDF vật lý (`pdfReportService.ts`)**:
-   - Tích hợp `expo-print` (`~58.0.9`) và `expo-sharing` (`~58.0.23`) kết xuất mẫu HTML chuẩn lâm sàng sang tệp `.pdf` vật lý, bao gồm thông tin hành chính ca bệnh, ảnh lát cắt CT, điểm tin cậy 3 lớp và khuyến cáo y khoa; **bảo đảm không đưa lớp phủ Grad-CAM giả vào báo cáo khi `gradcamAvailable: false`**.
+### 4.3 Cài đặt ứng dụng React Native và các dịch vụ Firebase
+1. **Ứng dụng React Native New Architecture & Trải nghiệm lâm sàng**:
+   - Hoàn thiện đầy đủ phân hệ Bác sĩ và Quản trị viên (59 màn hình Figma), loại bỏ hoàn toàn các nút giả lập trên giao diện bản phát hành chính thức (Production Polish), hỗ trợ song ngữ Việt–Anh và Sáng/Tối.
+   - Nâng cấp `CTImageView` & `AIImageResultScreen`: 3 chế độ xem (`Ảnh gốc` · `Grad-CAM` · `Vùng nghi ngờ`), hỗ trợ **Pinch-to-Zoom (1.0x–4.0x)**, Pan có khóa cuộn dọc, chạm đúp đặt lại, điều khiển một tay và **đánh dấu ghi chú thủ công của bác sĩ (`UI-10`)** lưu trữ mã hóa độc lập theo từng lát cắt.
+   - Hiện thực hóa tầng lưu trữ bảo mật `NativeCryptoVaultModule.kt` (SQLCipher 4.6.1 + Android Keystore AES-256-GCM + kiểm chứng phần cứng `KeyInfo` + AUTH-08) và tổng hợp chẩn đoán ca đa lát cắt theo nguyên tắc ưu tiên Ác tính trong `CaseRepository`.
+   - Hoàn thiện **Xuất phiếu kết quả y tế cục bộ (`PDF-01`)** qua `expo-print` & `expo-sharing`: tự động mã hóa Base64 Data URI cho toàn bộ ảnh CT gốc, Grad-CAM và ảnh viền phổi vùng nghi ngờ, kèm bảng tọa độ tổn thương và quy tắc `break-inside: avoid` chống gãy trang khi xuất ca đa lát cắt.
+2. **Dịch vụ đám mây Firebase (Authentication, Firestore, SyncEngine & FCM)**:
+   - **Firebase Authentication (`firebase ^13.2.0`)**: Đăng nhập, đăng ký bác sĩ chờ duyệt (`pending`), khôi phục mật khẩu qua email và phân quyền chặt từ Firestore (`role: 'doctor' | 'admin'`).
+   - **Cloud Firestore & `SyncEngine` Offline-First**: Bảo vệ dữ liệu bằng `infra/firebase/firestore.rules`, hàng đợi Outbox, đồng bộ hai chiều Push → Pull tự động khi `expo-network` có mạng và giao diện `SyncCenterModal`.
+   - **Firebase Cloud Messaging (`FCM-01` — Gói Spark miễn phí)**: Cài đặt dịch vụ Native Android `LungCtMessagingService.kt`, cầu nối `LungCtNotificationsModule.kt` (xin quyền `POST_NOTIFICATIONS` trên Android 13+, lấy FCM Device Token thật lưu vào `users/{uid}`) và `fcmService.ts` nhận đẩy từ Firebase Console cùng thông báo hệ thống khi hoàn tất đồng bộ Outbox.
+   - *Phân định phạm vi*: Firebase **tuyệt đối không tham gia suy luận AI hay sinh Grad-CAM**. Hạng mục sao lưu tệp ảnh/PDF lên Firebase Cloud Storage được dự kiến mở rộng khi nâng cấp gói cước Blaze.
 
-### 4.4 Cấu hình, đóng gói và phát hành phân hệ Android (`v1.0.7`)
-- Thiết lập cấu hình `mobile/android/app/build.gradle` với `applicationId = "com.anonymous.mobile"`, `versionCode = 9`, `versionName = "1.0.8"`, `minSdkVersion = 24`, `targetSdkVersion = 36`, `compileSdkVersion = 37`, bật `noCompress 'tflite', 'onnx', 'data'` và `useLegacyPackaging = true`.
+### 4.4 Cấu hình, đóng gói và phát hành ứng dụng Android (`v1.0.20`)
+- Thiết lập cấu hình `mobile/android/app/build.gradle` với `applicationId = "com.anonymous.mobile"`, `versionCode = 21`, `versionName = "1.0.20"`, `minSdkVersion = 24`, `targetSdkVersion = 36`, `compileSdkVersion = 37`, bật `noCompress 'tflite', 'onnx', 'data', 'bin'` và `useLegacyPackaging = true`, tích hợp `com.google.gms:google-services:4.4.2` + `firebase-bom:33.7.0` + `firebase-messaging`.
 - Bổ sung thư viện `net.zetetic:sqlcipher-android:4.6.1@aar`, `androidx.sqlite:sqlite:2.4.0` và nạp `System.loadLibrary("sqlcipher")` trong `MainApplication.kt`.
 - Đồng bộ chính xác runtime `com.microsoft.onnxruntime:onnxruntime-android:1.31.1` nhằm giải quyết dứt điểm lỗi liên kết động `UnsatisfiedLinkError: OrtGetApiBase@VERS_1.31.0` do khác biệt phiên bản với `libonnxruntime.so` (1.31.1) nhúng kèm.
 - Khắc phục triệt để lỗi giới hạn độ dài đường dẫn 260 ký tự (`MAX_PATH`) của CMake/Ninja trên Windows bằng cách cấu hình `buildStagingDirectory` ngắn (`%TEMP%\lct_cxx\<subproject>`) trong `mobile/android/build.gradle` trước plugin root, đồng thời đồng bộ bản mẫu này sang `mobile/native-templates/android/root-build.gradle`.
 - Đồng bộ đầy đủ `AndroidManifest.xml` (quyền `android.permission.CAMERA`, truy vấn `IMAGE_CAPTURE`, cấu hình `androidx.core.content.FileProvider` `${applicationId}.fileprovider`) và `res/xml/file_paths.xml` giữa `mobile/native-templates/android/` và `mobile/android/`.
-- Đóng gói thành công bản phát hành độc lập **`mobile/android/app/build/outputs/apk/release/app-release.apk`** v1.0.8 (`versionCode 9`) qua `./gradlew assembleRelease` (`BUILD SUCCESSFUL`, 635 tasks) và kiểm tra thực tế cấu trúc APK bằng `apksigner`, `aapt2` và Python `zipfile`:
-  - **Dung lượng tệp**: `570,485,314` bytes (**544.06 MB**).
-  - **Mã băm SHA-256**: `442E6EC8B04734FA77FF8E28F5E92AF3C92C39A704E231BEFE9233D881067F01`.
+- Đóng gói thành công bản phát hành độc lập **`mobile/android/app/build/outputs/apk/release/app-release.apk`** **v1.0.20 (`versionCode 21`)** qua `./gradlew assembleRelease` (`BUILD SUCCESSFUL`, 636 tasks; sao lưu bàn giao tại `release/android/LungCT_v1.0.20_release.apk`):
+  - **Dung lượng tệp**: `584,809,688` bytes (**557.72 MiB / 584.81 MB**).
+  - **Mã băm SHA-256**: `3CABC4A25FF60BDA9D2CD1D5308891A5C6C820F9D4D07C178C05838C4B036809`.
   - **Chữ ký số**: Xác thực thành công APK Signature Scheme v2 (`CN=Android Debug`, SHA-256 `fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c`), bảo toàn khóa ký để cài đè cập nhật mượt mà trên thiết bị đã cài bản trước.
-  - **Thành phần bên trong APK**: Chứa đủ 3 tệp trọng số AI lưu dưới dạng không nén (`STORED`) trong `assets/models/` (`vit_cls.onnx` `1,135,005` bytes, `vit_cls.onnx.data` `343,194,624` bytes, `fusion_model.tflite` `110,029,372` bytes), bundle Hermes bytecode `assets/index.android.bundle` (`3,800,120` bytes), `classes.dex` (`6,067,520` bytes) và thư viện native cho cả 4 kiến trúc (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`) gồm `libonnxruntime.so`, `libNitroTflite.so`, `libsqlcipher.so`, `libhermesvm.so`.
+  - **Thành phần bên trong APK**: Chứa đầy đủ các tệp trọng số AI lưu dưới dạng không nén (`STORED`) trong `assets/models/` (`vit_cls.onnx`, `vit_cls.onnx.data`, `fusion_model_multi.tflite`, `gradcam_tail.tflite`, `gradcam_w0.bin`, `gradcam_w1.bin`), bundle Hermes bytecode `assets/index.android.bundle`, cấu hình Firebase `google-services.json`, dịch vụ đẩy `LungCtMessagingService` và thư viện native cho cả 4 kiến trúc (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`) gồm `libonnxruntime.so`, `libNitroTflite.so`, `libsqlcipher.so`, `libhermesvm.so`.
 
 ### 4.5 Thực nghiệm và đo lường kết quả
 
 #### A. Kết quả kiểm thử tĩnh và kiểm thử tự động (TypeScript, Lint, Jest)
 - **Kiểm tra kiểu TypeScript (`npm run typecheck`)**: Đạt **0 lỗi** trên toàn bộ dự án.
-- **Kiểm tra bộ unit/integration test (`npm test -- --watchAll=false`)**: Toàn bộ hệ thống vượt qua **19/19 test suites** với **171/171 test cases thành công (100%)** trong môi trường Jest sandbox, bao gồm các ca kiểm thử về Cascade Soft-Delete, Restore Case và hủy kết quả AI khi gỡ bỏ ảnh CT.
-  - Tích hợp dịch vụ mới: `authService.test.ts` (xác thực Firebase & khôi phục mật khẩu), `syncEngine.test.ts` (đồng bộ Outbox & xử lý xung đột), `pdfReportService.test.ts` (kết xuất HTML/PDF & ẩn Grad-CAM giả).
+- **Kiểm tra bộ unit/integration test (`npm test -- --runInBand`)**: Toàn bộ hệ thống vượt qua **21/21 test suites** với **181/181 test cases thành công (100%)** trong môi trường Jest sandbox, bao gồm các ca kiểm thử về Cascade Soft-Delete, Restore Case, tổng hợp ưu tiên Ác tính đa lát cắt, lưu trữ mã hóa ghi chú thủ công của bác sĩ (`multiSliceAndAnnotations.test.ts`), đăng ký thông báo đẩy FCM (`fcmService.test.ts`) và xuất PDF-01 nâng cao.
+  - Tích hợp dịch vụ mới: `authService.test.ts` (xác thực Firebase & khôi phục mật khẩu), `syncEngine.test.ts` (đồng bộ Outbox & xử lý xung đột), `pdfReportService.test.ts` (kết xuất HTML/PDF đính kèm ảnh vùng nghi ngờ & bảng tọa độ), `fcmService.test.ts` (FCM Device Token & thông báo hệ thống).
   - Giao diện, điều hướng, i18n, Theme, Dev Audit: `authNavigation.test.tsx`, `doctorTabs.test.tsx`, `doctorDetailScreens.test.tsx`, `adminScreens.test.tsx`, `components.test.tsx`, `theme.test.ts`, `icons.test.ts`, `i18n.test.ts`, `settingsStorage.test.ts`, `sourceAudit.test.ts`.
-  - AI & Lưu trữ mã hóa: `onDevicePipeline.test.ts`, `localStorageService.test.ts`, `patientRepository.test.ts`, `caseRepository.test.ts`, `sqliteMigration.test.ts`, `sqlcipherVault.test.ts`.
-- **Kiểm tra quy chuẩn mã nguồn (`npm run lint`)**: Đạt **0 errors** (loại bỏ triệt để 4 lỗi `react-hooks/set-state-in-effect`), còn 8 warnings không chặn biên dịch.
+  - AI & Lưu trữ mã hóa: `onDevicePipeline.test.ts`, `localStorageService.test.ts`, `patientRepository.test.ts`, `caseRepository.test.ts`, `multiSliceAndAnnotations.test.ts`, `sqliteMigration.test.ts`, `sqlcipherVault.test.ts`.
+- **Kiểm tra quy chuẩn mã nguồn (`npm run lint`)**: Đạt **0 errors và 0 warnings** trên toàn bộ mã nguồn TypeScript/React Native.
 - *Đính chính khoa học về phạm vi kiểm thử*: Kết quả kiểm thử trên Jest được thực thi trong môi trường mô phỏng (Node.js runtime với mock cho Firebase SDK và Native Modules); trên **máy ảo Android qua APK Release**, ta đã kiểm chứng quá trình suy luận On-Device và lưu trữ SQLCipher trên tệp đĩa vật lý. Tuyệt đối không đánh đồng kết quả Jest hay máy ảo với việc đo kiểm trên điện thoại Android vật lý thật.
 - *Chính sách bảo vệ*: Đã loại bỏ cơ chế mã hóa dự phòng bằng hash/xor thô sơ; nếu native module chưa sẵn sàng thì hệ thống từ chối lưu và báo lỗi rõ ràng. Lọc `ownerId` bảo đảm cô lập dữ liệu cục bộ kết hợp phân quyền trên `firestore.rules`. Không tự khẳng định phần cứng TEE/StrongBox nếu chưa đo kiểm qua `KeyInfo` trên thiết bị thật.
 
@@ -445,51 +438,56 @@ Thực nghiệm đo lường thời gian suy luận kỹ thuật trên môi trư
      - Đăng nhập tài khoản Quản trị viên `admin.dang@lungct.vn`, hệ thống nhận diện `role: "admin"` và chuyển sang bảng điều khiển quản trị.
      - Danh sách hiển thị đầy đủ 5 tài khoản Bác sĩ đang hoạt động lấy trực tiếp từ Firestore.
      - Bảng thống kê tổng hợp thời gian thực tổng hợp trực tiếp từ Firestore: 5 bác sĩ hoạt động, 2 ca hoàn tất, 3 ảnh đã phân tích (2 Ác tính, 1 Bình thường), tuân thủ tuyệt đối chuẩn bảo mật ẩn danh PHI.
-- **Minh chứng thực nghiệm phần cứng**: Toàn bộ ảnh chụp màn hình kiểm chứng đã được thu thập và lưu trữ tại `docs/evidence/real_device/` (`screen_ai_result.png`, `screen_after_dismiss.png`, `screen_pdf_state.png`, `screen_sync_state.png`, `screen_admin_doctors.png`, `screen_admin_stats.png`).
+  8. **Kiểm chứng bản phát hành `v1.0.20` (`versionCode 21`) — `KeyInfo` Phần cứng TEE & Firebase Cloud Messaging (FCM)**:
+     - Cài đặt thành công bản `v1.0.20` (`584,809,688 bytes`, SHA-256 `3CABC4A2...B036809`) trực tiếp lên **Xiaomi Redmi Note 12 Turbo (`3f385c90`)**.
+     - **Kiểm chứng phần cứng Android Keystore (`KeyInfo` Audit)**: Logcat thực tế ghi nhận `[KEYINFO_AUDIT] model=Xiaomi 23049RAD8C, api=33, keySize=256, insideSecureHardware=true, securityLevel=TRUSTED_ENVIRONMENT`, xác nhận khóa AES-256-GCM bảo vệ passphrase SQLCipher được lưu và thực thi trong phân vùng bảo mật phần cứng **TEE (Trusted Execution Environment)** của chip Snapdragon 7+ Gen 2.
+     - **Kiểm chứng Thông báo đẩy FCM (Gói Spark miễn phí)**: Ứng dụng kích hoạt hợp lệ hộp thoại xin quyền thông báo Android 13 (`POST_NOTIFICATIONS`) và thu nhận thành công FCM Device Token thật (`LungCtNotifications: Lay FCM Token thanh cong (do dai=142)`) đồng bộ lên Cloud Firestore.
+     - **Mức tiêu thụ RAM khi khởi động bản `v1.0.20`**: `TOTAL PSS = 167.5 MB` (`Native Heap: 30.3 MB`, `Dalvik Heap: 18.5 MB`, `Graphics: 46.1 MB`); giao diện Trang chủ hiển thị badge **`On-Device FP32`** sạch hoàn toàn nhãn mô phỏng.
+- **Minh chứng thực nghiệm phần cứng**: Toàn bộ ảnh chụp màn hình kiểm chứng đã được thu thập và lưu trữ tại `docs/evidence/real_device/` (`screen_ai_result.png`, `screen_after_dismiss.png`, `screen_pdf_state.png`, `screen_sync_state.png`, `screen_admin_doctors.png`, `screen_admin_stats.png`, `v1_0_20_launch.png`, `v1_0_20_home.png`).
 
-### 4.6 Đánh giá kiến trúc triển khai Android và đối sánh phạm vi đề tài
-Phân tích giải pháp kỹ thuật đã triển khai chính thức trên Android (**Dương Hải Đăng**) và đối chiếu với định hướng lưu trữ lịch sử của đề tài:
+### 4.6 Đánh giá kết quả và đối sánh phạm vi đề tài
+Phân tích giải pháp kỹ thuật đã triển khai chính thức trên Android (**Dương Hải Đăng**) và đối chiếu với Đề cương chi tiết đã duyệt:
 
 | Tiêu chí | Phân hệ Android (Phạm vi chính thức hiện tại) | Ghi chú đối sánh kiến trúc |
 | :--- | :--- | :--- |
 | **Sinh viên thực hiện** | **Dương Hải Đăng** (MSSV: 49.01.103.020) | Toàn bộ phạm vi Android On-Device |
-| **Nền tảng mục tiêu** | `minSdk 24` / `targetSdk 36` / `compileSdk 37` | Đã đóng gói `app-release.apk` v1.0.6 |
-| **Runtime AI On-Device** | ONNX Runtime (`1.31.0`) + LiteRT (`1.4.0`) C++/Kotlin | Chạy 100% trực tiếp trên thiết bị, không API suy luận |
-| **Tăng tốc phần cứng** | CPU đa luồng / NNAPI / Vulkan | Tùy cấu hình phần cứng thiết bị Android |
-| **Cơ sở dữ liệu cục bộ** | **SQLCipher 4.6.1 (Page-level AES-256)** | Bảo vệ dữ liệu ngoại tuyến trên đĩa |
-| **Quản lý khóa an toàn** | Android Keystore System (AES-256-GCM, chờ đo `KeyInfo` trên máy thật) | Chặt chẽ, không fallback mã hóa yếu |
-| **Xác thực & Đồng bộ** | **Firebase JS SDK `^13.2.0` + `SyncEngine` Outbox/Conflict** | Kết nối Auth/Firestore trực tuyến & offline-first |
-| **Báo cáo PDF & Giải thích AI** | `expo-print` + `expo-sharing` + **On-Device Grad-CAM Native Jet** | Bản đồ nhiệt thực tế nhúng vào báo cáo PDF |
+| **Nền tảng mục tiêu** | `minSdk 24` / `targetSdk 36` / `compileSdk 37` | Đóng gói độc lập `app-release.apk` **v1.0.20 (`versionCode 21`)** |
+| **Runtime AI On-Device** | ONNX Runtime (`1.31.1`) + LiteRT (`1.4.0`) C++/Kotlin | Chạy 100% trực tiếp trên thiết bị, không API suy luận |
+| **Giải thích & Khoanh vùng** | **Grad-CAM Native không Autograd + Otsu/Flood Fill + Bounding Box** | Khớp số học Google Colab Mục 24 & 28, tái chế Bitmap MEM-01 |
+| **Khảo sát & Ghi chú CT** | **3 chế độ xem + Pinch-to-Zoom (1x–4x) + Ghi chú thủ công bác sĩ (UI-10)** | Ghim bác sĩ tách biệt hoàn toàn vùng AI gợi ý |
+| **Cơ sở dữ liệu cục bộ** | **SQLCipher 4.6.1 (Page-level AES-256)** | Bảo vệ dữ liệu ngoại tuyến trên đĩa (0 byte plaintext) |
+| **Quản lý khóa an toàn** | Android Keystore System (AES-256-GCM + `KeyInfo` Hardware Audit) | Chặt chẽ, không fallback mã hóa yếu |
+| **Xác thực, Đồng bộ & FCM** | **Firebase Auth + Cloud Firestore + `SyncEngine` + FCM Native (Spark)** | Hoạt động Offline-First, thông báo đẩy miễn phí gói Spark |
+| **Báo cáo PDF y tế** | `expo-print` + `expo-sharing` (**PDF-01 Nâng cao**) | Nhúng Base64 ảnh CT, Grad-CAM, Vùng nghi ngờ & Bảng tọa độ |
 
 ---
 
 ## CHƯƠNG 5: KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN
 
 ### 5.1 Kết quả đạt được
-1. Hiện thực hóa thành công ứng dụng **LungCT** trên nền tảng Android (React Native `0.88.0`, TypeScript, New Architecture) với đầy đủ các phân hệ Bác sĩ và Quản trị viên, vượt qua kiểm tra kiểu TypeScript (`0` lỗi) và **19/19 test suites với 176/176 tests Jest thành công (100%)**.
-2. Tích hợp và kiểm chứng thành công pipeline suy luận phân loại Trí tuệ nhân tạo biên (On-Device AI) trên Android với mô hình AACNN-ViT Adaptive FP32 (ONNX Runtime Mobile + LiteRT), đạt thời gian suy luận kỹ thuật ~1.580 ms trên máy ảo Android x86_64 và ~1.540–1.610 ms trên điện thoại Xiaomi Redmi Note 12 Turbo hoàn toàn ngoại tuyến.
-3. Giải quyết triệt để vấn đề sai lệch tiền xử lý ảnh bằng thuật toán Native C++ Pillow Nearest Resample, sai số so với Python chỉ ở mức giải mã JPEG ($\le 9.89 \times 10^{-5}$).
-4. Hiện thực hóa thành công thuật toán **Grad-CAM On-Device 100% Native** trên Android không cần Autograd:
-   - Sử dụng mô hình trích xuất đặc trưng đa ngõ ra `fusion_model_multi.tflite` để lấy activation map từ `conv5_block3_out` ($16 \times 16 \times 2048$).
-   - Sử dụng mô hình đuôi `gradcam_tail.tflite` tính sai phân số học trung tâm qua 256 chiều `cnn_tok` ($\epsilon = 10^{-3}$) để thu được vector gradient $\mathbf{v}_{\text{grad}}$.
-   - Lan truyền ngược qua hai ma trận trọng số $W_1$ ($512 \times 256$) và $W_0$ ($2048 \times 512$) kết hợp đạo hàm hàm kích hoạt ReLU để thu được trọng số kênh $\mathbf{w}$ ($2048$ chiều).
-   - Tổ hợp tuyến tính tạo bản đồ nhiệt CAM ($16 \times 16$), nội suy song tuyến (Bilinear Interpolation) lên kích thước gốc và ánh xạ bảng màu Jet LUT 256 mức, đạt độ trễ ~80–130 ms trên thiết bị.
-   - Phát hiện hiện tượng bão hòa Softmax gradient (`ZERO_CAM`) trung thực, hiển thị thông báo minh bạch khoa học không vẽ đè giả tạo.
-5. Hiện thực hóa và kiểm chứng thành công tầng lưu trữ cục bộ mã hóa toàn diện:
-   - Module Native Android Keystore kết hợp SQLCipher 4.6.1 (`NativeCryptoVaultModule.kt`) quản lý mã hóa toàn bộ tệp nhị phân cấp trang đĩa (Page-level Full Database Encryption), bảo vệ khóa passphrase hai tầng qua Android Keystore Master Key.
-   - Cơ chế chuyển đổi an toàn Zero Data Loss Migration từ SQLite plaintext sang SQLCipher, tự động sao lưu dự phòng kho cũ (`.plaintext.bak` và `.encrypted.bak`).
-   - Kiểm chứng thực nghiệm trên máy ảo Android API 34 bằng lệnh `strings` cho kết quả **0 byte plaintext** tại DB mã hóa và kiểm chứng logic bảo toàn nháp AUTH-08 qua Jest.
-6. Hoàn thiện nghiệp vụ Firebase & Y tế bổ sung: tích hợp Firebase Authentication (bao gồm khôi phục mật khẩu), Cloud Firestore & `firestore.rules`, **Sync Engine Offline-First** (`SyncCenterModal`, Outbox, phát hiện xung đột, đồng bộ nền qua `expo-network`), thống kê Quản trị viên thời gian thực và **xuất báo cáo PDF vật lý** (`expo-print` + `expo-sharing`).
-7. Đóng gói thành công tệp **`app-release.apk` v1.0.15 (`versionCode 16`)** đạt chuẩn nghiệm thu Android On-Device độc lập.
+1. Hiện thực hóa thành công ứng dụng **LungCT** trên nền tảng Android (React Native `0.88.0`, TypeScript, New Architecture) với đầy đủ các phân hệ Bác sĩ và Quản trị viên, làm sạch hoàn toàn giao diện bản phát hành chính thức, đạt **0 lỗi TypeScript**, **0 lỗi / 0 cảnh báo ESLint** và **21/21 test suites với 181/181 tests Jest thành công (100%)**.
+2. Tích hợp và kiểm chứng thành công pipeline suy luận phân loại Trí tuệ nhân tạo biên (On-Device AI) trên Android với mô hình AACNN-ViT Adaptive FP32 (ONNX Runtime Mobile `1.31.1` + LiteRT `1.4.0`), đạt thời gian suy luận kỹ thuật ~1.580 ms trên máy ảo Android x86_64 và ~1.463 ms (ViT 317 ms + Fusion 1.146 ms) trên điện thoại Xiaomi Redmi Note 12 Turbo hoàn toàn ngoại tuyến.
+3. Giải quyết triệt để vấn đề sai lệch tiền xử lý ảnh bằng thuật toán Native Pillow Nearest Resample, sai số so với Python chỉ ở mức giải mã JPEG ($\le 9.89 \times 10^{-5}$).
+4. Hiện thực hóa thành công thuật toán **Grad-CAM On-Device 100% Native không cần Autograd** kết hợp **Phân đoạn nhu mô phổi & Đánh dấu vùng nghi ngờ** trùng khớp số học với thực nghiệm Google Colab (`colab_target.ipynb`):
+   - Trích xuất activation map `conv5_block3_out` ($16 \times 16 \times 2048$) từ `fusion_model_multi.tflite`, tính sai phân trung tâm qua `gradcam_tail.tflite` và lan truyền ngược qua $W_1, W_0$ + ReLU để xuất bản đồ nhiệt Jet LUT (~80–130 ms), phát hiện trung thực bão hòa Softmax (`ZERO_CAM`).
+   - Phân đoạn mặt nạ phổi bằng **Otsu + Flood Fill + Hình thái học** vẽ viền phổi xanh lá; trích xuất các vùng nghi ngờ trong phổi (Connected Components) vẽ hộp bao và xuất tọa độ định lượng $[x, y, w, h]$, $CAM_{\max}$, diện tích.
+   - Tối ưu quản lý bộ nhớ đa lát cắt (**MEM-01**: tái chế `Bitmap` ngay lập tức, khóa luồng `inferenceLock`, cắt tỉa cache, ưu tiên cảnh báo Ác tính khi tổng hợp toàn ca).
+5. Nâng cao trải nghiệm khảo sát ảnh CT cho bác sĩ (**UI-10**): tinh gọn 3 chế độ xem di động (`Ảnh gốc` · `Grad-CAM` · `Vùng nghi ngờ`), hỗ trợ **Pinch-to-Zoom (1.0x–4.0x)**, Pan có giới hạn biên, điều khiển một tay và **đánh dấu ghi chú thủ công của bác sĩ** lưu trữ mã hóa độc lập theo từng lát cắt.
+6. Hiện thực hóa và kiểm chứng thành công tầng lưu trữ cục bộ mã hóa toàn diện:
+   - Module Native Android Keystore kết hợp **SQLCipher 4.6.1** (`NativeCryptoVaultModule.kt`, Page-level Full Database Encryption), bảo vệ khóa passphrase hai tầng qua Android Keystore Master Key, bổ sung kiểm chứng phần cứng qua API `KeyInfo` và cơ chế Zero Data Loss Migration kèm sao lưu mã hóa `.encrypted.bak`.
+   - Kiểm chứng thực nghiệm `strings` cho kết quả **0 byte plaintext** tại DB mã hóa và kiểm chứng logic bảo toàn nháp AUTH-08 qua Jest.
+7. Hoàn thiện nghiệp vụ Firebase & Y tế theo Đề cương: tích hợp **Firebase Authentication** (đăng nhập, đăng ký chờ duyệt, khôi phục mật khẩu), **Cloud Firestore & `firestore.rules`**, **Sync Engine Offline-First** (`SyncCenterModal`, Outbox, phát hiện xung đột, đồng bộ nền), **Firebase Cloud Messaging Native (`LungCtMessagingService` & `LungCtNotificationsModule`)** miễn phí trên gói Spark, thống kê Quản trị viên thời gian thực và **Xuất báo cáo PDF-01 nâng cao** (nhúng Base64 ảnh CT, Grad-CAM, Vùng nghi ngờ và bảng tọa độ tổn thương).
+8. Đóng gói thành công tệp **`app-release.apk` v1.0.20 (`versionCode 21`)** đạt chuẩn nghiệm thu Android On-Device độc lập và cài đặt kiểm chứng trên điện thoại Android thật.
 
 ### 5.2 Hạn chế
-- **Bảo vệ phần cứng thực tế**: Cơ chế bảo vệ khóa qua TEE/StrongBox hiện mới kiểm chứng trên Software Keymaster của máy ảo và cần đo kiểm bằng `KeyInfo` trên điện thoại Android vật lý thật.
-- **Cloud Storage & Push Notifications**: Chưa hoàn thiện sao lưu ảnh CT/PDF lên Firebase Cloud Storage và thông báo đẩy Firebase Cloud Messaging (FCM).
-- **Quy chuẩn y tế & Pháp lý**: Hệ thống chỉ tham khảo các nguyên tắc thiết kế bảo vệ dữ liệu cá nhân; chưa có chứng nhận hoặc kiểm định pháp lý lâm sàng/HIPAA.
+- **Firebase Cloud Storage (Gói Blaze)**: Hạng mục sao lưu tệp ảnh CT gốc và tệp PDF lên dịch vụ Firebase Cloud Storage hiện đang tạm hoãn do chính sách yêu cầu nâng cấp gói cước Blaze của Google Firebase.
+- **Kích thước mô hình FP32**: Bản cài đặt APK đóng gói đầy đủ trọng số FP32 của ViT và Fusion (~584 MB); chưa triển khai lượng tử hóa INT8 sâu nhằm bảo toàn tuyệt đối độ chính xác đối chứng so với mô hình gốc.
+- **Quy chuẩn y tế & Pháp lý**: Hệ thống chỉ sử dụng bộ dữ liệu công khai IQ-OTH/NCCD (lát cắt 2D JPG/PNG, chưa hỗ trợ khối thể tích DICOM 3D) và chưa trải qua kiểm định lâm sàng / chứng nhận thiết bị y tế.
 
 ### 5.3 Hướng phát triển
-- Mở rộng thuật toán phân đoạn và đánh dấu vùng nghi ngờ (vẽ viền nhu mô phổi và bounding box khoanh vùng tổn thương tự động sau khi ngưỡng hóa lọc Grad-CAM).
-- Hoàn thiện Firebase Cloud Storage (sao lưu ảnh/tệp) và Firebase Cloud Messaging (thông báo đẩy), đồng thời dọn sạch các cảnh báo ESLint còn lại.
+- Kích hoạt **Firebase Cloud Storage** kèm bộ quy tắc `storage.rules` để sao lưu đồng bộ ảnh CT và báo cáo PDF lên đám mây khi nâng cấp hạ tầng Blaze.
+- Nghiên cứu nén và lượng tử hóa mô hình (FP16 / INT8 QAT) kết hợp khai thác chuyên sâu NPU/GPU delegate nhằm thu nhỏ dung lượng APK dưới 150 MB và rút ngắn thời gian suy luận dưới 500 ms.
+- Mở rộng khả năng đọc tệp chuẩn **DICOM** và đánh giá đa trung tâm trên tập dữ liệu lâm sàng thực tế tại các bệnh viện khi có phê duyệt Hội đồng Đạo đức Y sinh.
 
 ---
 
