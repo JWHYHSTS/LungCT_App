@@ -111,8 +111,7 @@ export async function firebaseRegisterDoctor(
     } catch (authErr: unknown) {
       // Nếu email đã được tạo trên Auth trước đó (do lần bấm trước bị lỗi kết nối Firestore),
       // thử đăng nhập để hoàn tất ghi hồ sơ Firestore
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      if ((authErr as any)?.code === 'auth/email-already-in-use') {
+      if ((authErr as { code?: string })?.code === 'auth/email-already-in-use') {
         try {
           const credLogin = await signInWithEmailAndPassword(auth, cleanEmail, pwd);
           fbUser = credLogin.user;
@@ -198,8 +197,7 @@ export async function firebaseRegisterDoctor(
 
     return { success: true, status: 'pending', profile };
   } catch (err: unknown) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const code = (err as any)?.code || '';
+    const code = (err as { code?: string })?.code || '';
     let errorMsg = err instanceof Error ? err.message : String(err);
 
     if (code === 'auth/weak-password') {

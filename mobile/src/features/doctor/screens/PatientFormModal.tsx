@@ -19,6 +19,7 @@ import {
 } from '../../../mocks';
 import { PatientRepository } from '../../../services/storage';
 import { useAuth } from '../../../features/auth';
+import { useAppSafeAreaInsets } from '../../../ui/utils/safeArea';
 
 import i18n from '../../../i18n';
 
@@ -135,8 +136,6 @@ export const validateDateOfBirth = (
  * - Kiểm tra lỗi: Mã bệnh nhân đã tồn tại, Ngày sinh không hợp lệ hoặc trong tương lai.
  * - Khi có thay đổi dữ liệu mà bấm Đóng/Back: Hiển thị Dialog "Bỏ thông tin chưa lưu?".
  */
-import { useAppSafeAreaInsets } from '../../../ui/utils/safeArea';
-
 export const PatientFormModal: React.FC<PatientFormModalProps> = ({
   initialPatientId,
   onClose,

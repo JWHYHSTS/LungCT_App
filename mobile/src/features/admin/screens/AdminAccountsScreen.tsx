@@ -15,7 +15,6 @@ import {
 import { Icon } from '../../../ui/icons';
 import {
   getAdminDoctors,
-  subscribeAdminStore,
   type AdminDoctorAccount,
   type DoctorAccountStatus,
 } from '../../../mocks/adminMocks';

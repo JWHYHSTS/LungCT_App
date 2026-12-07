@@ -33,7 +33,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const { theme } = useTheme();
   const { colors, spacing, radius } = theme;
   const { t, i18n } = useTranslation();
-  const { login, isOnline, setIsOnline, resetPassword } = useAuth();
+  const { login, isOnline, resetPassword } = useAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -122,33 +122,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         contentContainerStyle={[styles.scrollContent, { padding: spacing.lg }]}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Nút chuyển ngữ VI / EN và công tắc thử nghiệm mạng */}
+        {/* Nút chuyển ngữ VI / EN */}
         <View style={styles.topActionRow}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Mô phỏng mạng"
-            onPress={() => setIsOnline(!isOnline)}
-            style={[
-              styles.networkSimulator,
-              {
-                backgroundColor: isOnline ? colors.bg.surface : colors.status.warning.bg,
-                borderColor: isOnline ? colors.border.default : colors.status.warning.fg,
-              },
-            ]}
-          >
-            <Icon
-              name={isOnline ? 'sync' : 'offline'}
-              size={14}
-              color={isOnline ? colors.text.secondary : colors.status.warning.fg}
-            />
-            <AppText
-              variant="caption"
-              color={isOnline ? colors.text.secondary : colors.status.warning.fg}
-            >
-              {isOnline ? 'Mô phỏng: Online' : 'Mô phỏng: Offline'}
-            </AppText>
-          </Pressable>
-
           <View style={styles.langSelector}>
             <Pressable
               accessibilityRole="button"
@@ -346,18 +321,9 @@ const styles = StyleSheet.create({
   },
   topActionRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-end',
     alignItems: 'center',
     marginBottom: 20,
-  },
-  networkSimulator: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-    borderWidth: 1,
   },
   langSelector: {
     flexDirection: 'row',

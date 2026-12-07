@@ -2,7 +2,8 @@ import { StatusBar } from 'expo-status-bar';
 import React from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useFonts } from 'expo-font';
-import { I18nextProvider } from 'react-i18next';
+import { I18nextProvider, useTranslation } from 'react-i18next';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import i18n from './src/i18n';
 import { AuthProvider } from './src/features/auth/context/AuthContext';
 import { RootNavigator } from './src/navigation';
@@ -14,8 +15,6 @@ import { ThemeProvider, useTheme } from './src/ui/theme';
  * Tách biệt thành component con để có thể gọi hook `useTheme()` một cách hợp lệ,
  * đồng thời tự động điều chỉnh thanh trạng thái hệ thống (StatusBar) theo chế độ Sáng / Tối.
  */
-import { useTranslation } from 'react-i18next';
-
 function MainAppContent(): React.JSX.Element {
   const { theme } = useTheme();
   const { i18n } = useTranslation();
@@ -34,8 +33,6 @@ function MainAppContent(): React.JSX.Element {
  * Tải trước font Be Vietnam Pro (Regular, Medium, SemiBold).
  * Bao bọc ứng dụng trong AuthProvider, ThemeProvider và i18n context.
  */
-import { SafeAreaProvider } from 'react-native-safe-area-context';
-
 export default function App(): React.JSX.Element {
   const [fontsLoaded, fontError] = useFonts({
     'BeVietnamPro-Regular': require('./assets/fonts/BeVietnamPro-Regular.ttf'),

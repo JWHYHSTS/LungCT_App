@@ -5,8 +5,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const { initializeAuth, getAuth } = FirebaseAuth;
 // getReactNativePersistence được cung cấp bởi gói React Native của Firebase Auth
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const getRNPersistence = (FirebaseAuth as any).getReactNativePersistence;
+const getRNPersistence = (FirebaseAuth as Record<string, unknown>).getReactNativePersistence as
+  | ((storage: typeof AsyncStorage) => FirebaseAuth.Persistence)
+  | undefined;
 
 /**
  * Cấu hình Firebase Client cho ứng dụng di động LungCT.
