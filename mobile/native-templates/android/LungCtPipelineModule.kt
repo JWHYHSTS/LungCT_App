@@ -48,6 +48,7 @@ class LungCtPipelineModule(private val reactContext: ReactApplicationContext) :
   private var w1Data: FloatArray? = null
   private var w0Data: FloatArray? = null
   private var isInitialized = false
+  private val inferenceLock = Any()
 
   // Direct buffers cho mô hình đa đầu ra và Grad-CAM tail
   private var outA0Buf: FloatBuffer? = null
@@ -765,11 +766,14 @@ class LungCtPipelineModule(private val reactContext: ReactApplicationContext) :
       }
       val contourFile = File(camDir, "lung_contour_${timestamp}.png")
       val contourBmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-      contourBmp.setPixels(contourPixels, 0, w, 0, 0, w, h)
-      FileOutputStream(contourFile).use { fos ->
-        contourBmp.compress(Bitmap.CompressFormat.PNG, 100, fos)
+      try {
+        contourBmp.setPixels(contourPixels, 0, w, 0, 0, w, h)
+        FileOutputStream(contourFile).use { fos ->
+          contourBmp.compress(Bitmap.CompressFormat.PNG, 100, fos)
+        }
+      } finally {
+        if (!contourBmp.isRecycled) contourBmp.recycle()
       }
-      contourBmp.recycle()
       lungContourUri = Uri.fromFile(contourFile).toString()
     }
 
@@ -810,32 +814,35 @@ class LungCtPipelineModule(private val reactContext: ReactApplicationContext) :
       }
 
       val suspBmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-      suspBmp.setPixels(suspPixels, 0, w, 0, 0, w, h)
-      val suspCanvas = Canvas(suspBmp)
-      val boxPaint = Paint().apply {
-        style = Paint.Style.STROKE
-        strokeWidth = 2.0f
-        color = classColor
-        isAntiAlias = true
-      }
-      val textPaint = Paint().apply {
-        color = classColor
-        textSize = 18.0f
-        isFakeBoldText = true
-        isAntiAlias = true
-      }
-
-      for (v in vungList) {
-        suspCanvas.drawRect(v.x.toFloat(), v.y.toFloat(), (v.x + v.w).toFloat(), (v.y + v.h).toFloat(), boxPaint)
-        val textY = maxOf(18.0f, v.y.toFloat() - 4.0f)
-        suspCanvas.drawText("${v.id}", v.x.toFloat() + 2.0f, textY, textPaint)
-      }
-
       val suspFile = File(camDir, "suspicious_overlay_${timestamp}.png")
-      FileOutputStream(suspFile).use { fos ->
-        suspBmp.compress(Bitmap.CompressFormat.PNG, 100, fos)
+      try {
+        suspBmp.setPixels(suspPixels, 0, w, 0, 0, w, h)
+        val suspCanvas = Canvas(suspBmp)
+        val boxPaint = Paint().apply {
+          style = Paint.Style.STROKE
+          strokeWidth = 2.0f
+          color = classColor
+          isAntiAlias = true
+        }
+        val textPaint = Paint().apply {
+          color = classColor
+          textSize = 18.0f
+          isFakeBoldText = true
+          isAntiAlias = true
+        }
+
+        for (v in vungList) {
+          suspCanvas.drawRect(v.x.toFloat(), v.y.toFloat(), (v.x + v.w).toFloat(), (v.y + v.h).toFloat(), boxPaint)
+          val textY = maxOf(18.0f, v.y.toFloat() - 4.0f)
+          suspCanvas.drawText("${v.id}", v.x.toFloat() + 2.0f, textY, textPaint)
+        }
+
+        FileOutputStream(suspFile).use { fos ->
+          suspBmp.compress(Bitmap.CompressFormat.PNG, 100, fos)
+        }
+      } finally {
+        if (!suspBmp.isRecycled) suspBmp.recycle()
       }
-      suspBmp.recycle()
       suspiciousOverlayUri = Uri.fromFile(suspFile).toString()
     }
 
@@ -1170,12 +1177,17 @@ class LungCtPipelineModule(private val reactContext: ReactApplicationContext) :
     sourceDesc: String,
     promise: Promise
   ) {
-    try {
-      val origW = bitmap.width
-      val origH = bitmap.height
+    synchronized(inferenceLock) {
+      try {
+        val origW = bitmap.width
+        val origH = bitmap.height
 
-      val origPixels = IntArray(origW * origH)
-      bitmap.getPixels(origPixels, 0, origW, 0, 0, origW, origH)
+        val origPixels = IntArray(origW * origH)
+        bitmap.getPixels(origPixels, 0, origW, 0, 0, origW, origH)
+        // Giai phong ngay Bitmap goc sau khi trich xuat pixel de giam dinh RAM khi chay ViT/Fusion (MEM-01)
+        if (!bitmap.isRecycled) {
+          bitmap.recycle()
+        }
 
       // 2. Tiền xử lý ViT: Bitmap -> 224x224 RGB -> FloatBuffer [1, 3, 224, 224], (x/255.0 - 0.5)/0.5
       val prepVitStart = System.currentTimeMillis()
@@ -1493,10 +1505,13 @@ class LungCtPipelineModule(private val reactContext: ReactApplicationContext) :
           } else {
             val camFile = File(camDir, "cam_${renderTimestamp}.png")
             val camBitmap = Bitmap.createBitmap(camPixels, targetW, targetH, Bitmap.Config.ARGB_8888)
-            FileOutputStream(camFile).use { fos ->
-              camBitmap.compress(Bitmap.CompressFormat.PNG, 100, fos)
+            try {
+              FileOutputStream(camFile).use { fos ->
+                camBitmap.compress(Bitmap.CompressFormat.PNG, 100, fos)
+              }
+            } finally {
+              if (!camBitmap.isRecycled) camBitmap.recycle()
             }
-            camBitmap.recycle()
 
             gradcamAvailable = true
             gradcamStatus = "PASS"
@@ -1557,6 +1572,7 @@ class LungCtPipelineModule(private val reactContext: ReactApplicationContext) :
           lungMaskUri = contourUri
           suspiciousOverlayUri = overlayUri
           triPanelUri = null
+          pruneGradcamCache(camDir, 45)
         }
       } catch (camErr: Throwable) {
         android.util.Log.e("LungCtPipeline", "Lỗi tính Grad-CAM", camErr)
@@ -1645,6 +1661,79 @@ class LungCtPipelineModule(private val reactContext: ReactApplicationContext) :
     } catch (e: Throwable) {
       android.util.Log.e("LungCtPipeline", "Lỗi thực thi suy luận pipeline", e)
       promise.reject("ERR_INFERENCE", "Lỗi thực thi suy luận pipeline: ${e.message}", e)
+    } finally {
+      if (!bitmap.isRecycled) {
+        bitmap.recycle()
+      }
+    }
+    }
+  }
+
+  /**
+   * Giới hạn số lượng tệp cache Grad-CAM/Overlay để tránh đầy bộ nhớ khi chạy nhiều lát cắt liên tiếp (MEM-01).
+   */
+  private fun pruneGradcamCache(camDir: File, maxFiles: Int) {
+    try {
+      val files = camDir.listFiles() ?: return
+      if (files.size <= maxFiles) return
+      files.sortBy { it.lastModified() }
+      val toDelete = files.size - maxFiles
+      for (i in 0 until toDelete) {
+        files[i].delete()
+      }
+    } catch (_: Throwable) {
+    }
+  }
+
+  /**
+   * Giải phóng bộ nhớ trung gian và dọn dẹp cache cũ khi thoát màn hình kết quả AI (MEM-01).
+   */
+  @ReactMethod
+  fun releaseInferenceMemory(promise: Promise) {
+    try {
+      val camDir = File(reactContext.cacheDir, "gradcam_cache")
+      if (camDir.exists()) {
+        pruneGradcamCache(camDir, 30)
+      }
+      System.gc()
+      val rt = Runtime.getRuntime()
+      val usedMb = (rt.totalMemory() - rt.freeMemory()) / (1024.0 * 1024.0)
+      val maxMb = rt.maxMemory() / (1024.0 * 1024.0)
+      val info = Arguments.createMap().apply {
+        putBoolean("released", true)
+        putDouble("heapUsedMb", usedMb)
+        putDouble("heapMaxMb", maxMb)
+      }
+      promise.resolve(info)
+    } catch (e: Throwable) {
+      promise.resolve(Arguments.createMap().apply { putBoolean("released", false) })
+    }
+  }
+
+  override fun invalidate() {
+    super.invalidate()
+    synchronized(inferenceLock) {
+      try {
+        ortSession?.close()
+        tfliteInterpreter?.close()
+        tailInterpreter?.close()
+      } catch (_: Throwable) {
+      } finally {
+        ortSession = null
+        tfliteInterpreter = null
+        tailInterpreter = null
+        outA0Buf = null
+        outActivationsBuf = null
+        outCnnTokBuf = null
+        outVitTokBuf = null
+        outScoresBuf = null
+        tailVitBuf = null
+        tailCnnBuf = null
+        tailOutBuf = null
+        w1Data = null
+        w0Data = null
+        isInitialized = false
+      }
     }
   }
 

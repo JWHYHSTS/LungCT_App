@@ -244,3 +244,23 @@ export async function runFullPipelineOnDevice(
   }
   return runNativePipelineFromBase64('');
 }
+
+/**
+ * Yêu cầu tầng Native giải phóng cache trung gian & kích hoạt thu gom rác bộ nhớ (MEM-01)
+ * khi rời màn hình kết quả lát cắt CT.
+ */
+export async function releaseNativeInferenceMemory(): Promise<{
+  released: boolean;
+  heapUsedMb?: number;
+  heapMaxMb?: number;
+}> {
+  const nativePipeline = NativeModules?.LungCtPipelineModule;
+  if (!nativePipeline || typeof nativePipeline.releaseInferenceMemory !== 'function') {
+    return { released: false };
+  }
+  try {
+    return await nativePipeline.releaseInferenceMemory();
+  } catch {
+    return { released: false };
+  }
+}

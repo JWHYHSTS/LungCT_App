@@ -321,6 +321,8 @@ export class PdfReportService {
       border-radius: 6px;
       padding: 10px;
       background: rgb(250, 251, 252);
+      page-break-inside: avoid;
+      break-inside: avoid;
     }
     .slice-title {
       font-weight: 600;
@@ -386,6 +388,8 @@ export class PdfReportService {
       margin-top: 25px;
       display: flex;
       justify-content: flex-end;
+      page-break-inside: avoid;
+      break-inside: avoid;
     }
     .signature-content {
       text-align: center;
@@ -407,6 +411,8 @@ export class PdfReportService {
       font-size: 10.5px;
       color: rgb(23, 43, 77);
       line-height: 1.4;
+      page-break-inside: avoid;
+      break-inside: avoid;
     }
   </style>
 </head>

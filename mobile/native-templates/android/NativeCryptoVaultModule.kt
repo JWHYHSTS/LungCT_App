@@ -3,6 +3,7 @@ package com.anonymous.mobile
 import android.content.Context
 import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyInfo
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import com.facebook.react.bridge.Arguments
@@ -176,6 +177,54 @@ class NativeCryptoVaultModule(private val reactContext: ReactApplicationContext)
       promise.resolve(keyStore != null)
     } catch (e: Exception) {
       promise.resolve(false)
+    }
+  }
+
+  /**
+   * Kiểm chứng thực tế mức độ bảo vệ phần cứng của khóa Android Keystore thông qua API KeyInfo
+   * (phân biệt chính xác StrongBox / TEE / Software Keymaster trên từng thiết bị thật).
+   */
+  @ReactMethod
+  fun getKeyHardwareSecurityInfo(ownerId: String, promise: Promise) {
+    try {
+      val secretKey = getOrCreateKeystoreKeyForEncryption(ownerId)
+      val factory = SecretKeyFactory.getInstance(secretKey.algorithm, ANDROID_KEYSTORE_PROVIDER)
+      val keyInfo = factory.getKeySpec(secretKey, KeyInfo::class.java) as KeyInfo
+
+      @Suppress("DEPRECATION")
+      val isInsideSecureHardware = keyInfo.isInsideSecureHardware
+
+      var securityLevelCode = -1
+      var securityLevelLabel = if (isInsideSecureHardware) "TRUSTED_ENVIRONMENT" else "SOFTWARE"
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        securityLevelCode = keyInfo.securityLevel
+        securityLevelLabel = when (securityLevelCode) {
+          KeyProperties.SECURITY_LEVEL_STRONGBOX -> "STRONGBOX"
+          KeyProperties.SECURITY_LEVEL_TRUSTED_ENVIRONMENT -> "TRUSTED_ENVIRONMENT"
+          KeyProperties.SECURITY_LEVEL_SOFTWARE -> "SOFTWARE"
+          KeyProperties.SECURITY_LEVEL_UNKNOWN_SECURE -> "UNKNOWN_SECURE"
+          else -> "UNKNOWN"
+        }
+      }
+
+      android.util.Log.i(
+        "NativeCryptoVault",
+        "[KEYINFO_AUDIT] model=${Build.MANUFACTURER} ${Build.MODEL}, api=${Build.VERSION.SDK_INT}, " +
+          "keySize=${keyInfo.keySize}, insideSecureHardware=$isInsideSecureHardware, securityLevel=$securityLevelLabel"
+      )
+
+      val result = Arguments.createMap().apply {
+        putString("alias", getAlias(ownerId))
+        putInt("keySize", keyInfo.keySize)
+        putBoolean("isInsideSecureHardware", isInsideSecureHardware)
+        putInt("securityLevelCode", securityLevelCode)
+        putString("securityLevelLabel", securityLevelLabel)
+        putString("deviceModel", "${Build.MANUFACTURER} ${Build.MODEL}")
+        putInt("androidApiLevel", Build.VERSION.SDK_INT)
+      }
+      promise.resolve(result)
+    } catch (e: Exception) {
+      promise.reject("KEYINFO_ERROR", "Không thể kiểm tra KeyInfo phần cứng: ${e.message}", e)
     }
   }
 

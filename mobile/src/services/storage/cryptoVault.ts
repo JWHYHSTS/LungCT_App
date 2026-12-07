@@ -47,6 +47,32 @@ export class CryptoVault {
   }
 
   /**
+   * Truy vấn thông tin bảo vệ phần cứng KeyInfo của khóa Android Keystore (TEE / StrongBox / Software).
+   */
+  public static async getKeyHardwareSecurityInfo(ownerId: string): Promise<{
+    alias: string;
+    keySize: number;
+    isInsideSecureHardware: boolean;
+    securityLevelCode: number;
+    securityLevelLabel: string;
+    deviceModel: string;
+    androidApiLevel: number;
+  } | null> {
+    if (
+      Platform.OS !== 'android' ||
+      !NativeCryptoVaultModule ||
+      typeof NativeCryptoVaultModule.getKeyHardwareSecurityInfo !== 'function'
+    ) {
+      return null;
+    }
+    try {
+      return await NativeCryptoVaultModule.getKeyHardwareSecurityInfo(ownerId);
+    } catch {
+      return null;
+    }
+  }
+
+  /**
    * Sinh chuỗi băm FNV-1a 32-bit (Hex) - Chỉ dùng kiểm tra checksum bản ghi cũ ENC:v1
    */
   public static simpleHash(input: string): string {
