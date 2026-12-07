@@ -75,7 +75,7 @@ export interface MockCase {
   notesSavedAt?: string;
   images: MockCTImage[];
   isTrashed?: boolean;
-  isMock: true;
+  isMock: boolean;
 }
 
 export interface MockStatsData {

@@ -1,8 +1,9 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Image,
   PanResponder,
+  Pressable,
   StyleSheet,
   View,
   type ImageSourcePropType,
@@ -20,8 +21,19 @@ import {
   MOCK_CT_HEATMAP_SPOT_BG,
   MOCK_CT_HEATMAP_SPOT_GLOW,
   MOCK_CT_TEXT_LIGHT,
+  ANNOTATION_PIN_COLOR,
+  ANNOTATION_PIN_ACTIVE,
+  ANNOTATION_PIN_RING,
+  ANNOTATION_PIN_WHITE,
 } from '../theme/heatmap';
 import { AppText } from './AppText';
+
+export interface CTManualAnnotationPin {
+  id: string;
+  xRatio: number;
+  yRatio: number;
+  note: string;
+}
 
 export interface CTImageViewProps {
   /** Nguồn ảnh CT gốc (hoặc ảnh minh họa giả lập) */
@@ -38,17 +50,32 @@ export interface CTImageViewProps {
   secondaryOverlaySource?: ImageSourcePropType | { uri: string };
   /** Kích thước vuông hiển thị (mặc định 340dp) */
   size?: number;
-  /** Nhãn cảnh báo/thông tin (ví dụ: "ẢNH GIẢ LẬP") */
+  /** Nhãn cảnh báo/thông tin (ví dụ: "ON-DEVICE AI THỰC") */
   watermarkText?: string;
+  /** Danh sách các điểm ghi chú thủ công của bác sĩ (độc lập với vùng AI) */
+  annotations?: CTManualAnnotationPin[];
+  /** Bật chế độ chạm trực tiếp lên ảnh CT để đặt điểm đánh dấu thủ công */
+  annotationMode?: boolean;
+  /** Callback khi bác sĩ chạm đặt điểm đánh dấu mới (tọa độ chuẩn hóa 0..1) */
+  onAddAnnotationPoint?: (xRatio: number, yRatio: number) => void;
+  /** Callback khi bác sĩ chạm vào một điểm đánh dấu đã có */
+  onSelectAnnotation?: (id: string) => void;
+  /** ID điểm đánh dấu đang được chọn nổi bật */
+  selectedAnnotationId?: string | null;
+  /** Báo cho ScrollView cha khóa cuộn dọc khi đang phóng to / kéo ảnh */
+  onInteractionChange?: (isInteracting: boolean) => void;
   style?: StyleProp<ViewStyle>;
 }
 
+const MIN_SCALE = 1;
+const MAX_SCALE = 4;
+
 /**
- * Khung xem ảnh cắt lớp CT y tế (CTImageView).
+ * Khung xem ảnh cắt lớp CT y tế (CTImageView) — Nâng cấp UI-10:
  * - Nền cố định màu IMAGE_CANVAS bất kể chế độ sáng/tối.
- * - Hỗ trợ zoom (pinch) và pan (kéo) trực tiếp qua PanResponder tích hợp mượt mà.
- * - Tích hợp lớp phủ Grad-CAM với độ phủ tùy chỉnh.
- * - Bắt buộc hiển thị nhãn "ẢNH GIẢ LẬP" khi ở môi trường kiểm thử/demo (BR-AI-06).
+ * - Hỗ trợ Pinch-to-Zoom (1.0x – 4.0x), Pan có giới hạn biên, Double-Tap 2.2x / Reset 1.0x
+ *   và thanh công cụ phóng to nhanh (− / 1.0x / +) tiện thao tác một tay.
+ * - Hỗ trợ đặt điểm đánh dấu & ghi chú thủ công của bác sĩ bám sát theo tọa độ ảnh khi zoom/pan.
  */
 export const CTImageView: React.FC<CTImageViewProps> = ({
   imageSource,
@@ -59,6 +86,12 @@ export const CTImageView: React.FC<CTImageViewProps> = ({
   secondaryOverlaySource,
   size = 340,
   watermarkText,
+  annotations = [],
+  annotationMode = false,
+  onAddAnnotationPoint,
+  onSelectAnnotation,
+  selectedAnnotationId = null,
+  onInteractionChange,
   style,
 }) => {
   const { t } = useTranslation();
@@ -69,9 +102,43 @@ export const CTImageView: React.FC<CTImageViewProps> = ({
   const initialDistanceRef = useRef<number | null>(null);
   const initialScaleRef = useRef<number>(1);
   const scaleValRef = useRef<number>(1);
+  const panValRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const panStartRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const lastTapRef = useRef<number>(0);
+  const movedDuringTouchRef = useRef<boolean>(false);
 
-  // Tính khoảng cách giữa 2 ngón tay khi pinch zoom
-  const calcDistance = (touches: readonly any[]): number => {
+  const annotationModeRef = useRef(annotationMode);
+  const onAddPointRef = useRef(onAddAnnotationPoint);
+  const onInteractionRef = useRef(onInteractionChange);
+
+  useEffect(() => {
+    annotationModeRef.current = annotationMode;
+    onAddPointRef.current = onAddAnnotationPoint;
+    onInteractionRef.current = onInteractionChange;
+  }, [annotationMode, onAddAnnotationPoint, onInteractionChange]);
+
+  const clampPan = (x: number, y: number, s: number) => {
+    const maxOffset = ((s - 1) * size) / 2;
+    return {
+      x: Math.max(-maxOffset, Math.min(maxOffset, x)),
+      y: Math.max(-maxOffset, Math.min(maxOffset, y)),
+    };
+  };
+
+  const applyScaleAnimated = (nextScale: number) => {
+    const clampedScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, nextScale));
+    const clampedPan = clampedScale <= 1.01 ? { x: 0, y: 0 } : clampPan(panValRef.current.x, panValRef.current.y, clampedScale);
+    scaleValRef.current = clampedScale;
+    panValRef.current = clampedPan;
+    setCurrentScale(clampedScale);
+
+    Animated.parallel([
+      Animated.spring(scale, { toValue: clampedScale, useNativeDriver: true, friction: 7, tension: 80 }),
+      Animated.spring(pan, { toValue: clampedPan, useNativeDriver: true, friction: 7, tension: 80 }),
+    ]).start();
+  };
+
+  const calcDistance = (touches: readonly { pageX: number; pageY: number }[]): number => {
     if (touches.length < 2) return 0;
     const [t1, t2] = touches;
     const dx = t1.pageX - t2.pageX;
@@ -81,55 +148,104 @@ export const CTImageView: React.FC<CTImageViewProps> = ({
 
   const panResponder = React.useMemo(
     () =>
-      // eslint-disable-next-line react-hooks/refs -- React Compiler nhận nhầm việc truyền callback closure của PanResponder là đọc ref khi render (cảnh báo giả)
+      // eslint-disable-next-line react-hooks/refs
       PanResponder.create({
-        onStartShouldSetPanResponder: () => true,
-        onMoveShouldSetPanResponder: () => true,
-        onPanResponderGrant: (_evt, _gestureState) => {
-          pan.setOffset({
-            x: (pan.x as any)._value || 0,
-            y: (pan.y as any)._value || 0,
-          });
-          pan.setValue({ x: 0, y: 0 });
+        onStartShouldSetPanResponder: (evt) => {
+          return evt.nativeEvent.touches.length >= 1;
+        },
+        onMoveShouldSetPanResponder: (evt, gestureState) => {
+          if (evt.nativeEvent.touches.length >= 2) return true;
+          if (scaleValRef.current > 1.02 && (Math.abs(gestureState.dx) > 4 || Math.abs(gestureState.dy) > 4)) {
+            return true;
+          }
+          return false;
+        },
+        onPanResponderGrant: () => {
+          movedDuringTouchRef.current = false;
           initialDistanceRef.current = null;
           initialScaleRef.current = scaleValRef.current;
+          panStartRef.current = { ...panValRef.current };
+          if (scaleValRef.current > 1.02) {
+            onInteractionRef.current?.(true);
+          }
         },
         onPanResponderMove: (evt, gestureState) => {
           const touches = evt.nativeEvent.touches;
-          if (touches.length === 2) {
-            // Xử lý cử chỉ 2 ngón tay Pinch-to-Zoom
+          if (touches.length >= 2) {
+            movedDuringTouchRef.current = true;
+            onInteractionRef.current?.(true);
             const dist = calcDistance(touches);
             if (initialDistanceRef.current === null) {
               initialDistanceRef.current = dist;
+              initialScaleRef.current = scaleValRef.current;
             } else if (initialDistanceRef.current > 0) {
               const newScale = Math.max(
-                1,
-                Math.min(3, (dist / initialDistanceRef.current) * initialScaleRef.current),
+                MIN_SCALE,
+                Math.min(MAX_SCALE, (dist / initialDistanceRef.current) * initialScaleRef.current),
               );
-              scale.setValue(newScale);
               scaleValRef.current = newScale;
+              scale.setValue(newScale);
+              const clamped = clampPan(panValRef.current.x, panValRef.current.y, newScale);
+              panValRef.current = clamped;
+              pan.setValue(clamped);
               setCurrentScale(newScale);
             }
-          } else if (touches.length === 1 && scaleValRef.current > 1) {
-            // Chỉ cho phép kéo (pan) khi ảnh đang được phóng to
-            pan.setValue({ x: gestureState.dx, y: gestureState.dy });
+          } else if (touches.length === 1 && scaleValRef.current > 1.02) {
+            if (Math.abs(gestureState.dx) > 5 || Math.abs(gestureState.dy) > 5) {
+              movedDuringTouchRef.current = true;
+            }
+            const next = clampPan(
+              panStartRef.current.x + gestureState.dx,
+              panStartRef.current.y + gestureState.dy,
+              scaleValRef.current,
+            );
+            panValRef.current = next;
+            pan.setValue(next);
           }
         },
-        onPanResponderRelease: () => {
-          pan.flattenOffset();
+        onPanResponderRelease: (evt) => {
+          onInteractionRef.current?.(false);
+          if (movedDuringTouchRef.current) {
+            if (scaleValRef.current <= 1.05) {
+              applyScaleAnimated(1);
+            }
+            return;
+          }
+
+          // Nếu đang bật chế độ Đánh dấu thủ công của bác sĩ -> chuyển đổi điểm chạm thành tọa độ chuẩn hóa [0..1]
+          if (annotationModeRef.current && onAddPointRef.current) {
+            const locX = evt.nativeEvent.locationX;
+            const locY = evt.nativeEvent.locationY;
+            const s = scaleValRef.current;
+            const center = size / 2;
+            const unscaledX = (locX - center - panValRef.current.x) / s + center;
+            const unscaledY = (locY - center - panValRef.current.y) / s + center;
+            const xRatio = Math.max(0.02, Math.min(0.98, unscaledX / size));
+            const yRatio = Math.max(0.02, Math.min(0.98, unscaledY / size));
+            onAddPointRef.current(xRatio, yRatio);
+            return;
+          }
+
+          // Kiểm tra chạm đúp thực sự (< 300ms) để phóng to 2.2x hoặc đặt lại 1.0x
+          const now = evt.nativeEvent.timestamp;
+          if (lastTapRef.current > 0 && now - lastTapRef.current < 300) {
+            lastTapRef.current = 0;
+            if (scaleValRef.current > 1.1) {
+              applyScaleAnimated(1);
+            } else {
+              applyScaleAnimated(2.2);
+            }
+          } else {
+            lastTapRef.current = now;
+          }
+        },
+        onPanResponderTerminate: () => {
+          onInteractionRef.current?.(false);
         },
       }),
-    [pan, scale],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [pan, scale, size],
   );
-
-  const handleDoubleTapReset = () => {
-    Animated.parallel([
-      Animated.spring(scale, { toValue: 1, useNativeDriver: true }),
-      Animated.spring(pan, { toValue: { x: 0, y: 0 }, useNativeDriver: true }),
-    ]).start(() => {
-      setCurrentScale(1);
-    });
-  };
 
   return (
     <View
@@ -139,84 +255,138 @@ export const CTImageView: React.FC<CTImageViewProps> = ({
           width: size,
           height: size,
           backgroundColor: IMAGE_CANVAS,
+          borderWidth: annotationMode ? 2 : 0,
+          borderColor: annotationMode ? ANNOTATION_PIN_COLOR : 'transparent',
         },
         style,
       ]}
-      {...panResponder.panHandlers}
-      onTouchEnd={(e) => {
-        // Hỗ trợ reset zoom khi chạm nhanh
-        if (e.nativeEvent.touches.length === 0 && currentScale > 1.5) {
-          handleDoubleTapReset();
-        }
-      }}
     >
-      <Animated.View
-        style={[
-          styles.imageWrapper,
-          {
-            transform: [{ translateX: pan.x }, { translateY: pan.y }, { scale }],
-          },
-        ]}
-      >
-        {/* Ảnh CT gốc */}
-        {imageSource ? (
-          <Image source={imageSource} style={styles.image} resizeMode="contain" />
-        ) : (
-          <View style={styles.placeholder}>
-            <View style={styles.mockLungLobe} />
-            <View style={styles.mockSpine} />
-          </View>
-        )}
+      <View style={styles.touchLayer} {...panResponder.panHandlers}>
+        <Animated.View
+          pointerEvents="box-none"
+          style={[
+            styles.imageWrapper,
+            {
+              transform: [{ translateX: pan.x }, { translateY: pan.y }, { scale }],
+            },
+          ]}
+        >
+          {/* Ảnh CT gốc */}
+          {imageSource ? (
+            <Image source={imageSource} style={styles.image} resizeMode="contain" />
+          ) : (
+            <View style={styles.placeholder}>
+              <View style={styles.mockLungLobe} />
+              <View style={styles.mockSpine} />
+            </View>
+          )}
 
-        {/* Lớp phủ bản đồ Grad-CAM */}
-        {showHeatmap && (
-          <View
-            style={[styles.heatmapOverlay, { opacity: Math.max(0, Math.min(1, heatmapOpacity)) }]}
-          >
-            {heatmapSource ? (
-              <Image source={heatmapSource} style={styles.image} resizeMode="contain" />
-            ) : (
-              // Mô phỏng vùng sáng nhiệt Jet nếu không có file ảnh ngoài
-              <View style={styles.mockHeatmapSpot} />
-            )}
-          </View>
-        )}
+          {/* Lớp phủ bản đồ Grad-CAM */}
+          {showHeatmap && (
+            <View
+              pointerEvents="none"
+              style={[styles.heatmapOverlay, { opacity: Math.max(0, Math.min(1, heatmapOpacity)) }]}
+            >
+              {heatmapSource ? (
+                <Image source={heatmapSource} style={styles.image} resizeMode="contain" />
+              ) : (
+                <View style={styles.mockHeatmapSpot} />
+              )}
+            </View>
+          )}
 
-        {/* Lớp phủ phụ (viền phổi xanh lá) */}
-        {secondaryOverlaySource && (
-          <View style={styles.heatmapOverlay} pointerEvents="none">
-            <Image source={secondaryOverlaySource} style={styles.image} resizeMode="contain" />
-          </View>
-        )}
+          {/* Lớp phủ phụ (viền phổi xanh lá) */}
+          {secondaryOverlaySource && (
+            <View style={styles.heatmapOverlay} pointerEvents="none">
+              <Image source={secondaryOverlaySource} style={styles.image} resizeMode="contain" />
+            </View>
+          )}
 
-        {/* Lớp phủ vùng nghi ngờ (tô mờ, viền, bounding box, số 1 2 3) */}
-        {overlaySource && (
-          <View style={styles.heatmapOverlay} pointerEvents="none">
-            <Image source={overlaySource} style={styles.image} resizeMode="contain" />
-          </View>
-        )}
-      </Animated.View>
+          {/* Lớp phủ vùng nghi ngờ AI (tô mờ, viền, bounding box, số 1 2 3) */}
+          {overlaySource && (
+            <View style={styles.heatmapOverlay} pointerEvents="none">
+              <Image source={overlaySource} style={styles.image} resizeMode="contain" />
+            </View>
+          )}
 
-      {/* Dấu watermark y tế bắt buộc */}
+          {/* Lớp đánh dấu thủ công của bác sĩ (Pin màu xanh dương nhạt, tách biệt hoàn toàn vùng AI) */}
+          {annotations.map((pin, idx) => {
+            const isSelected = selectedAnnotationId === pin.id;
+            return (
+              <Pressable
+                key={pin.id}
+                onPress={() => onSelectAnnotation?.(pin.id)}
+                style={[
+                  styles.annotationPin,
+                  {
+                    left: pin.xRatio * size - 13,
+                    top: pin.yRatio * size - 13,
+                    backgroundColor: isSelected ? ANNOTATION_PIN_ACTIVE : 'rgba(14, 165, 233, 0.92)',
+                    borderColor: isSelected ? ANNOTATION_PIN_RING : ANNOTATION_PIN_WHITE,
+                    transform: [{ scale: isSelected ? 1.15 : 1 }],
+                  },
+                ]}
+              >
+                <AppText variant="caption" color={ANNOTATION_PIN_WHITE} style={styles.annotationPinText}>
+                  {idx + 1}
+                </AppText>
+              </Pressable>
+            );
+          })}
+        </Animated.View>
+      </View>
+
+      {/* Dấu watermark nguồn ảnh */}
       {watermarkText && (
-        <View style={styles.watermarkBadge}>
+        <View style={styles.watermarkBadge} pointerEvents="none">
           <AppText variant="labelS" color={MOCK_CT_TEXT_LIGHT}>
             {watermarkText}
           </AppText>
         </View>
       )}
 
-      {/* Ghi chú điều khiển zoom/pan */}
-      {currentScale > 1 && (
-        <View style={styles.zoomBadge}>
-          <AppText variant="caption" color={MOCK_CT_TEXT_LIGHT}>
-            {t('doctor_detail.zoom_note', {
-              scale: currentScale.toFixed(1),
-              defaultValue: `Zoom: ${currentScale.toFixed(1)}x (Chạm đúp để đặt lại)`,
-            })}
+      {/* Nhãn thông báo đang bật chế độ chạm đánh dấu thủ công */}
+      {annotationMode && (
+        <View style={styles.annotationModeBadge} pointerEvents="none">
+          <AppText variant="caption" color={ANNOTATION_PIN_WHITE} style={{ fontWeight: '700' }}>
+            {t('doctor_detail.annotation_tap_hint', 'Chạm lên ảnh CT để đặt ghi chú')}
           </AppText>
         </View>
       )}
+
+      {/* Thanh điều khiển phóng to nhanh 1 tay (− / 1.0x / +) */}
+      <View style={styles.zoomControlsRow}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Thu nhỏ ảnh CT"
+          onPress={() => applyScaleAnimated(scaleValRef.current - 0.5)}
+          style={styles.zoomCtrlBtn}
+        >
+          <AppText variant="labelS" color={ANNOTATION_PIN_WHITE}>
+            −
+          </AppText>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Đặt lại phóng to 1x"
+          onPress={() => applyScaleAnimated(1)}
+          style={styles.zoomCtrlValBtn}
+        >
+          <AppText variant="caption" color={ANNOTATION_PIN_WHITE} style={{ fontWeight: '700' }}>
+            {`${currentScale.toFixed(1)}x`}
+          </AppText>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Phóng to ảnh CT"
+          onPress={() => applyScaleAnimated(scaleValRef.current + 0.5)}
+          style={styles.zoomCtrlBtn}
+        >
+          <AppText variant="labelS" color={ANNOTATION_PIN_WHITE}>
+            +
+          </AppText>
+        </Pressable>
+      </View>
     </View>
   );
 };
@@ -228,6 +398,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
+  },
+  touchLayer: {
+    width: '100%',
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   imageWrapper: {
     width: '100%',
@@ -281,6 +457,24 @@ const styles = StyleSheet.create({
     top: -20,
     right: -30,
   },
+  annotationPin: {
+    position: 'absolute',
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOpacity: 0.4,
+    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 1 },
+  },
+  annotationPinText: {
+    fontWeight: '800',
+    fontSize: 11,
+  },
   watermarkBadge: {
     position: 'absolute',
     top: 12,
@@ -292,12 +486,38 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.2)',
   },
-  zoomBadge: {
+  annotationModeBadge: {
     position: 'absolute',
-    bottom: 12,
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
-    paddingVertical: 3,
-    paddingHorizontal: 8,
-    borderRadius: 6,
+    top: 12,
+    right: 12,
+    backgroundColor: 'rgba(14, 165, 233, 0.92)',
+    paddingVertical: 4,
+    paddingHorizontal: 9,
+    borderRadius: 999,
+  },
+  zoomControlsRow: {
+    position: 'absolute',
+    bottom: 10,
+    right: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.72)',
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.2)',
+    overflow: 'hidden',
+  },
+  zoomCtrlBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  zoomCtrlValBtn: {
+    paddingHorizontal: 6,
+    paddingVertical: 4,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.18)',
   },
 });

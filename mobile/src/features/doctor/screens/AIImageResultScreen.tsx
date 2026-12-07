@@ -16,6 +16,7 @@ import {
   ScoreCard,
   Segmented,
   Slider,
+  TextField,
   TopBar,
 } from '../../../ui/components';
 import { findCaseById, subscribeDoctorStore, type MockCase, type MockCTImage } from '../../../mocks';
@@ -24,6 +25,7 @@ import {
   getAvailableTestImages,
   pickImageFromDevice,
   isInferenceRunning,
+  releaseNativeInferenceMemory,
   type AvailableTestImage,
 } from '../../../services/ai/onDevicePipeline';
 import { PipelinePredictionResult } from '../../../services/ai/types';
@@ -31,9 +33,12 @@ import {
   SUSPICIOUS_COLOR_MALIGNANT,
   SUSPICIOUS_COLOR_BENIGN,
   SUSPICIOUS_COLOR_NORMAL,
-  SUSPICIOUS_COLOR_HOT_PERCENT,
+  ANNOTATION_PIN_COLOR,
+  ANNOTATION_PIN_ACTIVE,
+  ANNOTATION_PIN_WHITE,
 } from '../../../ui/theme/heatmap';
 import { CaseRepository, subscribeCaseRepository } from '../../../services/storage';
+import type { SliceAnnotationEntity } from '../../../services/storage/types';
 import { useAuth } from '../../../features/auth';
 
 export interface AIImageResultScreenProps {
@@ -68,6 +73,20 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
   const ownerId = user?.id || '';
 
   const [currentCase, setCurrentCase] = useState<MockCase | undefined>(() => findCaseById(caseId));
+  const [localImages, setLocalImages] = useState<MockCTImage[]>(currentCase?.images ?? []);
+  const [analyzedResults, setAnalyzedResults] = useState<Record<string, PipelinePredictionResult>>({});
+  const [currentIndex, setCurrentIndex] = useState<number>(initialImageIndex);
+
+  // Trạng thái phóng to / kéo ảnh & ghi chú thủ công của bác sĩ (UI-10)
+  const [isCanvasInteracting, setIsCanvasInteracting] = useState(false);
+  const [annotationMode, setAnnotationMode] = useState(false);
+  const [sliceAnnotations, setSliceAnnotations] = useState<SliceAnnotationEntity[]>([]);
+  const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null);
+  const [pendingAnnotationPoint, setPendingAnnotationPoint] = useState<{
+    xRatio: number;
+    yRatio: number;
+  } | null>(null);
+  const [annotationNoteInput, setAnnotationNoteInput] = useState('');
 
   React.useEffect(() => {
     let isMounted = true;
@@ -76,6 +95,9 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
         const stored = await CaseRepository.getCaseById(ownerId, caseId);
         if (isMounted && stored) {
           setCurrentCase(stored);
+          if (stored.images && stored.images.length > 0) {
+            setLocalImages(stored.images);
+          }
         }
       } catch (e) {
         console.warn('[AIImageResultScreen] Lỗi tải ca từ storage:', e);
@@ -86,7 +108,12 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
     const unsubRepo = subscribeCaseRepository(loadCase);
     const unsubMock = subscribeDoctorStore(() => {
       const fallback = findCaseById(caseId);
-      if (isMounted && fallback) setCurrentCase(fallback);
+      if (isMounted && fallback) {
+        setCurrentCase(fallback);
+        if (fallback.images && fallback.images.length > 0) {
+          setLocalImages(fallback.images);
+        }
+      }
     });
 
     return () => {
@@ -96,16 +123,37 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
     };
   }, [caseId, ownerId]);
 
-  const images = currentCase?.images ?? [];
-
-  const [localImages, setLocalImages] = useState<MockCTImage[]>(currentCase?.images ?? []);
-  const [analyzedResults, setAnalyzedResults] = useState<Record<string, PipelinePredictionResult>>({});
-
+  // Giải phóng bộ nhớ trung gian native khi rời màn hình kết quả lát cắt (MEM-01)
   useEffect(() => {
-    if (currentCase?.images && currentCase.images.length > 0) {
-      setLocalImages(currentCase.images);
+    return () => {
+      releaseNativeInferenceMemory().catch(() => {});
+    };
+  }, []);
+
+  // Nạp danh sách ghi chú thủ công của bác sĩ cho lát cắt hiện hành (UI-10)
+  const resolvedActiveImageId =
+    localImages.length > 0
+      ? localImages[Math.max(0, Math.min(currentIndex - 1, localImages.length - 1))]?.id || ''
+      : '';
+  useEffect(() => {
+    if (!resolvedActiveImageId) {
+      return;
     }
-  }, [currentCase?.images]);
+    let active = true;
+    CaseRepository.getSliceAnnotations(ownerId, resolvedActiveImageId)
+      .then((list) => {
+        if (active) {
+          setSliceAnnotations(list);
+          setSelectedAnnotationId(null);
+        }
+      })
+      .catch(() => {
+        if (active) setSliceAnnotations([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [ownerId, resolvedActiveImageId]);
 
   const applyResultToLocalImages = (targetId: string, result: PipelinePredictionResult) => {
     setAnalyzedResults((prev) => ({ ...prev, [targetId]: result }));
@@ -142,7 +190,6 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
     );
   };
 
-  const [currentIndex, setCurrentIndex] = useState<number>(initialImageIndex);
   const [viewMode, setViewMode] = useState<string>('cam'); // 'orig' | 'cam'
   const [camOpacity, setCamOpacity] = useState<number>(40);
 
@@ -544,11 +591,43 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
   const currentGradcamUri = onDeviceResult?.gradcamUri || activeImage.gradcamUri;
   const currentLungMaskUri = onDeviceResult?.lungMaskUri || activeImage.lungMaskUri;
   const currentSuspiciousOverlayUri = onDeviceResult?.suspiciousOverlayUri || activeImage.suspiciousOverlayUri;
-  const currentTriPanelUri = onDeviceResult?.triPanelUri || activeImage.triPanelUri;
   const currentSuspiciousRegions = onDeviceResult?.suspiciousRegions || activeImage.suspiciousRegions || [];
   const currentSuspiciousCount = onDeviceResult?.suspiciousCount ?? activeImage.suspiciousCount ?? currentSuspiciousRegions.length;
-  const currentLungHotRatio = onDeviceResult?.lungHotRatio ?? activeImage.lungHotRatio;
   const currentDecisionReason = onDeviceResult?.decisionReason || activeImage.decisionReason;
+
+  const activeImageId = activeImage.id;
+
+  const handleSaveManualAnnotation = async () => {
+    if (!pendingAnnotationPoint || !annotationNoteInput.trim()) return;
+    try {
+      const saved = await CaseRepository.addSliceAnnotation(
+        ownerId,
+        activeImageId,
+        pendingAnnotationPoint.xRatio,
+        pendingAnnotationPoint.yRatio,
+        annotationNoteInput.trim(),
+      );
+      setSliceAnnotations((prev) => [...prev, saved]);
+      setSelectedAnnotationId(saved.id);
+      setPendingAnnotationPoint(null);
+      setAnnotationNoteInput('');
+      setAnnotationMode(false);
+    } catch (err) {
+      console.warn('[AIImageResultScreen] Lỗi lưu ghi chú thủ công:', err);
+    }
+  };
+
+  const handleDeleteManualAnnotation = async (annotationId: string) => {
+    try {
+      await CaseRepository.deleteSliceAnnotation(ownerId, annotationId);
+      setSliceAnnotations((prev) => prev.filter((item) => item.id !== annotationId));
+      if (selectedAnnotationId === annotationId) {
+        setSelectedAnnotationId(null);
+      }
+    } catch (err) {
+      console.warn('[AIImageResultScreen] Lỗi xóa ghi chú thủ công:', err);
+    }
+  };
 
   const isZeroCam =
     onDeviceResult?.gradcamStatus === 'ZERO_CAM' || activeImage.gradcamStatus === 'ZERO_CAM';
@@ -597,6 +676,7 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
       />
 
       <ScrollView
+        scrollEnabled={!isCanvasInteracting}
         contentContainerStyle={[styles.content, { padding: spacing.md }]}
         showsVerticalScrollIndicator={false}
       >
@@ -652,6 +732,15 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
             secondaryOverlaySource={viewMode === 'boxes' && currentLungMaskUri ? { uri: currentLungMaskUri } : undefined}
             overlaySource={viewMode === 'boxes' && currentSuspiciousOverlayUri ? { uri: currentSuspiciousOverlayUri } : undefined}
             size={340}
+            annotations={sliceAnnotations}
+            annotationMode={annotationMode}
+            selectedAnnotationId={selectedAnnotationId}
+            onInteractionChange={setIsCanvasInteracting}
+            onSelectAnnotation={(id) => setSelectedAnnotationId((prev) => (prev === id ? null : id))}
+            onAddAnnotationPoint={(xRatio, yRatio) => {
+              setPendingAnnotationPoint({ xRatio, yRatio });
+              setAnnotationNoteInput('');
+            }}
             watermarkText={
               onDeviceResult
                 ? t('doctor_detail.ai_watermark_real', 'ON-DEVICE AI THỰC')
@@ -744,6 +833,118 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
               selectedKey={viewMode}
               onSelect={setViewMode}
             />
+          </View>
+        )}
+
+        {/* Thanh công cụ ghi chú thủ công của bác sĩ & hướng dẫn Pinch-to-Zoom (UI-10) */}
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            backgroundColor: annotationMode ? 'rgba(14, 165, 233, 0.12)' : colors.bg.surface,
+            borderWidth: 1,
+            borderColor: annotationMode ? ANNOTATION_PIN_COLOR : colors.border.default,
+            borderRadius: radius.md,
+            paddingHorizontal: spacing.sm,
+            paddingVertical: 8,
+            marginVertical: spacing.xs,
+            gap: 8,
+          }}
+        >
+          <View style={{ flex: 1 }}>
+            <AppText variant="labelM" color={colors.text.primary}>
+              {annotationMode
+                ? t('doctor_detail.annotation_active_title', 'Đang bật chấm ghi chú trên ảnh CT')
+                : t('doctor_detail.annotation_idle_title', 'Phóng to & Ghi chú thủ công (Bác sĩ)')}
+            </AppText>
+            <AppText variant="caption" color={colors.text.secondary}>
+              {annotationMode
+                ? t('doctor_detail.annotation_active_hint', 'Chạm trực tiếp vào vùng tổn thương cần đánh dấu trên ảnh.')
+                : t('doctor_detail.annotation_idle_hint', 'Chụm 2 ngón hoặc dùng nút +/− để zoom · Chạm đúp để đặt lại.')}
+            </AppText>
+          </View>
+          <TouchableOpacity
+            onPress={() => setAnnotationMode((prev) => !prev)}
+            style={{
+              backgroundColor: annotationMode ? ANNOTATION_PIN_ACTIVE : colors.brand.primary,
+              paddingHorizontal: 12,
+              paddingVertical: 7,
+              borderRadius: radius.sm,
+            }}
+          >
+            <AppText variant="caption" color={ANNOTATION_PIN_WHITE} style={{ fontWeight: '700' }}>
+              {annotationMode
+                ? t('doctor_detail.annotation_btn_done', 'Xong')
+                : t('doctor_detail.annotation_btn_mark', '+ Đánh dấu')}
+            </AppText>
+          </TouchableOpacity>
+        </View>
+
+        {/* Thẻ danh sách ghi chú thủ công của bác sĩ trên lát cắt này */}
+        {sliceAnnotations.length > 0 && (
+          <View
+            style={[
+              styles.sliderCard,
+              {
+                backgroundColor: colors.bg.surface,
+                borderColor: ANNOTATION_PIN_COLOR,
+                borderRadius: radius.md,
+                padding: spacing.md,
+                marginVertical: spacing.xs,
+              },
+            ]}
+          >
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.xs }}>
+              <AppText variant="titleS" color={colors.text.primary}>
+                {t('doctor_detail.annotation_list_title', {
+                  count: sliceAnnotations.length,
+                  defaultValue: `Ghi chú thủ công của bác sĩ (${sliceAnnotations.length})`,
+                })}
+              </AppText>
+              <View style={{ backgroundColor: ANNOTATION_PIN_ACTIVE, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 }}>
+                <AppText variant="caption" color={ANNOTATION_PIN_WHITE} style={{ fontWeight: '700' }}>
+                  BÁC SĨ
+                </AppText>
+              </View>
+            </View>
+            {sliceAnnotations.map((ann, idx) => {
+              const isSelected = selectedAnnotationId === ann.id;
+              return (
+                <View
+                  key={ann.id}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    paddingVertical: 6,
+                    paddingHorizontal: 8,
+                    borderRadius: radius.sm,
+                    backgroundColor: isSelected ? 'rgba(14, 165, 233, 0.12)' : 'transparent',
+                    borderTopWidth: idx > 0 ? 1 : 0,
+                    borderTopColor: colors.border.default,
+                    gap: 8,
+                  }}
+                >
+                  <TouchableOpacity
+                    style={{ flex: 1 }}
+                    onPress={() => setSelectedAnnotationId((prev) => (prev === ann.id ? null : ann.id))}
+                  >
+                    <AppText variant="labelM" color={colors.text.primary}>
+                      {`Điểm #${idx + 1} (${Math.round(ann.xRatio * 100)}%, ${Math.round(ann.yRatio * 100)}%): ${ann.note}`}
+                    </AppText>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={() => handleDeleteManualAnnotation(ann.id)}
+                    style={{ paddingHorizontal: 8, paddingVertical: 4 }}
+                  >
+                    <AppText variant="caption" color={colors.status.danger.fg} style={{ fontWeight: '700' }}>
+                      {t('common.delete', 'Xóa')}
+                    </AppText>
+                  </TouchableOpacity>
+                </View>
+              );
+            })}
           </View>
         )}
 
@@ -1123,6 +1324,52 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
               </TouchableOpacity>
             ))
           )}
+        </View>
+      </BottomSheet>
+
+      {/* BottomSheet nhập ghi chú lâm sàng tại điểm bác sĩ vừa chạm trên lát cắt CT (UI-10) */}
+      <BottomSheet
+        visible={Boolean(pendingAnnotationPoint)}
+        onClose={() => {
+          setPendingAnnotationPoint(null);
+          setAnnotationNoteInput('');
+        }}
+        title={t('doctor_detail.annotation_modal_title', 'Thêm ghi chú thủ công trên ảnh CT')}
+      >
+        <View style={{ gap: spacing.sm, paddingBottom: spacing.md }}>
+          {pendingAnnotationPoint && (
+            <AppText variant="caption" color={colors.text.secondary}>
+              {`Vị trí đã đánh dấu: X = ${Math.round(pendingAnnotationPoint.xRatio * 100)}%, Y = ${Math.round(pendingAnnotationPoint.yRatio * 100)}% (tách biệt độc lập với vùng AI gợi ý)`}
+            </AppText>
+          )}
+          <TextField
+            label={t('doctor_detail.annotation_note_label', 'Nhận xét lâm sàng của bác sĩ *')}
+            value={annotationNoteInput}
+            onChangeText={setAnnotationNoteInput}
+            placeholder={t(
+              'doctor_detail.annotation_note_placeholder',
+              'VD: Nốt mờ kính thùy trên phải ~8mm, theo dõi sau 3 tháng',
+            )}
+            multiline
+          />
+          <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs }}>
+            <Button
+              label={t('doctor_detail.common_dialog_cancel', 'Hủy')}
+              variant="secondary"
+              onPress={() => {
+                setPendingAnnotationPoint(null);
+                setAnnotationNoteInput('');
+              }}
+              style={{ flex: 1 }}
+            />
+            <Button
+              label={t('common.save', 'Lưu ghi chú')}
+              variant="primary"
+              disabled={!annotationNoteInput.trim()}
+              onPress={handleSaveManualAnnotation}
+              style={{ flex: 1 }}
+            />
+          </View>
         </View>
       </BottomSheet>
 

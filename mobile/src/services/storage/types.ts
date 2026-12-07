@@ -157,3 +157,20 @@ export interface ExportedPdfEntity {
   isTrashed?: boolean;
 }
 
+/**
+ * Ghi chú & điểm đánh dấu thủ công của Bác sĩ trên từng lát cắt CT (UI-10).
+ * Lưu trữ độc lập và tách biệt hoàn toàn với vùng AI gợi ý.
+ */
+export interface SliceAnnotationEntity {
+  id: string;
+  imageId: string;
+  ownerId: string;
+  /** Tọa độ chuẩn hóa [0..1] theo chiều ngang ảnh CT */
+  xRatio: number;
+  /** Tọa độ chuẩn hóa [0..1] theo chiều dọc ảnh CT */
+  yRatio: number;
+  /** Nội dung ghi chú lâm sàng của bác sĩ */
+  note: string;
+  createdAt: string;
+}
+

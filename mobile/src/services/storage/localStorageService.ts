@@ -32,6 +32,7 @@ import {
   AIPredictionResultEntity,
   DoctorStatsProjection,
   ExportedPdfEntity,
+  SliceAnnotationEntity,
 } from './types';
 import { CryptoVault } from './cryptoVault';
 import { deletePhysicalFile } from './fileUtil';
@@ -50,6 +51,7 @@ export class EncryptedLocalStorageService implements ILocalStorageAdapter {
       images: `${prefix}/images`,
       predictions: `${prefix}/predictions`,
       reports: `${prefix}/reports`,
+      annotations: `${prefix}/annotations`,
     };
   }
 
@@ -878,6 +880,47 @@ export class EncryptedLocalStorageService implements ILocalStorageAdapter {
     }
     const filtered = all.filter((r) => r.id !== pdfId);
     await this.writeEncryptedTable(ownerId, keys.reports, filtered);
+  }
+
+  // ==========================================
+  // GHI CHÚ THỦ CÔNG CỦA BÁC SĨ TRÊN LÁT CẮT CT (UI-10)
+  // ==========================================
+
+  public async getSliceAnnotations(
+    ownerId: string,
+    imageId: string,
+  ): Promise<SliceAnnotationEntity[]> {
+    const keys = this.getKeys(ownerId);
+    const all = await this.readEncryptedTable<SliceAnnotationEntity>(ownerId, keys.annotations);
+    return all.filter((item) => item.imageId === imageId);
+  }
+
+  public async saveSliceAnnotation(
+    ownerId: string,
+    annotation: SliceAnnotationEntity,
+  ): Promise<SliceAnnotationEntity> {
+    const keys = this.getKeys(ownerId);
+    const all = await this.readEncryptedTable<SliceAnnotationEntity>(ownerId, keys.annotations);
+    const idx = all.findIndex((item) => item.id === annotation.id);
+    if (idx >= 0) {
+      all[idx] = annotation;
+    } else {
+      all.push(annotation);
+    }
+    await this.writeEncryptedTable(ownerId, keys.annotations, all);
+    return annotation;
+  }
+
+  public async deleteSliceAnnotation(
+    ownerId: string,
+    annotationId: string,
+  ): Promise<boolean> {
+    const keys = this.getKeys(ownerId);
+    const all = await this.readEncryptedTable<SliceAnnotationEntity>(ownerId, keys.annotations);
+    const remaining = all.filter((item) => item.id !== annotationId);
+    if (remaining.length === all.length) return false;
+    await this.writeEncryptedTable(ownerId, keys.annotations, remaining);
+    return true;
   }
 
   // ==========================================

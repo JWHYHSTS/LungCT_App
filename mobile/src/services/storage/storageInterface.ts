@@ -14,6 +14,7 @@ import {
   AIPredictionResultEntity,
   DoctorStatsProjection,
   ExportedPdfEntity,
+  SliceAnnotationEntity,
 } from './types';
 
 export interface CreatePatientInput {
@@ -106,6 +107,11 @@ export interface ILocalStorageAdapter {
   saveExportedPdf(ownerId: string, report: ExportedPdfEntity): Promise<ExportedPdfEntity>;
   getExportedPdfsByCaseId(ownerId: string, caseId: string): Promise<ExportedPdfEntity[]>;
   deleteExportedPdf(ownerId: string, pdfId: string): Promise<void>;
+
+  // === GHI CHÚ THỦ CÔNG CỦA BÁC SĨ TRÊN LÁT CẮT CT (UI-10) ===
+  getSliceAnnotations(ownerId: string, imageId: string): Promise<SliceAnnotationEntity[]>;
+  saveSliceAnnotation(ownerId: string, annotation: SliceAnnotationEntity): Promise<SliceAnnotationEntity>;
+  deleteSliceAnnotation(ownerId: string, annotationId: string): Promise<boolean>;
 
   // === THỐNG KÊ (PROJECTION) ===
   getDoctorStats(ownerId: string, period?: '7d' | '30d' | 'all'): Promise<DoctorStatsProjection>;

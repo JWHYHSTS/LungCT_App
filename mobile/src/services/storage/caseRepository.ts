@@ -14,7 +14,14 @@
  */
 
 import { localStorageService } from './index';
-import { CaseEntity, PatientEntity, CTImageEntity, AIPredictionResultEntity, ExportedPdfEntity } from './types';
+import {
+  CaseEntity,
+  PatientEntity,
+  CTImageEntity,
+  AIPredictionResultEntity,
+  ExportedPdfEntity,
+  SliceAnnotationEntity,
+} from './types';
 import {
   MockCase,
   getMockCases,
@@ -134,6 +141,29 @@ export function entityToMockCase(
       ? mockExisting.patientCode
       : 'BN-UNKNOWN';
 
+  // Tổng hợp chẩn đoán toàn ca đa lát cắt (Multi-slice clinical priority):
+  // Nếu có >= 1 lát cắt Ác tính -> ưu tiên cảnh báo 'Ác tính'; kế đến 'Lành tính'; cuối cùng 'Bình thường'.
+  let computedLabelSummary: MockCase['aiLabelSummary'] = mockExisting?.aiLabelSummary;
+  let computedAiScore: number | undefined = mockExisting?.aiScore;
+
+  const analyzedImages = images.filter((img) => Boolean(img.aiClass && img.scores));
+  if (analyzedImages.length > 0) {
+    const malignantSlices = analyzedImages.filter((img) => img.aiClass === 'Malignant');
+    const benignSlices = analyzedImages.filter((img) => img.aiClass === 'Benign');
+    const normalSlices = analyzedImages.filter((img) => img.aiClass === 'Normal');
+
+    if (malignantSlices.length > 0) {
+      computedLabelSummary = 'Ác tính';
+      computedAiScore = Math.max(...malignantSlices.map((img) => img.scores?.malignant ?? 0));
+    } else if (benignSlices.length > 0) {
+      computedLabelSummary = 'Lành tính';
+      computedAiScore = Math.max(...benignSlices.map((img) => img.scores?.benign ?? 0));
+    } else if (normalSlices.length > 0) {
+      computedLabelSummary = 'Bình thường';
+      computedAiScore = Math.max(...normalSlices.map((img) => img.scores?.normal ?? 0));
+    }
+  }
+
   return {
     id: entity.caseId,
     caseCode: entity.caseCode,
@@ -143,8 +173,8 @@ export function entityToMockCase(
     captureDate: captureDateStr,
     status: entity.status === 'COMPLETED' ? 'COMPLETED' : entity.isPartial ? 'PARTIAL' : 'DRAFT',
     imageCount: images.length > 0 ? images.length : mockExisting?.imageCount || 0,
-    aiLabelSummary: mockExisting?.aiLabelSummary,
-    aiScore: mockExisting?.aiScore,
+    aiLabelSummary: computedLabelSummary,
+    aiScore: computedAiScore,
     isPartial: entity.isPartial,
     syncStatus: entity.syncState,
     notes: entity.doctorComment || entity.clinicalNote || mockExisting?.notes || '',
@@ -153,7 +183,7 @@ export function entityToMockCase(
       : mockExisting?.notesSavedAt,
     images,
     isTrashed: entity.status === 'TRASHED',
-    isMock: true,
+    isMock: entity.ownerId === 'usr-doc-01',
   };
 }
 
@@ -606,5 +636,44 @@ export class CaseRepository {
   ): Promise<void> {
     await this.ensureReady(ownerId);
     await localStorageService.deleteExportedPdf(ownerId, pdfId);
+  }
+
+  /**
+   * UI-10: Quản lý ghi chú & đánh dấu thủ công của bác sĩ trên từng lát cắt CT
+   */
+  public static async getSliceAnnotations(
+    ownerId: string,
+    imageId: string,
+  ): Promise<SliceAnnotationEntity[]> {
+    await this.ensureReady(ownerId);
+    return await localStorageService.getSliceAnnotations(ownerId, imageId);
+  }
+
+  public static async addSliceAnnotation(
+    ownerId: string,
+    imageId: string,
+    xRatio: number,
+    yRatio: number,
+    note: string,
+  ): Promise<SliceAnnotationEntity> {
+    await this.ensureReady(ownerId);
+    const entity: SliceAnnotationEntity = {
+      id: `ann-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      imageId,
+      ownerId,
+      xRatio: Math.max(0.02, Math.min(0.98, xRatio)),
+      yRatio: Math.max(0.02, Math.min(0.98, yRatio)),
+      note: note.trim(),
+      createdAt: new Date().toISOString(),
+    };
+    return await localStorageService.saveSliceAnnotation(ownerId, entity);
+  }
+
+  public static async deleteSliceAnnotation(
+    ownerId: string,
+    annotationId: string,
+  ): Promise<boolean> {
+    await this.ensureReady(ownerId);
+    return await localStorageService.deleteSliceAnnotation(ownerId, annotationId);
   }
 }
