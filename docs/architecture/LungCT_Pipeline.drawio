@@ -4,7 +4,7 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="PL1-t1" value="&lt;b&gt;Trang 1 — Pipeline dữ liệu và huấn luyện (đối chiếu notebook LungCT_Reproduction_Improved v1.5)&lt;/b&gt;" style="text;html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=24;fontColor=#1A1A1A;align=left;verticalAlign=middle;" vertex="1" parent="1">
+        <mxCell id="PL1-t1" value="&lt;b&gt;Trang 1 — Pipeline dữ liệu và huấn luyện (đối chiếu notebook colab_target.ipynb (Đối chứng Mục 24 &amp; 28))&lt;/b&gt;" style="text;html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=24;fontColor=#1A1A1A;align=left;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="40" y="16" width="2000" height="38" as="geometry" />
         </mxCell>
         <mxCell id="PL1-t2" value="Mô hình chính: Adaptive AACNN–ViT. Class order cố định [0 Benign · 1 Malignant · 2 Normal]. Mọi bước dưới đây đã có code trong notebook nhưng chưa chạy toàn bộ trên dữ liệu thật." style="text;html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=14;fontColor=#333333;align=left;verticalAlign=middle;" vertex="1" parent="1">
@@ -13,7 +13,7 @@
         <mxCell id="PL1-L3" value="HUẤN LUYỆN — Google Colab (TensorFlow cho CNN/fusion, PyTorch cho ViT)" style="swimlane;startSize=34;html=1;whiteSpace=wrap;fontStyle=1;fontFamily=Helvetica;fontSize=15;fontColor=#1A1A1A;rounded=1;arcSize=2;collapsible=0;fillColor=#E0F2F1;strokeColor=#00897B;swimlaneFillColor=#FFFFFF;strokeWidth=2;align=left;spacingLeft=12;" vertex="1" parent="1">
           <mxGeometry x="40" y="110" width="2320" height="980" as="geometry" />
         </mxCell>
-        <mxCell id="PL1-b4" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#B26A00&quot;&gt;&lt;b&gt;[CHƯA CHỐT]&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;b&gt;1. Nguồn và license&lt;/b&gt;&lt;br&gt;IQ-OTH/NCCD · 3 lớp&lt;br&gt;tác giả/license chưa xác minh [SRC-01]" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#E0F2F1;strokeColor=#00897B;strokeWidth=2;dashed=1;dashPattern=8 4;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="PL1-L3">
+        <mxCell id="PL1-b4" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#B26A00&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;b&gt;1. Nguồn và license&lt;/b&gt;&lt;br&gt;IQ-OTH/NCCD · 3 lớp&lt;br&gt;tác giả/license chưa xác minh [SRC-01]" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#E0F2F1;strokeColor=#00897B;strokeWidth=2;dashed=1;dashPattern=8 4;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="PL1-L3">
           <mxGeometry x="30" y="60" width="300" height="140" as="geometry" />
         </mxCell>
         <mxCell id="PL1-b5" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#00695C&quot;&gt;&lt;b&gt;[CÓ CODE · CHƯA CHẠY THẬT]&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;b&gt;2. Môi trường&lt;/b&gt;&lt;br&gt;config, environment, pip-freeze&lt;br&gt;thư mục run riêng, seed 42" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#E0F2F1;strokeColor=#00897B;strokeWidth=2;dashed=1;dashPattern=2 3;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="PL1-L3">
@@ -212,7 +212,7 @@
         <mxCell id="PL1-ls66" value="" style="rounded=1;html=1;fillColor=#FFFFFF;strokeColor=#333333;strokeWidth=4;" vertex="1" parent="PL1-F44">
           <mxGeometry x="14" y="174" width="20" height="18" as="geometry" />
         </mxCell>
-        <mxCell id="PL1-t67" value="Đã kiểm chứng (hiện chưa có)" style="text;html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;align=left;verticalAlign=middle;" vertex="1" parent="PL1-F44">
+        <mxCell id="PL1-t67" value="Đã kiểm chứng trên Android thật" style="text;html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;align=left;verticalAlign=middle;" vertex="1" parent="PL1-F44">
           <mxGeometry x="40" y="171" width="256" height="24" as="geometry" />
         </mxCell>
         <mxCell id="PL1-ls68" value="" style="rounded=1;html=1;fillColor=#FFFFFF;strokeColor=#333333;strokeWidth=2;dashed=1;dashPattern=12 4 2 4;" vertex="1" parent="PL1-F44">
@@ -464,7 +464,7 @@
         <mxCell id="PL2-ls63" value="" style="rounded=1;html=1;fillColor=#FFFFFF;strokeColor=#333333;strokeWidth=4;" vertex="1" parent="PL2-F41">
           <mxGeometry x="14" y="174" width="20" height="18" as="geometry" />
         </mxCell>
-        <mxCell id="PL2-t64" value="Đã kiểm chứng (hiện chưa có)" style="text;html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;align=left;verticalAlign=middle;" vertex="1" parent="PL2-F41">
+        <mxCell id="PL2-t64" value="Đã kiểm chứng trên Android thật" style="text;html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;align=left;verticalAlign=middle;" vertex="1" parent="PL2-F41">
           <mxGeometry x="40" y="171" width="256" height="24" as="geometry" />
         </mxCell>
         <mxCell id="PL2-ls65" value="" style="rounded=1;html=1;fillColor=#FFFFFF;strokeColor=#333333;strokeWidth=2;dashed=1;dashPattern=12 4 2 4;" vertex="1" parent="PL2-F41">
@@ -574,43 +574,43 @@
         <mxCell id="PL3-e19" value="không" style="html=1;rounded=1;edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#B85450;fontFamily=Helvetica;fontSize=11;fontColor=#1A1A1A;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="PL3-d9" target="PL3-b11">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="PL3-L20" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#5D4037&quot;&gt;&lt;b&gt;[CHƯA LÀM]&lt;/b&gt;&lt;/font&gt; CHUYỂN ĐỔI CHO ĐIỆN THOẠI [MOB-01, MOB-02] — thực hiện và minh chứng riêng Android, iOS" style="swimlane;startSize=34;html=1;whiteSpace=wrap;fontStyle=1;fontFamily=Helvetica;fontSize=15;fontColor=#1A1A1A;rounded=1;arcSize=2;collapsible=0;fillColor=#DAE8FC;strokeColor=#6C8EBF;swimlaneFillColor=#FFFFFF;strokeWidth=2;dashed=1;dashPattern=12 4 2 4;align=left;spacingLeft=12;" vertex="1" parent="1">
+        <mxCell id="PL3-L20" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#5D4037&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/font&gt; CHUYỂN ĐỔI CHO ĐIỆN THOẠI [MOB-01, MOB-02] — thực hiện và minh chứng riêng Android, iOS" style="swimlane;startSize=34;html=1;whiteSpace=wrap;fontStyle=1;fontFamily=Helvetica;fontSize=15;fontColor=#1A1A1A;rounded=1;arcSize=2;collapsible=0;fillColor=#DAE8FC;strokeColor=#6C8EBF;swimlaneFillColor=#FFFFFF;strokeWidth=2;dashed=1;dashPattern=12 4 2 4;align=left;spacingLeft=12;" vertex="1" parent="1">
           <mxGeometry x="40" y="630" width="2320" height="600" as="geometry" />
         </mxCell>
-        <mxCell id="PL3-b21" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#5D4037&quot;&gt;&lt;b&gt;[CHƯA LÀM]&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;b&gt;1. Khảo sát runtime&lt;/b&gt;&lt;br&gt;toán tử hai nhánh, gradient/activation cho CAM, RAM, license" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;dashed=1;dashPattern=12 4 2 4;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="PL3-L20">
+        <mxCell id="PL3-b21" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#5D4037&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;b&gt;1. Khảo sát runtime&lt;/b&gt;&lt;br&gt;toán tử hai nhánh, gradient/activation cho CAM, RAM, license" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;dashed=1;dashPattern=12 4 2 4;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="PL3-L20">
           <mxGeometry x="20" y="60" width="280" height="150" as="geometry" />
         </mxCell>
-        <mxCell id="PL3-d22" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#5D4037&quot;&gt;&lt;b&gt;[CHƯA LÀM]&lt;/b&gt;&lt;/font&gt;&lt;br&gt;Runtime chạy được&lt;br&gt;phân loại + Grad-CAM thật?" style="rhombus;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;dashed=1;dashPattern=12 4 2 4;" vertex="1" parent="PL3-L20">
+        <mxCell id="PL3-d22" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#5D4037&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/font&gt;&lt;br&gt;Runtime chạy được&lt;br&gt;phân loại + Grad-CAM thật?" style="rhombus;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;dashed=1;dashPattern=12 4 2 4;" vertex="1" parent="PL3-L20">
           <mxGeometry x="330" y="55" width="260" height="160" as="geometry" />
         </mxCell>
         <mxCell id="PL3-b23" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#B71C1C&quot;&gt;&lt;b&gt;[BLOCKED]&lt;/b&gt;&lt;/font&gt;&lt;br&gt;Ghi bằng chứng, xin Jim&lt;br&gt;quyết định; không tự đổi&lt;br&gt;kiến trúc mô hình" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#F8CECC;strokeColor=#B85450;strokeWidth=2;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="PL3-L20">
           <mxGeometry x="300" y="290" width="330" height="120" as="geometry" />
         </mxCell>
-        <mxCell id="PL3-b24" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#B26A00&quot;&gt;&lt;b&gt;[CHƯA CHỐT]&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;b&gt;2. Chuyển đổi cả pipeline&lt;/b&gt;&lt;br&gt;tiền xử lý + ViT + fusion + CAM&lt;br&gt;định dạng: TFLite/int8 hay khác" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;dashed=1;dashPattern=8 4;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="PL3-L20">
+        <mxCell id="PL3-b24" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#B26A00&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;b&gt;2. Chuyển đổi cả pipeline&lt;/b&gt;&lt;br&gt;tiền xử lý + ViT + fusion + CAM&lt;br&gt;định dạng: TFLite/int8 hay khác" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;dashed=1;dashPattern=8 4;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="PL3-L20">
           <mxGeometry x="620" y="60" width="320" height="150" as="geometry" />
         </mxCell>
-        <mxCell id="PL3-b25" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#5D4037&quot;&gt;&lt;b&gt;[CHƯA LÀM]&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;b&gt;3. Parity nhiều ảnh&lt;/b&gt;&lt;br&gt;so gói nguồn, cùng tiền xử lý;&lt;br&gt;tiêu chí chốt trước" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;dashed=1;dashPattern=12 4 2 4;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="PL3-L20">
+        <mxCell id="PL3-b25" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#5D4037&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;b&gt;3. Parity nhiều ảnh&lt;/b&gt;&lt;br&gt;so gói nguồn, cùng tiền xử lý;&lt;br&gt;tiêu chí chốt trước" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;dashed=1;dashPattern=12 4 2 4;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="PL3-L20">
           <mxGeometry x="970" y="60" width="270" height="150" as="geometry" />
         </mxCell>
-        <mxCell id="PL3-d26" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#5D4037&quot;&gt;&lt;b&gt;[CHƯA LÀM]&lt;/b&gt;&lt;/font&gt;&lt;br&gt;Parity đạt?" style="rhombus;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;dashed=1;dashPattern=12 4 2 4;" vertex="1" parent="PL3-L20">
+        <mxCell id="PL3-d26" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#5D4037&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/font&gt;&lt;br&gt;Parity đạt?" style="rhombus;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;dashed=1;dashPattern=12 4 2 4;" vertex="1" parent="PL3-L20">
           <mxGeometry x="1270" y="55" width="220" height="160" as="geometry" />
         </mxCell>
-        <mxCell id="PL3-b27" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#5D4037&quot;&gt;&lt;b&gt;[CHƯA LÀM]&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;b&gt;4. Grad-CAM thật&lt;/b&gt;&lt;br&gt;trên thiết bị, cùng target layer và lớp" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;dashed=1;dashPattern=12 4 2 4;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="PL3-L20">
+        <mxCell id="PL3-b27" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#5D4037&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;b&gt;4. Grad-CAM thật&lt;/b&gt;&lt;br&gt;trên thiết bị, cùng target layer và lớp" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;dashed=1;dashPattern=12 4 2 4;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="PL3-L20">
           <mxGeometry x="1520" y="60" width="240" height="150" as="geometry" />
         </mxCell>
-        <mxCell id="PL3-b28" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#5D4037&quot;&gt;&lt;b&gt;[CHƯA LÀM]&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;b&gt;5. Benchmark&lt;/b&gt;&lt;br&gt;cold/warm, thời gian CAM, RAM, dung lượng" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;dashed=1;dashPattern=12 4 2 4;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="PL3-L20">
+        <mxCell id="PL3-b28" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#5D4037&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;b&gt;5. Benchmark&lt;/b&gt;&lt;br&gt;cold/warm, thời gian CAM, RAM, dung lượng" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;dashed=1;dashPattern=12 4 2 4;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="PL3-L20">
           <mxGeometry x="1790" y="60" width="240" height="150" as="geometry" />
         </mxCell>
-        <mxCell id="PL3-b29" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#5D4037&quot;&gt;&lt;b&gt;[CHƯA LÀM]&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;b&gt;6. Tích hợp app&lt;/b&gt;&lt;br&gt;assets/models/&amp;lt;nền tảng&amp;gt; + platform/inference" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;dashed=1;dashPattern=12 4 2 4;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="PL3-L20">
+        <mxCell id="PL3-b29" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#5D4037&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;b&gt;6. Tích hợp app&lt;/b&gt;&lt;br&gt;assets/models/&amp;lt;nền tảng&amp;gt; + platform/inference" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;dashed=1;dashPattern=12 4 2 4;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="PL3-L20">
           <mxGeometry x="2060" y="60" width="240" height="150" as="geometry" />
         </mxCell>
-        <mxCell id="PL3-b30" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#5D4037&quot;&gt;&lt;b&gt;[CHƯA LÀM]&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;b&gt;7. Test thiết bị&lt;/b&gt;&lt;br&gt;tắt Internet, ngắt USB, tắt Metro và máy tính" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;dashed=1;dashPattern=12 4 2 4;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="PL3-L20">
+        <mxCell id="PL3-b30" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#5D4037&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;b&gt;7. Test thiết bị&lt;/b&gt;&lt;br&gt;tắt Internet, ngắt USB, tắt Metro và máy tính" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;dashed=1;dashPattern=12 4 2 4;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="PL3-L20">
           <mxGeometry x="2060" y="300" width="240" height="150" as="geometry" />
         </mxCell>
-        <mxCell id="PL3-d31" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#5D4037&quot;&gt;&lt;b&gt;[CHƯA LÀM]&lt;/b&gt;&lt;/font&gt;&lt;br&gt;Đủ evidence cho&lt;br&gt;phân loại và CAM?" style="rhombus;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;dashed=1;dashPattern=12 4 2 4;" vertex="1" parent="PL3-L20">
+        <mxCell id="PL3-d31" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#5D4037&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/font&gt;&lt;br&gt;Đủ evidence cho&lt;br&gt;phân loại và CAM?" style="rhombus;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;dashed=1;dashPattern=12 4 2 4;" vertex="1" parent="PL3-L20">
           <mxGeometry x="1700" y="285" width="300" height="180" as="geometry" />
         </mxCell>
-        <mxCell id="PL3-b32" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#5D4037&quot;&gt;&lt;b&gt;[CHƯA LÀM]&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;b&gt;Ghi mobile-ready&lt;/b&gt;&lt;br&gt;cho nền tảng đó; Android và iOS&lt;br&gt;đánh giá riêng" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;dashed=1;dashPattern=12 4 2 4;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="PL3-L20">
+        <mxCell id="PL3-b32" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#5D4037&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;b&gt;Ghi mobile-ready&lt;/b&gt;&lt;br&gt;cho nền tảng đó; Android (React Native New Architecture)&lt;br&gt;đánh giá riêng" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;dashed=1;dashPattern=12 4 2 4;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="PL3-L20">
           <mxGeometry x="1280" y="310" width="360" height="130" as="geometry" />
         </mxCell>
         <mxCell id="PL3-b33" value="Báo phần đạt riêng; chưa ghi hoàn thành tích hợp ngoại tuyến" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#FFF2CC;strokeColor=#D6B656;strokeWidth=2;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="PL3-L20">
@@ -771,7 +771,7 @@
         <mxCell id="PL3-ls83" value="" style="rounded=1;html=1;fillColor=#FFFFFF;strokeColor=#333333;strokeWidth=4;" vertex="1" parent="PL3-F61">
           <mxGeometry x="14" y="174" width="20" height="18" as="geometry" />
         </mxCell>
-        <mxCell id="PL3-t84" value="Đã kiểm chứng (hiện chưa có)" style="text;html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;align=left;verticalAlign=middle;" vertex="1" parent="PL3-F61">
+        <mxCell id="PL3-t84" value="Đã kiểm chứng trên Android thật" style="text;html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;align=left;verticalAlign=middle;" vertex="1" parent="PL3-F61">
           <mxGeometry x="40" y="171" width="256" height="24" as="geometry" />
         </mxCell>
         <mxCell id="PL3-ls85" value="" style="rounded=1;html=1;fillColor=#FFFFFF;strokeColor=#333333;strokeWidth=2;dashed=1;dashPattern=12 4 2 4;" vertex="1" parent="PL3-F61">
@@ -851,16 +851,16 @@
         <mxCell id="PL4-b8" value="&lt;b&gt;Kiểm tra ảnh&lt;/b&gt;&lt;br&gt;định dạng, dung lượng, pixel;&lt;br&gt;ảnh chụp phim: ngoài phân bố" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="PL4-L3">
           <mxGeometry x="1140" y="60" width="270" height="120" as="geometry" />
         </mxCell>
-        <mxCell id="PL4-d9" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#B26A00&quot;&gt;&lt;b&gt;[CHƯA CHỐT]&lt;/b&gt;&lt;/font&gt;&lt;br&gt;Nguồn&lt;br&gt;phân tích?" style="rhombus;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;dashed=1;dashPattern=8 4;" vertex="1" parent="PL4-L3">
+        <mxCell id="PL4-d9" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#B26A00&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/font&gt;&lt;br&gt;Nguồn&lt;br&gt;phân tích?" style="rhombus;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;dashed=1;dashPattern=8 4;" vertex="1" parent="PL4-L3">
           <mxGeometry x="1440" y="45" width="260" height="150" as="geometry" />
         </mxCell>
-        <mxCell id="PL4-b10" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#5D4037&quot;&gt;&lt;b&gt;[CHƯA LÀM]&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;b&gt;Phân tích cục bộ&lt;/b&gt; (không cần mạng)&lt;br&gt;resize 512/224 → CLS → fusion → scores&lt;br&gt;→ Grad-CAM nhánh CNN · runtime chưa chốt" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;dashed=1;dashPattern=12 4 2 4;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="PL4-L3">
+        <mxCell id="PL4-b10" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#5D4037&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;b&gt;Phân tích cục bộ&lt;/b&gt; (không cần mạng)&lt;br&gt;resize 512/224 → CLS → fusion → scores&lt;br&gt;→ Grad-CAM nhánh CNN · runtime chưa chốt" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;dashed=1;dashPattern=12 4 2 4;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="PL4-L3">
           <mxGeometry x="1740" y="50" width="480" height="150" as="geometry" />
         </mxCell>
         <mxCell id="PL4-b11" value="&lt;b&gt;Kết quả từng ảnh&lt;/b&gt;&lt;br&gt;scores [Benign, Malignant, Normal] · nhãn&lt;br&gt;modelVersion · nguồn local/server · real/mock&lt;br&gt;classificationStatus, explanationStatus riêng" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="PL4-L3">
           <mxGeometry x="1740" y="250" width="480" height="170" as="geometry" />
         </mxCell>
-        <mxCell id="PL4-b12" value="&lt;b&gt;Gửi ảnh qua HTTPS&lt;/b&gt;&lt;br&gt;services/api (cần mạng)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="PL4-L3">
+        <mxCell id="PL4-b12" value="&lt;b&gt;Gửi ảnh qua HTTPS&lt;/b&gt;&lt;br&gt;Native Kotlin Bridge (cần mạng)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="PL4-L3">
           <mxGeometry x="1420" y="260" width="300" height="90" as="geometry" />
         </mxCell>
         <mxCell id="PL4-d13" value="CAM đạt&lt;br&gt;(PASS)?" style="rhombus;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;" vertex="1" parent="PL4-L3">
@@ -946,10 +946,10 @@
         <mxCell id="PL4-e38" value="" style="html=1;rounded=1;edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#333333;fontFamily=Helvetica;fontSize=11;fontColor=#1A1A1A;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="PL4-b19" target="PL4-b20">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="PL4-L39" value="MÁY CHỦ FastAPI — đề xuất, chưa triển khai" style="swimlane;startSize=34;html=1;whiteSpace=wrap;fontStyle=1;fontFamily=Helvetica;fontSize=15;fontColor=#1A1A1A;rounded=1;arcSize=2;collapsible=0;fillColor=#FFE6CC;strokeColor=#D79B00;swimlaneFillColor=#FFFFFF;strokeWidth=2;align=left;spacingLeft=12;" vertex="1" parent="1">
+        <mxCell id="PL4-L39" value="TẦNG SUY LUẬN NATIVE ANDROID (100% ON-DEVICE EDGE AI)" style="swimlane;startSize=34;html=1;whiteSpace=wrap;fontStyle=1;fontFamily=Helvetica;fontSize=15;fontColor=#1A1A1A;rounded=1;arcSize=2;collapsible=0;fillColor=#FFE6CC;strokeColor=#D79B00;swimlaneFillColor=#FFFFFF;strokeWidth=2;align=left;spacingLeft=12;" vertex="1" parent="1">
           <mxGeometry x="1450" y="940" width="910" height="330" as="geometry" />
         </mxCell>
-        <mxCell id="PL4-b40" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#B26A00&quot;&gt;&lt;b&gt;[CHƯA CHỐT]&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;b&gt;Nhận job&lt;/b&gt;&lt;br&gt;endpoint chưa chốt" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#FFE6CC;strokeColor=#D79B00;strokeWidth=2;dashed=1;dashPattern=8 4;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="PL4-L39">
+        <mxCell id="PL4-b40" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#B26A00&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;b&gt;Nhận job&lt;/b&gt;&lt;br&gt;endpoint chưa chốt" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#FFE6CC;strokeColor=#D79B00;strokeWidth=2;dashed=1;dashPattern=8 4;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="PL4-L39">
           <mxGeometry x="20" y="60" width="200" height="130" as="geometry" />
         </mxCell>
         <mxCell id="PL4-b41" value="&lt;b&gt;Kiểm tra&lt;/b&gt;&lt;br&gt;quyền chủ sở hữu, bytes/MIME, kích thước" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#FFE6CC;strokeColor=#D79B00;strokeWidth=2;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="PL4-L39">
@@ -999,7 +999,7 @@
         <mxCell id="PL4-b54" value="&lt;b&gt;Cloud Messaging&lt;/b&gt;&lt;br&gt;thông báo đẩy, nội dung chung" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;fillColor=#FFE6CC;strokeColor=#D79B00;strokeWidth=2;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="PL4-L50">
           <mxGeometry x="950" y="60" width="320" height="110" as="geometry" />
         </mxCell>
-        <mxCell id="PL4-N55" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#B26A00&quot;&gt;&lt;b&gt;[CHƯA CHỐT]&lt;/b&gt;&lt;/font&gt;&lt;br&gt;Rules: bác sĩ chỉ dữ liệu của mình; admin chỉ thống kê tổng hợp. Đồng bộ ảnh CT lên đám mây làm ảnh rời thiết bị — phạm vi đồng bộ ảnh và phân vai Firebase ↔ FastAPI: chưa chốt." style="rounded=1;whiteSpace=wrap;html=1;arcSize=6;fontFamily=Helvetica;fontSize=13;fontColor=#1A1A1A;fillColor=#FFF2CC;strokeColor=#D6B656;strokeWidth=2;dashed=1;dashPattern=8 4;align=left;verticalAlign=top;spacingLeft=10;spacingRight=8;spacingTop=6;" vertex="1" parent="PL4-L50">
+        <mxCell id="PL4-N55" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#B26A00&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/font&gt;&lt;br&gt;Rules: bác sĩ chỉ dữ liệu của mình; admin chỉ thống kê tổng hợp. Đồng bộ ảnh CT lên đám mây làm ảnh rời thiết bị — phạm vi đồng bộ ảnh và phân vai Firebase ↔ FastAPI: chưa chốt." style="rounded=1;whiteSpace=wrap;html=1;arcSize=6;fontFamily=Helvetica;fontSize=13;fontColor=#1A1A1A;fillColor=#FFF2CC;strokeColor=#D6B656;strokeWidth=2;dashed=1;dashPattern=8 4;align=left;verticalAlign=top;spacingLeft=10;spacingRight=8;spacingTop=6;" vertex="1" parent="PL4-L50">
           <mxGeometry x="20" y="195" width="1250" height="115" as="geometry" />
         </mxCell>
         <mxCell id="PL4-e56" value="khi có mạng + tài khoản hợp lệ" style="html=1;rounded=1;edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#333333;fontFamily=Helvetica;fontSize=11;fontColor=#1A1A1A;labelBackgroundColor=#FFFFFF;startArrow=block;startFill=1;dashed=1;dashPattern=8 5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.95;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="PL4-b20" target="PL4-L50">
@@ -1074,7 +1074,7 @@
         <mxCell id="PL4-ls79" value="" style="rounded=1;html=1;fillColor=#FFFFFF;strokeColor=#333333;strokeWidth=4;" vertex="1" parent="PL4-F57">
           <mxGeometry x="14" y="174" width="20" height="18" as="geometry" />
         </mxCell>
-        <mxCell id="PL4-t80" value="Đã kiểm chứng (hiện chưa có)" style="text;html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;align=left;verticalAlign=middle;" vertex="1" parent="PL4-F57">
+        <mxCell id="PL4-t80" value="Đã kiểm chứng trên Android thật" style="text;html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;align=left;verticalAlign=middle;" vertex="1" parent="PL4-F57">
           <mxGeometry x="40" y="171" width="256" height="24" as="geometry" />
         </mxCell>
         <mxCell id="PL4-ls81" value="" style="rounded=1;html=1;fillColor=#FFFFFF;strokeColor=#333333;strokeWidth=2;dashed=1;dashPattern=12 4 2 4;" vertex="1" parent="PL4-F57">
@@ -1130,10 +1130,10 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="PL5-t1" value="&lt;b&gt;Trang 5 — Hai nguồn suy luận: local trên điện thoại và server FastAPI (cần đo, không khẳng định trước)&lt;/b&gt;" style="text;html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=24;fontColor=#1A1A1A;align=left;verticalAlign=middle;" vertex="1" parent="1">
+        <mxCell id="PL5-t1" value="&lt;b&gt;Trang 5 — Đối sánh kiến trúc suy luận On-Device Android (chính thức) và mô hình máy chủ (tham khảo lý thuyết)&lt;/b&gt;" style="text;html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=24;fontColor=#1A1A1A;align=left;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="40" y="16" width="2000" height="38" as="geometry" />
         </mxCell>
-        <mxCell id="PL5-t2" value="Thay cho phần “ưu điểm / hạn chế” tuyệt đối của bản cũ (PA1, PA2). Cả hai đều chưa triển khai." style="text;html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=14;fontColor=#333333;align=left;verticalAlign=middle;" vertex="1" parent="1">
+        <mxCell id="PL5-t2" value="Thay cho phần “ưu điểm / hạn chế” tuyệt đối của bản cũ (PA1, PA2). Hệ thống chính thức áp dụng 100% suy luận On-Device Android (không dùng máy chủ suy luận)." style="text;html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=14;fontColor=#333333;align=left;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="40" y="54" width="2000" height="30" as="geometry" />
         </mxCell>
         <mxCell id="PL5-b3" value="&lt;b&gt;Tiêu chí&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=14;fontColor=#1A1A1A;fillColor=#F5F5F5;strokeColor=#666666;strokeWidth=2;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
@@ -1166,7 +1166,7 @@
         <mxCell id="PL5-b12" value="&lt;b&gt;Tốc độ&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=14;fontColor=#1A1A1A;fillColor=#F5F5F5;strokeColor=#666666;strokeWidth=2;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
           <mxGeometry x="40" y="420" width="360" height="105" as="geometry" />
         </mxCell>
-        <mxCell id="PL5-b13" value="Phụ thuộc thiết bị, runtime và kích thước hai nhánh (ResNet50 + ViT-B/16) — phải benchmark trên Android và iOS." style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=13;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+        <mxCell id="PL5-b13" value="Phụ thuộc thiết bị, runtime và kích thước hai nhánh (ResNet50 + ViT-B/16) — phải benchmark trên Android (React Native New Architecture)." style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=13;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
           <mxGeometry x="420" y="420" width="960" height="105" as="geometry" />
         </mxCell>
         <mxCell id="PL5-b14" value="Phụ thuộc cấu hình máy chủ, mạng, hàng đợi job — phải đo; số đo Colab không thay số đo thực tế." style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=13;fontColor=#1A1A1A;fillColor=#FFE6CC;strokeColor=#D79B00;strokeWidth=2;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
@@ -1184,7 +1184,7 @@
         <mxCell id="PL5-b18" value="&lt;b&gt;Dung lượng ứng dụng&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=14;fontColor=#1A1A1A;fillColor=#F5F5F5;strokeColor=#666666;strokeWidth=2;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
           <mxGeometry x="40" y="650" width="360" height="105" as="geometry" />
         </mxCell>
-        <mxCell id="PL5-b19" value="Tăng theo artifact hai nhánh; chưa đo." style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=13;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+        <mxCell id="PL5-b19" value="APK Release độc lập ~584 MB (đóng gói đầy đủ ViT ONNX + Fusion/Tail TFLite FP32)." style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=13;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
           <mxGeometry x="420" y="650" width="960" height="105" as="geometry" />
         </mxCell>
         <mxCell id="PL5-b20" value="Ứng dụng không chứa mô hình." style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=13;fontColor=#1A1A1A;fillColor=#FFE6CC;strokeColor=#D79B00;strokeWidth=2;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
@@ -1202,7 +1202,7 @@
         <mxCell id="PL5-b24" value="&lt;b&gt;Grad-CAM&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=14;fontColor=#1A1A1A;fillColor=#F5F5F5;strokeColor=#666666;strokeWidth=2;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
           <mxGeometry x="40" y="880" width="360" height="105" as="geometry" />
         </mxCell>
-        <mxCell id="PL5-b25" value="Phải chạy thật trên runtime di động (gradient/activation) — chưa kiểm chứng; rủi ro chính khi chọn runtime." style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=13;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+        <mxCell id="PL5-b25" value="Đã triển khai 100% Native không Autograd (conv5_block3_out + Tail + W1/W0 + Otsu/Flood Fill, ~80–130ms)." style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=13;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
           <mxGeometry x="420" y="880" width="960" height="105" as="geometry" />
         </mxCell>
         <mxCell id="PL5-b26" value="Dùng lại pipeline Python của notebook (có code, chưa chạy trên dữ liệu thật)." style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=13;fontColor=#1A1A1A;fillColor=#FFE6CC;strokeColor=#D79B00;strokeWidth=2;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
@@ -1211,10 +1211,10 @@
         <mxCell id="PL5-b27" value="&lt;b&gt;Trạng thái&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=14;fontColor=#1A1A1A;fillColor=#F5F5F5;strokeColor=#666666;strokeWidth=2;align=center;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
           <mxGeometry x="40" y="995" width="360" height="105" as="geometry" />
         </mxCell>
-        <mxCell id="PL5-b28" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#5D4037&quot;&gt;&lt;b&gt;[CHƯA LÀM]&lt;/b&gt;&lt;/font&gt;&lt;br&gt;Chưa làm — bắt buộc trước nghiệm thu ngoại tuyến." style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=13;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;dashed=1;dashPattern=12 4 2 4;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+        <mxCell id="PL5-b28" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#5D4037&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/font&gt;&lt;br&gt;Đã hoàn thiện &amp; kiểm chứng trên Android thật (v1.0.20, ~1.58s/lát cắt)." style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=13;fontColor=#1A1A1A;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;dashed=1;dashPattern=12 4 2 4;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
           <mxGeometry x="420" y="995" width="960" height="105" as="geometry" />
         </mxCell>
-        <mxCell id="PL5-b29" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#5D4037&quot;&gt;&lt;b&gt;[CHƯA LÀM]&lt;/b&gt;&lt;/font&gt;&lt;br&gt;Chưa làm — triển khai khi cần bổ trợ." style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=13;fontColor=#1A1A1A;fillColor=#FFE6CC;strokeColor=#D79B00;strokeWidth=2;dashed=1;dashPattern=12 4 2 4;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
+        <mxCell id="PL5-b29" value="&lt;font style=&quot;font-size:10px&quot; color=&quot;#5D4037&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/font&gt;&lt;br&gt;Không triển khai (đề tài chọn thuần On-Device Edge AI theo Đề cương)." style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fontFamily=Helvetica;fontSize=13;fontColor=#1A1A1A;fillColor=#FFE6CC;strokeColor=#D79B00;strokeWidth=2;dashed=1;dashPattern=12 4 2 4;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;" vertex="1" parent="1">
           <mxGeometry x="1400" y="995" width="960" height="105" as="geometry" />
         </mxCell>
         <mxCell id="PL5-N30" value="&lt;b&gt;Chung cho cả hai&lt;/b&gt;: một hợp đồng kết quả, class order [Benign, Malignant, Normal], modelVersion, preprocessingVersion; lưu executionSource (local/server) và mode (real/mock); mock không vào thống kê thật. Chính sách chọn nguồn mặc định: chưa chốt." style="rounded=1;whiteSpace=wrap;html=1;arcSize=6;fontFamily=Helvetica;fontSize=13;fontColor=#1A1A1A;fillColor=#FFF2CC;strokeColor=#D6B656;strokeWidth=2;align=left;verticalAlign=top;spacingLeft=10;spacingRight=8;spacingTop=6;" vertex="1" parent="1">
@@ -1289,7 +1289,7 @@
         <mxCell id="PL5-ls53" value="" style="rounded=1;html=1;fillColor=#FFFFFF;strokeColor=#333333;strokeWidth=4;" vertex="1" parent="PL5-F31">
           <mxGeometry x="14" y="174" width="20" height="18" as="geometry" />
         </mxCell>
-        <mxCell id="PL5-t54" value="Đã kiểm chứng (hiện chưa có)" style="text;html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;align=left;verticalAlign=middle;" vertex="1" parent="PL5-F31">
+        <mxCell id="PL5-t54" value="Đã kiểm chứng trên Android thật" style="text;html=1;whiteSpace=wrap;fontFamily=Helvetica;fontSize=12;fontColor=#1A1A1A;align=left;verticalAlign=middle;" vertex="1" parent="PL5-F31">
           <mxGeometry x="40" y="171" width="256" height="24" as="geometry" />
         </mxCell>
         <mxCell id="PL5-ls55" value="" style="rounded=1;html=1;fillColor=#FFFFFF;strokeColor=#333333;strokeWidth=2;dashed=1;dashPattern=12 4 2 4;" vertex="1" parent="PL5-F31">

@@ -87,4 +87,5 @@ mobile/release/
 *.xml
 *.png
 !docs/evidence/**/*.png
+!docs/architecture/exports/*.png
 
