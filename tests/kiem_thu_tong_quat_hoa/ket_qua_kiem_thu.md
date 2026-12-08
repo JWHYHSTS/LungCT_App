@@ -1,4 +1,4 @@
-# Kết quả Kiểm thử Thực nghiệm trên Thiết bị Thật — Tuần 11 (LungCT)
+# Kết quả Kiểm thử Tổng quát hóa trên Thiết bị Thật (LungCT)
 
 - **Thiết bị kiểm thử**: Xiaomi Redmi Note 12 Turbo (`23049RAD8C`, serial `3f385c90`, Android On-Device 100%, không dùng server suy luận).
 - **Phiên bản ứng dụng**:
@@ -114,9 +114,9 @@
 
 ## 3. Phân tích vị trí phổi trái/phải & Đối chiếu đường viền bác sĩ trên 12 ảnh (PHẦN 5)
 
-- **Script tự động**: `tests/kiem_thu_tuan11/phan_tich_vung.py` (tái lập thuật toán Otsu + flood fill tương đồng `taoMaskPhoi` trong `LungCtPipelineModule.kt`; toàn bộ 12/12 ảnh tách sạch 2 thành phần lá phổi riêng biệt `two_components`).
+- **Script tự động**: `tests/kiem_thu_tong_quat_hoa/phan_tich_vung.py` (tái lập thuật toán Otsu + flood fill tương đồng `taoMaskPhoi` trong `LungCtPipelineModule.kt`; toàn bộ 12/12 ảnh tách sạch 2 thành phần lá phổi riêng biệt `two_components`).
 - **Quy ước giải phẫu CT**: nửa **trái ảnh** là **phổi phải** của bệnh nhân (`R`); nửa **phải ảnh** là **phổi trái** của bệnh nhân (`L`).
-- **Dữ liệu JSON chi tiết**: `tests/kiem_thu_tuan11/phan_tich_vung.json`.
+- **Dữ liệu JSON chi tiết**: `tests/kiem_thu_tong_quat_hoa/phan_tich_vung.json`.
 - **Ghi chú bắt buộc về IQ-OTH/NCCD**: Bộ dữ liệu IQ-OTH/NCCD chỉ cung cấp nhãn ở mức lát cắt/ca bệnh, **không có tọa độ hay mặt nạ khối u**, do đó không đánh giá trúng/lệch vị trí trên 6 ảnh IQ.
 
 ### Bảng tổng hợp đầy đủ 12 ảnh (Phân loại + Phổi trái/phải + Đối chiếu bác sĩ)

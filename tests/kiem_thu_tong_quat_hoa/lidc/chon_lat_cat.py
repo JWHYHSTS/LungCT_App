@@ -1,13 +1,13 @@
 """
-PHẦN 3 (Tuần 11) — Chọn 6 lát cắt kiểm thử ngoài phân phối từ bộ LIDC-IDRI:
+Kiểm thử tổng quát hóa — Chọn 6 lát cắt kiểm thử ngoài phân phối từ bộ LIDC-IDRI:
 - 2 nốt ác tính (chẩn đoán cấp nốt mã 2 = ung thư phổi nguyên phát), 2 bệnh nhân khác nhau
 - 2 nốt lành tính (chẩn đoán cấp nốt mã 1 = lành tính / không ác tính), 2 bệnh nhân khác nhau
   (bỏ mã 0 = không rõ và mã 3 = di căn; ưu tiên nốt >= 10 mm, >= 3/4 bác sĩ khoanh, lát diện tích đồng thuận >= 50% lớn nhất)
 - 2 lát không có nốt từ 1 bệnh nhân đã chọn, cách mọi nốt đã khoanh >= 30 mm theo trục z và thấy rõ 2 phổi.
 
 Tạo:
-- tests/kiem_thu_tuan11/lidc/meta/chon_6_lat.tcia (danh sách dự phòng tải NBIA)
-- tests/kiem_thu_tuan11/lidc/meta/chon_6_lat.json (metadata đầy đủ cho chuyen_dicom_png.py và phan_tich_vung.py)
+- tests/kiem_thu_tong_quat_hoa/lidc/meta/chon_6_lat.tcia (danh sách dự phòng tải NBIA)
+- tests/kiem_thu_tong_quat_hoa/lidc/meta/chon_6_lat.json (metadata đầy đủ cho chuyen_dicom_png.py và phan_tich_vung.py)
 """
 import argparse
 import io
@@ -30,7 +30,7 @@ if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
     sys.stdout.reconfigure(encoding="utf-8")
 
 ROOT = Path(__file__).resolve().parent.parent.parent.parent
-LIDC_DIR = ROOT / "tests" / "kiem_thu_tuan11" / "lidc"
+LIDC_DIR = ROOT / "tests" / "kiem_thu_tong_quat_hoa" / "lidc"
 META_DIR = LIDC_DIR / "meta"
 XML_DIR = META_DIR / "LIDC-XML-only"
 XLS_PATH = META_DIR / "tcia-diagnosis-data-2012-04-20.xls"

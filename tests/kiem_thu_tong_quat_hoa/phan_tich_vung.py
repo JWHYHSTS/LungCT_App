@@ -1,13 +1,13 @@
 """Phân tích vị trí vùng nghi ngờ (phổi phải / phổi trái / ngoài phổi) và đối chiếu đường viền bác sĩ LIDC-IDRI.
 
-Thực hiện PHẦN 5 trong kế hoạch kiểm thử Tuần 11 cho 12 ảnh (6 ảnh IQ-OTH/NCCD + 6 ảnh LIDC-IDRI):
+Thực hiện phân tích vùng nghi ngờ và đối chiếu bác sĩ cho 12 ảnh (6 ảnh IQ-OTH/NCCD + 6 ảnh LIDC-IDRI):
 1. Tái lập thuật toán Otsu + flood fill tách mask 2 lá phổi tương đồng `taoMaskPhoi` trong `LungCtPipelineModule.kt`.
 2. Gán mỗi vùng nghi ngờ của ứng dụng theo quy ước giải phẫu CT:
    - Nửa trái ảnh = Phổi phải (Right lung) của bệnh nhân.
    - Nửa phải ảnh = Phổi trái (Left lung) của bệnh nhân.
 3. Đối chiếu khung vùng nghi ngờ của ứng dụng với mask đồng thuận 4 bác sĩ trên 4 lát cắt LIDC có nốt
    (tính IoU, kiểm tra tâm khung có nằm trong mask nốt hay không).
-4. Xuất ảnh đối chiếu `<ma>_doichieu.png` vào `tests/kiem_thu_tuan11/screenshots/` và bản tóm tắt JSON.
+4. Xuất ảnh đối chiếu `<ma>_doichieu.png` vào `tests/kiem_thu_tong_quat_hoa/screenshots/` và bản tóm tắt JSON.
 """
 
 from __future__ import annotations

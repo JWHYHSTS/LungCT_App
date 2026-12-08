@@ -1,5 +1,5 @@
 """
-PHẦN 3 (Tuần 11) — Chuyển đúng 6 lát cắt LIDC-IDRI đã chọn từ DICOM sang PNG 512x512:
+Kiểm thử tổng quát hóa — Chuyển đúng 6 lát cắt LIDC-IDRI đã chọn từ DICOM sang PNG 512x512:
 - Cửa sổ phổi chuẩn: WL = -600 HU, WW = 1500 HU ([-1350, +150] HU)
 - Tên tệp: LIDC-<loai>-<ma_bn>-z<instance>.png (AT = ác tính, LT = lành tính, BT = không nốt)
 - Lưu kèm ảnh đường viền / mặt nạ nốt đồng thuận (>= 50%) của bác sĩ: ..._bacsi.png
@@ -19,7 +19,7 @@ if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
     sys.stdout.reconfigure(encoding="utf-8")
 
 ROOT = Path(__file__).resolve().parent.parent.parent.parent
-LIDC_DIR = ROOT / "tests" / "kiem_thu_tuan11" / "lidc"
+LIDC_DIR = ROOT / "tests" / "kiem_thu_tong_quat_hoa" / "lidc"
 META_DIR = LIDC_DIR / "meta"
 SELECTED_JSON_PATH = META_DIR / "chon_6_lat.json"
 PNG_DIR = LIDC_DIR / "png"

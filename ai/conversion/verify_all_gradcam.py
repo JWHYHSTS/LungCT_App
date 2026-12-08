@@ -166,10 +166,10 @@ print("Parity verification complete! All passed:", all(r['pass'] for r in result
 
 print("\n--- Sanity check on 4 Week-11 IQ B/M test images ---")
 iq_checks = [
-    ("IQ-B1", "tests/kiem_thu_tuan11/iq_test/Bengin case (55).jpg", 0),
-    ("IQ-B2", "tests/kiem_thu_tuan11/iq_test/Bengin case (68).jpg", 0),
-    ("IQ-M1", "tests/kiem_thu_tuan11/iq_test/Malignant case (10).jpg", 1),
-    ("IQ-M2", "tests/kiem_thu_tuan11/iq_test/Malignant case (536).jpg", 1),
+    ("IQ-B1", "tests/kiem_thu_tong_quat_hoa/iq_test/Bengin case (55).jpg", 0),
+    ("IQ-B2", "tests/kiem_thu_tong_quat_hoa/iq_test/Bengin case (114).jpg", 0),
+    ("IQ-M1", "tests/kiem_thu_tong_quat_hoa/iq_test/Malignant case (10).jpg", 1),
+    ("IQ-M2", "tests/kiem_thu_tong_quat_hoa/iq_test/Malignant case (536).jpg", 1),
 ]
 for lbl, pth, idx in iq_checks:
     if Path(pth).exists():
