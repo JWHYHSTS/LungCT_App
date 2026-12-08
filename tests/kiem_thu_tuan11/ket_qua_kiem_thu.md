@@ -108,4 +108,44 @@
 3. **Phát hiện quan trọng từ bản đồ nhiệt Grad-CAM và vùng nghi ngờ**:
    - Trên cả 4 ảnh có nốt thật (`AT1`, `AT2`, `LT1`, `LT2`), đỉnh Grad-CAM đều rơi ra rìa ngoài thành ngực (hiện tượng **shortcut learning** tương tự `IQ-M1`, `IQ-M2`), nên bộ lọc mặt nạ phổi của app không vẽ khung sai chỗ (`0` vùng).
    - Ngược lại, trên 2 lát cắt bình thường (`LIDC-BT1`, `LIDC-BT2`), app khoanh **2 vùng nghi ngờ** đối xứng hai bên phổi — thực chất là **hai vùng mạch máu rốn phổi bình thường** sáng rõ trên lát cắt giữa ngực. Điều này khẳng định rõ ràng bằng thực nghiệm: *mô hình chưa đủ khả năng tổng quát hóa ngoài miền dữ liệu và khung nghi ngờ chỉ là vùng chú ý tham khảo, không phải khẳng định tổn thương ác tính*.
-   - Chi tiết gán phổi trái/phải và đối chiếu với đường viền bác sĩ trên cả 12 ảnh sẽ được phân tích định lượng ở **PHẦN 5** (`phan_tich_vung.py`).
+   - Chi tiết gán phổi trái/phải và đối chiếu với đường viền bác sĩ trên cả 12 ảnh được trình bày định lượng ở Mục 3 bên dưới.
+
+---
+
+## 3. Phân tích vị trí phổi trái/phải & Đối chiếu đường viền bác sĩ trên 12 ảnh (PHẦN 5)
+
+- **Script tự động**: `tests/kiem_thu_tuan11/phan_tich_vung.py` (tái lập thuật toán Otsu + flood fill tương đồng `taoMaskPhoi` trong `LungCtPipelineModule.kt`; toàn bộ 12/12 ảnh tách sạch 2 thành phần lá phổi riêng biệt `two_components`).
+- **Quy ước giải phẫu CT**: nửa **trái ảnh** là **phổi phải** của bệnh nhân (`R`); nửa **phải ảnh** là **phổi trái** của bệnh nhân (`L`).
+- **Dữ liệu JSON chi tiết**: `tests/kiem_thu_tuan11/phan_tich_vung.json`.
+- **Ghi chú bắt buộc về IQ-OTH/NCCD**: Bộ dữ liệu IQ-OTH/NCCD chỉ cung cấp nhãn ở mức lát cắt/ca bệnh, **không có tọa độ hay mặt nạ khối u**, do đó không đánh giá trúng/lệch vị trí trên 6 ảnh IQ.
+
+### Bảng tổng hợp đầy đủ 12 ảnh (Phân loại + Phổi trái/phải + Đối chiếu bác sĩ)
+
+| Mã | Nguồn | Nhãn BS (GT) | App dự đoán | Đúng/Sai nhãn | Số vùng app | Vị trí vùng nghi ngờ (quy ước CT) | Đối chiếu đường viền 4 BS (IoU / Tâm) | Ảnh đối chiếu |
+|---|---|---|---|---|---:|---|---|---|
+| `IQ-B1` | IQ (`test`) | Benign | Benign | **Đúng** | 1 | **Vùng 1: phổi phải** | Không đánh giá trúng/lệch *(IQ không có tọa độ u)* | `IQ-B1_doichieu.png` |
+| `IQ-B2` | IQ (`val`) | Benign | Benign | **Đúng** | 1 | **Vùng 1: phổi phải** | Không đánh giá trúng/lệch *(IQ không có tọa độ u)* | `IQ-B2_doichieu.png` |
+| `IQ-M1` | IQ (`test`) | Malignant | Malignant | **Đúng** | 0 | Không có vùng nghi ngờ | Không đánh giá trúng/lệch *(IQ không có tọa độ u)* | `IQ-M1_doichieu.png` |
+| `IQ-M2` | IQ (`test`) | Malignant | Malignant | **Đúng** | 0 | Không có vùng nghi ngờ | Không đánh giá trúng/lệch *(IQ không có tọa độ u)* | `IQ-M2_doichieu.png` |
+| `IQ-N1` | IQ (`test`) | Normal | Normal | **Đúng** | 0 | Không có vùng nghi ngờ | Không đánh giá trúng/lệch *(IQ không có tọa độ u)* | `IQ-N1_doichieu.png` |
+| `IQ-N2` | IQ (`test`) | Normal | Normal | **Đúng** | 0 | Không có vùng nghi ngờ | Không đánh giá trúng/lệch *(IQ không có tọa độ u)* | `IQ-N2_doichieu.png` |
+| `LIDC-AT1` | LIDC-IDRI | Malignant *(u phổi phải)* | Malignant | **Đúng** | 0 | Không có vùng nghi ngờ | **LỆCH** — Không khoanh vùng (`IoU=0.000`; nốt BS ở **phổi phải**) | `LIDC-AT1_doichieu.png` |
+| `LIDC-AT2` | LIDC-IDRI | Malignant *(u phổi trái)* | Malignant | **Đúng** | 0 | Không có vùng nghi ngờ | **LỆCH** — Không khoanh vùng (`IoU=0.000`; nốt BS ở **phổi trái**) | `LIDC-AT2_doichieu.png` |
+| `LIDC-LT1` | LIDC-IDRI | Benign *(nốt phổi phải)* | Malignant | **Sai** | 0 | Không có vùng nghi ngờ | **LỆCH** — Không khoanh vùng (`IoU=0.000`; nốt BS ở **phổi phải**) | `LIDC-LT1_doichieu.png` |
+| `LIDC-LT2` | LIDC-IDRI | Benign *(nốt phổi trái)* | Malignant | **Sai** | 0 | Không có vùng nghi ngờ | **LỆCH** — Không khoanh vùng (`IoU=0.000`; nốt BS ở **phổi trái**) | `LIDC-LT2_doichieu.png` |
+| `LIDC-BT1` | LIDC-IDRI | Normal *(không nốt)* | Malignant | **Sai** | 2 | **Vùng 1: phổi phải; Vùng 2: phổi trái** *(cả hai phổi)* | **LỆCH** — Dương tính giả (2 vùng rốn phổi/mạch máu bình thường) | `LIDC-BT1_doichieu.png` |
+| `LIDC-BT2` | LIDC-IDRI | Normal *(không nốt)* | Malignant | **Sai** | 2 | **Vùng 1: phổi phải; Vùng 2: phổi trái** *(cả hai phổi)* | **LỆCH** — Dương tính giả (2 vùng rốn phổi/mạch máu bình thường) | `LIDC-BT2_doichieu.png` |
+
+### Trả lời trực tiếp câu hỏi của Giảng viên hướng dẫn
+
+> **Câu hỏi**: *"App khoanh 2 vùng nghi ngờ thì cả 2 đều là ung thư hay sao? Vùng nằm ở phổi trái, phải hay cả hai?"*
+
+1. **Không — khi app khoanh 2 vùng nghi ngờ, KHÔNG có nghĩa cả 2 vùng đều là khối u ung thư.**
+   - Về bản chất thuật toán, ứng dụng chỉ tách các thành phần liên thông có giá trị Grad-CAM $\ge 50\%$ so với đỉnh bản đồ nhiệt nằm bên trong mặt nạ phổi. Do đó, mỗi khung chỉ biểu thị **một vùng ảnh đóng góp nhiều vào quyết định của mô hình AI** (mang tính giải thích/tham khảo), **không phải phát hiện khối u đã được xác nhận lâm sàng** (mô hình cũng được huấn luyện bằng nhãn cấp lát cắt, không huấn luyện định vị khối u/object detection).
+   - **Minh chứng thực tế rõ nhất**: trên `LIDC-BT1` (`z68`) và `LIDC-BT2` (`z74`) — hai lát cắt bình thường cách mọi nốt $\ge 57,5\text{ mm}$ — app vẫn khoanh **2 vùng nghi ngờ** đối xứng hai bên; đối chiếu giải phẫu cho thấy cả 2 khung đều nằm ngay trên **mạch máu rốn phổi bình thường** (dương tính giả do lệch miền dữ liệu).
+2. **Về vị trí phổi trái / phổi phải** (theo quy ước CT: trái ảnh = phổi phải, phải ảnh = phổi trái):
+   - Trên các ảnh IQ có vùng khoanh (`IQ-B1`, `IQ-B2`): mỗi ảnh có 1 vùng đều nằm ở **phổi phải**.
+   - Trên các ảnh LIDC có 2 vùng khoanh (`LIDC-BT1`, `LIDC-BT2`): các vùng nằm ở **cả hai lá phổi** (`Vùng 1: phổi phải`, `Vùng 2: phổi trái`).
+3. **Về mức độ chính xác vị trí so với đường viền đồng thuận 4 bác sĩ LIDC-IDRI**:
+   - Trên cả **4/4 lát có nốt thật** (`LIDC-AT1`, `LIDC-AT2`, `LIDC-LT1`, `LIDC-LT2`): **0/4 TRÚNG nốt (`IoU = 0,000`)** vì đỉnh Grad-CAM của mô hình bị lệch ra thành ngực ngoài (**shortcut learning**) và bị bộ lọc mặt nạ phổi chặn vẽ.
+   - Kết luận trung thực cho khóa luận: **kỹ thuật triển khai On-Device trên Android hoạt động chính xác 100% theo mô hình gốc** (`158/158` ảnh validation IQ khớp Colab, `0% ZERO_CAM` sau khi chuyển sang pre-softmax logits), nhưng **bản thân trọng số mô hình huấn luyện đơn nguồn trên IQ-OTH/NCCD chưa đủ khả năng tổng quát hóa ngoài miền dữ liệu và chưa thay thế được định vị khối u của bác sĩ**.
