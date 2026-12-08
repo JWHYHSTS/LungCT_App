@@ -114,8 +114,8 @@ Dự án đã hoàn tất việc **tiếp nhận và kiểm kê tài nguyên đ�
 
 1. **Sơ đồ kiến trúc & pipeline**: Đã tiếp nhận đầy đủ tại [`docs/architecture/`](docs/architecture/) gồm `LungCT_KienTruc.drawio` (4 trang) và `LungCT_Pipeline.drawio` (5 trang).
 2. **Notebook nghiên cứu**: Lưu trữ tệp `colab_target.ipynb` tại [`ai/notebooks/`](ai/notebooks/) phục vụ nghiên cứu và đối chứng thực nghiệm On-Device Grad-CAM.
-3. **Mô hình nguồn chính (Primary FP32)**: Đã tiếp nhận `LungCT_Primary_20261024T050904_329781Z.zip` (923 MB) kèm tệp xác thực `.sha256` khớp mã băm tuyệt đối tại [`ai/models/source/primary/`](ai/models/source/primary/).
-4. **Mô hình ứng viên nhẹ (LightCandidate FP16)**: Đã tiếp nhận `LungCT_LightCandidate_20261024T050904_329781Z.zip` (748.8 MB) tại [`ai/models/source/light_candidate/`](ai/models/source/light_candidate/) (đã tự động ghi nhận mã băm SHA256).
+3. **Mô hình chính triển khai trên APK Android (Primary FP32 — Run 22/11)**: Sử dụng bộ trọng số run `20261122T082142_409115Z` tại [`ai/models/extracted/20261122T082142_409115Z/`](ai/models/extracted/20261122T082142_409115Z/), chuyển đổi qua `ai/conversion/` và đóng gói trong `assets/models/` gồm: `vit_cls.onnx`, `vit_cls.onnx.data`, `fusion_model.tflite` (SHA-256 `a5e5f746...`, 110.005.844 B), `gradcam_tail.tflite` và `gradcam_weights.bin`.
+4. **Cấu hình đối chứng lịch sử (Run 24/10 — giữ nguyên trạng, không xóa)**: Lưu giữ `LungCT_Primary_20261024T050904_329781Z.zip` (923 MB) tại [`ai/models/source/primary/`](ai/models/source/primary/) (giải nén đối chứng tại `ai/models/extracted/primary/`) và `LungCT_LightCandidate_20261024T050904_329781Z.zip` (748.8 MB) tại [`ai/models/source/light_candidate/`](ai/models/source/light_candidate/) làm mốc đối chiếu nghiên cứu.
 5. **Bộ icon đồ họa chuẩn**: Đã tiếp nhận và lập đặc tả 48 icon y tế tại [`docs/requirements/LungCT_Icons_DacTa.md`](docs/requirements/LungCT_Icons_DacTa.md).
 6. **Biên bản tiếp nhận kỹ thuật**: Đã tạo [`docs/requirements/TiepNhan_DauVao.md`](docs/requirements/TiepNhan_DauVao.md).
 
