@@ -32,7 +32,13 @@ export async function firebaseLogin(
   password?: string,
 ): Promise<AuthActionResult> {
   const cleanEmail = email.trim().toLowerCase();
-  const pwd = password || 'password123';
+  if (!password || !password.trim()) {
+    return {
+      success: false,
+      error: 'Vui lòng nhập mật khẩu để đăng nhập.',
+    };
+  }
+  const pwd = password;
 
   try {
     const credential = await signInWithEmailAndPassword(auth, cleanEmail, pwd);
@@ -101,7 +107,13 @@ export async function firebaseRegisterDoctor(
   params: RegisterDoctorParams,
 ): Promise<AuthActionResult> {
   const cleanEmail = params.email.trim().toLowerCase();
-  const pwd = params.password || 'password123';
+  if (!params.password || params.password.length < 6) {
+    return {
+      success: false,
+      error: 'Vui lòng nhập mật khẩu hợp lệ (tối thiểu 6 ký tự).',
+    };
+  }
+  const pwd = params.password;
 
   try {
     let fbUser;

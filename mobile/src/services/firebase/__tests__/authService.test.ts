@@ -164,5 +164,24 @@ describe('Firebase Auth Service Tests', () => {
       'forgot@example.com',
     );
   });
+
+  test('7. S-02: firebaseLogin từ chối khi thiếu mật khẩu và không dùng mật khẩu mặc định', async () => {
+    const resEmpty = await firebaseLogin('doc@example.com', '');
+    const resUndefined = await firebaseLogin('doc@example.com');
+    expect(resEmpty.success).toBe(false);
+    expect(resUndefined.success).toBe(false);
+    expect(fbAuth.signInWithEmailAndPassword).not.toHaveBeenCalled();
+  });
+
+  test('8. S-02: firebaseRegisterDoctor từ chối khi thiếu mật khẩu hoặc < 6 ký tự', async () => {
+    const res = await firebaseRegisterDoctor({
+      fullName: 'BS Test',
+      email: 'newdoc@example.com',
+      workplace: 'BV A',
+      specialty: 'Hô hấp',
+    });
+    expect(res.success).toBe(false);
+    expect(fbAuth.createUserWithEmailAndPassword).not.toHaveBeenCalled();
+  });
 });
 
