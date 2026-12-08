@@ -183,7 +183,7 @@ class LungCtPipelineModule(private val reactContext: ReactApplicationContext) :
 
   companion object {
     const val CURRENT_MODEL_RUN_ID = "20261122T082142_409115Z_GRADCAM"
-    const val EXPECTED_FUSION_SHA256 = "cfdfc1ff4e42992475805531e505369214a7a1b7908bd9db41c00d3968fcaba9"
+    const val EXPECTED_FUSION_SHA256 = "a5e5f746cf769b5a807879005529eac00d9b28706f941b42a988f6363a90bd95"
     const val EXPECTED_FUSION_BYTES = 110005844L
     const val EXPECTED_TAIL_BYTES = 9206972L
     const val EXPECTED_WEIGHTS_BYTES = 4718592L

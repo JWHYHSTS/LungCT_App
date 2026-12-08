@@ -105,7 +105,7 @@ export async function runNativePipelineFromBase64(
       isMock: false,
       verifiedSource: 'on_device_fp32',
       modelVersion: res.modelVersion || '20261122T082142_409115Z_GRADCAM',
-      modelSha256: res.modelSha256 || 'cfdfc1ff4e42992475805531e505369214a7a1b7908bd9db41c00d3968fcaba9',
+      modelSha256: res.modelSha256 || 'a5e5f746cf769b5a807879005529eac00d9b28706f941b42a988f6363a90bd95',
       lungMaskStatus: res.lungMaskStatus || undefined,
       lungHotRatio: typeof res.lungHotRatio === 'number' ? res.lungHotRatio : undefined,
       lungCamRatio: typeof res.lungCamRatio === 'number' ? res.lungCamRatio : undefined,
@@ -167,7 +167,7 @@ export async function runNativePipelineFromFilePath(
       isMock: false,
       verifiedSource: 'on_device_fp32',
       modelVersion: res.modelVersion || '20261122T082142_409115Z_GRADCAM',
-      modelSha256: res.modelSha256 || 'cfdfc1ff4e42992475805531e505369214a7a1b7908bd9db41c00d3968fcaba9',
+      modelSha256: res.modelSha256 || 'a5e5f746cf769b5a807879005529eac00d9b28706f941b42a988f6363a90bd95',
       lungMaskStatus: res.lungMaskStatus || undefined,
       lungHotRatio: typeof res.lungHotRatio === 'number' ? res.lungHotRatio : undefined,
       lungCamRatio: typeof res.lungCamRatio === 'number' ? res.lungCamRatio : undefined,
@@ -239,7 +239,7 @@ export async function runFullPipelineOnDevice(
       isMock: false,
       verifiedSource: 'on_device_fp32',
       modelVersion: '20261122T082142_409115Z',
-      modelSha256: 'cfdfc1ff4e42992475805531e505369214a7a1b7908bd9db41c00d3968fcaba9',
+      modelSha256: 'a5e5f746cf769b5a807879005529eac00d9b28706f941b42a988f6363a90bd95',
     };
   }
   return runNativePipelineFromBase64('');
