@@ -1,0 +1,3184 @@
+{
+  "run_id": "20261122T082142_409115Z",
+  "split": "validation",
+  "split_manifest_sha256": "915862cbad1822415badfeeb0c40dc9cdf1436ee9cb75706be36412d866453d9",
+  "fusion_tflite_sha256": "a5e5f746cf769b5a807879005529eac00d9b28706f941b42a988f6363a90bd95",
+  "vit_onnx_sha256": "b97950375ff74c296dbf26d538bac381e957114ec0d0e01b02d3d37dbe938f8e",
+  "total_images": 158,
+  "label_match_count": 158,
+  "label_match_rate": 1.0,
+  "within_0_01_count": 158,
+  "max_abs_score_diff": 0.005353152751922607,
+  "mean_abs_score_diff": 9.96131956604442e-05,
+  "p99_abs_score_diff": 0.0027845335006713872,
+  "colab_accuracy": 0.968354,
+  "ondevice_accuracy": 0.968354,
+  "elapsed_seconds": 30.65,
+  "criteria": {
+    "min_label_match_rate": 0.98,
+    "max_abs_score_diff": 0.01
+  },
+  "pass": true,
+  "samples": [
+    {
+      "index": 1,
+      "relative_path": "Benign/Bengin case (114).jpg",
+      "sha256": "925e9ab76b0a7ee5ff91f202de4afe25a5bfa3007cfac7fc292f098542ae4a69",
+      "actual": "Benign",
+      "colab_predicted": "Benign",
+      "ondevice_predicted": "Benign",
+      "label_match": true,
+      "colab_scores": [
+        0.9838395714759827,
+        2.7263391530141234e-05,
+        0.016133135184645653
+      ],
+      "ondevice_scores": [
+        0.9838129281997681,
+        2.7289912395644933e-05,
+        0.01615971513092518
+      ],
+      "max_abs_diff": 2.664327621459961e-05
+    },
+    {
+      "index": 2,
+      "relative_path": "Benign/Bengin case (26).jpg",
+      "sha256": "ae64d26484dccc530f13bb30eef0caa6dec9c74c7de2020bd01b1cd93ae7abb1",
+      "actual": "Benign",
+      "colab_predicted": "Benign",
+      "ondevice_predicted": "Benign",
+      "label_match": true,
+      "colab_scores": [
+        0.9996033310890198,
+        5.249304422250134e-07,
+        0.00039617845322936773
+      ],
+      "ondevice_scores": [
+        0.9996311664581299,
+        4.843955139222089e-07,
+        0.0003683833056129515
+      ],
+      "max_abs_diff": 2.7835369110107422e-05
+    },
+    {
+      "index": 3,
+      "relative_path": "Benign/Bengin case (31).jpg",
+      "sha256": "46b82f0074598a54ce6db77dd4da85de6292268e42585de9e513e476848615a1",
+      "actual": "Benign",
+      "colab_predicted": "Benign",
+      "ondevice_predicted": "Benign",
+      "label_match": true,
+      "colab_scores": [
+        0.8507993221282959,
+        0.0003646767872851342,
+        0.14883597195148468
+      ],
+      "ondevice_scores": [
+        0.8516898155212402,
+        0.0003619822673499584,
+        0.14794820547103882
+      ],
+      "max_abs_diff": 0.0008904933929443359
+    },
+    {
+      "index": 4,
+      "relative_path": "Benign/Bengin case (41).jpg",
+      "sha256": "9403065620dcadb4a560b80ee8da7ad1cf8703e419c0967a3d5f87c21dd50f4f",
+      "actual": "Benign",
+      "colab_predicted": "Benign",
+      "ondevice_predicted": "Benign",
+      "label_match": true,
+      "colab_scores": [
+        0.9992609620094299,
+        9.866240588962683e-07,
+        0.000738089787773788
+      ],
+      "ondevice_scores": [
+        0.9992756247520447,
+        9.671197176430724e-07,
+        0.0007234722143039107
+      ],
+      "max_abs_diff": 1.4662742614746094e-05
+    },
+    {
+      "index": 5,
+      "relative_path": "Benign/Bengin case (45).jpg",
+      "sha256": "dba788d437a4aa1cbc6231d2ecb597c8fe2404d313cf890e0999daa949dce79c",
+      "actual": "Benign",
+      "colab_predicted": "Benign",
+      "ondevice_predicted": "Benign",
+      "label_match": true,
+      "colab_scores": [
+        0.9335325956344604,
+        0.00010552141611697152,
+        0.06636188924312592
+      ],
+      "ondevice_scores": [
+        0.9334825277328491,
+        0.00010568313882686198,
+        0.0664118304848671
+      ],
+      "max_abs_diff": 5.0067901611328125e-05
+    },
+    {
+      "index": 6,
+      "relative_path": "Benign/Bengin case (50).jpg",
+      "sha256": "ec6506ebbb8236f5669cc0ee62434a97abe2a452a4264652c2bde01962dfcdb7",
+      "actual": "Benign",
+      "colab_predicted": "Benign",
+      "ondevice_predicted": "Benign",
+      "label_match": true,
+      "colab_scores": [
+        0.9907808899879456,
+        9.995762411563192e-06,
+        0.009209020994603634
+      ],
+      "ondevice_scores": [
+        0.9909736514091492,
+        9.799716281122528e-06,
+        0.009016516618430614
+      ],
+      "max_abs_diff": 0.00019276142120361328
+    },
+    {
+      "index": 7,
+      "relative_path": "Benign/Bengin case (62).jpg",
+      "sha256": "eb89fdae0fb6226ffb811e6e217ba5c0de12aed7514783a90e024b8408ddd745",
+      "actual": "Benign",
+      "colab_predicted": "Benign",
+      "ondevice_predicted": "Benign",
+      "label_match": true,
+      "colab_scores": [
+        0.999972939491272,
+        3.0037814013894604e-08,
+        2.7091693482361734e-05
+      ],
+      "ondevice_scores": [
+        0.9999730587005615,
+        3.0093847414036645e-08,
+        2.6938889277516864e-05
+      ],
+      "max_abs_diff": 1.5280420484486967e-07
+    },
+    {
+      "index": 8,
+      "relative_path": "Benign/Bengin case (67).jpg",
+      "sha256": "eb679e3a016d2f826e1f696458d581e9f67e1259767c655ba7fa8daaa63304f2",
+      "actual": "Benign",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        0.012421052902936935,
+        3.399240813450888e-05,
+        0.9875449538230896
+      ],
+      "ondevice_scores": [
+        0.011903424747288227,
+        3.303338962723501e-05,
+        0.988063633441925
+      ],
+      "max_abs_diff": 0.0005186796188354492
+    },
+    {
+      "index": 9,
+      "relative_path": "Benign/Bengin case (74).jpg",
+      "sha256": "46951e25930a943301150372e9d644d09367aed8793da840706c9a6f53b6cbf2",
+      "actual": "Benign",
+      "colab_predicted": "Benign",
+      "ondevice_predicted": "Benign",
+      "label_match": true,
+      "colab_scores": [
+        0.9980822801589966,
+        1.2781853229171247e-06,
+        0.001916412846185267
+      ],
+      "ondevice_scores": [
+        0.9980646967887878,
+        1.2904748700748314e-06,
+        0.0019339437130838633
+      ],
+      "max_abs_diff": 1.7583370208740234e-05
+    },
+    {
+      "index": 10,
+      "relative_path": "Benign/Bengin case (80).jpg",
+      "sha256": "05abd2d9d55009b9c6997d4622cd6136541a295387f0583c37751d73382d5fd8",
+      "actual": "Benign",
+      "colab_predicted": "Benign",
+      "ondevice_predicted": "Benign",
+      "label_match": true,
+      "colab_scores": [
+        0.9999747276306152,
+        2.976468671533894e-08,
+        2.525534000596963e-05
+      ],
+      "ondevice_scores": [
+        0.9999740123748779,
+        3.0603249712157776e-08,
+        2.597820457594935e-05
+      ],
+      "max_abs_diff": 7.228645699797198e-07
+    },
+    {
+      "index": 11,
+      "relative_path": "Benign/Bengin case (82).jpg",
+      "sha256": "7dce44f252579d068967397d078f9b9728fa1ff8db0a33ba2e6edb961a42e62c",
+      "actual": "Benign",
+      "colab_predicted": "Benign",
+      "ondevice_predicted": "Benign",
+      "label_match": true,
+      "colab_scores": [
+        0.9999898672103882,
+        2.910597807215254e-08,
+        1.0189315617026296e-05
+      ],
+      "ondevice_scores": [
+        0.9999899864196777,
+        2.8604334900705908e-08,
+        9.976147339330055e-06
+      ],
+      "max_abs_diff": 2.131682776962407e-07
+    },
+    {
+      "index": 12,
+      "relative_path": "Benign/Bengin case (88).jpg",
+      "sha256": "52828417d8bfbbab5b7f1f0478abe4fc6a4cb05e73792602ba9e2f06246504f5",
+      "actual": "Benign",
+      "colab_predicted": "Benign",
+      "ondevice_predicted": "Benign",
+      "label_match": true,
+      "colab_scores": [
+        0.986435055732727,
+        2.2966411052038893e-05,
+        0.013542046770453453
+      ],
+      "ondevice_scores": [
+        0.9868582487106323,
+        2.2247497327043675e-05,
+        0.013119540177285671
+      ],
+      "max_abs_diff": 0.00042319297790527344
+    },
+    {
+      "index": 13,
+      "relative_path": "Benign/Bengin case (89).jpg",
+      "sha256": "7911061445196f82e2cbe94c2e48749999c85c1efb7c5bfff794bae98bf4f7a2",
+      "actual": "Benign",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        8.773934496275615e-06,
+        4.4643056753557175e-06,
+        0.9999867677688599
+      ],
+      "ondevice_scores": [
+        8.912687007978093e-06,
+        4.49936987934052e-06,
+        0.9999865293502808
+      ],
+      "max_abs_diff": 2.384185791015625e-07
+    },
+    {
+      "index": 14,
+      "relative_path": "Benign/Bengin case (92).jpg",
+      "sha256": "6b9c491aabaa243cabbd9e90e727d796eadce43712edda1c9093a4964e18b7f1",
+      "actual": "Benign",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        0.0007462151115760207,
+        0.0003195026074536145,
+        0.9989343285560608
+      ],
+      "ondevice_scores": [
+        0.000741142372135073,
+        0.00031735454103909433,
+        0.9989414811134338
+      ],
+      "max_abs_diff": 7.152557373046875e-06
+    },
+    {
+      "index": 15,
+      "relative_path": "Benign/Bengin case (96).jpg",
+      "sha256": "68e5ac673eddbabd988dd524cf7e69f29f9d3e3d016b2a997d617b820b1df3e2",
+      "actual": "Benign",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        0.00017144205048680305,
+        2.3821614377084188e-05,
+        0.9998047947883606
+      ],
+      "ondevice_scores": [
+        0.00017492349434178323,
+        2.409331500530243e-05,
+        0.999800980091095
+      ],
+      "max_abs_diff": 3.814697265625e-06
+    },
+    {
+      "index": 16,
+      "relative_path": "Malignant/Malignant case (102).jpg",
+      "sha256": "fc9e4feda8b2d0581a75190d5bdb3c2c60208cd893213e4095398c34f8a877e6",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        5.3987467274474454e-11,
+        1.0,
+        5.655798746007079e-11
+      ],
+      "ondevice_scores": [
+        5.3928292387261934e-11,
+        1.0,
+        5.6199687265001685e-11
+      ],
+      "max_abs_diff": 3.583001950691056e-13
+    },
+    {
+      "index": 17,
+      "relative_path": "Malignant/Malignant case (123).jpg",
+      "sha256": "4c481ede0dae3d96800bf4d05958dc932a4a2fb8fe4dff5fbf7bade57c25ef9c",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        1.259006093823345e-10,
+        1.0,
+        8.513516974728574e-11
+      ],
+      "ondevice_scores": [
+        1.266733107296858e-10,
+        1.0,
+        8.562878184292799e-11
+      ],
+      "max_abs_diff": 7.727013473513011e-13
+    },
+    {
+      "index": 18,
+      "relative_path": "Malignant/Malignant case (128).jpg",
+      "sha256": "0d8957be100201b0cb60132370591c45d1d662832037215557122007a712b48a",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        3.7519504170191453e-10,
+        1.0,
+        1.3823843181270945e-09
+      ],
+      "ondevice_scores": [
+        3.753038158027522e-10,
+        1.0,
+        1.3695981015970915e-09
+      ],
+      "max_abs_diff": 1.2786216530003003e-11
+    },
+    {
+      "index": 19,
+      "relative_path": "Malignant/Malignant case (133).jpg",
+      "sha256": "94e50b783e6e2dd35be13413629105ac86322272bc6e945046fc44acf761e171",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        5.72564773371198e-10,
+        1.0,
+        1.8339273433198855e-09
+      ],
+      "ondevice_scores": [
+        5.755341758728605e-10,
+        1.0,
+        1.8338714991017468e-09
+      ],
+      "max_abs_diff": 2.9694025016624437e-12
+    },
+    {
+      "index": 20,
+      "relative_path": "Malignant/Malignant case (135).jpg",
+      "sha256": "adccd00421ac10f1ad70ca2b816d21fa42312985b4db3c98ba9171b811ab23b5",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        2.1881678413659955e-10,
+        1.0,
+        8.846550714203261e-10
+      ],
+      "ondevice_scores": [
+        2.2212955086420294e-10,
+        1.0,
+        8.9485435728065e-10
+      ],
+      "max_abs_diff": 1.0199285860323926e-11
+    },
+    {
+      "index": 21,
+      "relative_path": "Malignant/Malignant case (14).jpg",
+      "sha256": "13f699e5b4fc4ff84c3a7d888e88230be4e0a19bf39e1c5d68b8c3faafb6279c",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        1.8372701970914562e-10,
+        1.0,
+        6.896409665557712e-09
+      ],
+      "ondevice_scores": [
+        1.8623483311053235e-10,
+        1.0,
+        7.022134873579944e-09
+      ],
+      "max_abs_diff": 1.2572520802223153e-10
+    },
+    {
+      "index": 22,
+      "relative_path": "Malignant/Malignant case (142).jpg",
+      "sha256": "a64e88d10c3a13901ab784c72b06f9266c9034ab75b3f096f5b374d46b68946f",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        3.906489298710625e-10,
+        1.0,
+        3.2927673032645544e-08
+      ],
+      "ondevice_scores": [
+        3.9231326520727805e-10,
+        1.0,
+        3.306701401584178e-08
+      ],
+      "max_abs_diff": 1.3934098319623445e-10
+    },
+    {
+      "index": 23,
+      "relative_path": "Malignant/Malignant case (145).jpg",
+      "sha256": "896adbdd75dfa24682744c810bcec8f51390106c4d17113b5f31e7835e8cc841",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        1.3999972015010798e-10,
+        1.0,
+        7.322045636470875e-09
+      ],
+      "ondevice_scores": [
+        1.416332467973902e-10,
+        1.0,
+        7.422088721398268e-09
+      ],
+      "max_abs_diff": 1.0004308492739256e-10
+    },
+    {
+      "index": 24,
+      "relative_path": "Malignant/Malignant case (151).jpg",
+      "sha256": "e3f5e60eb5f01a4e55637bdc0da0d58538d97315d4a02ecc0fad421a8f259c27",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        8.806355818180567e-12,
+        1.0,
+        4.34308145003115e-11
+      ],
+      "ondevice_scores": [
+        8.903061447795846e-12,
+        1.0,
+        4.406177853133464e-11
+      ],
+      "max_abs_diff": 6.309640310231401e-13
+    },
+    {
+      "index": 25,
+      "relative_path": "Malignant/Malignant case (16).jpg",
+      "sha256": "c7b92869f0c252edad9ad595e27005fdbbcfa5987debc0ef6fe120537a3417a0",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        8.017227853818198e-11,
+        1.0,
+        1.5823953258831125e-09
+      ],
+      "ondevice_scores": [
+        8.164444814662275e-11,
+        1.0,
+        1.6205170538796665e-09
+      ],
+      "max_abs_diff": 3.8121727996554e-11
+    },
+    {
+      "index": 26,
+      "relative_path": "Malignant/Malignant case (163).jpg",
+      "sha256": "29c5f0a34743190691e1134697837c143625c0c6edb2cdc13ccd636f652bc720",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        8.558718178619529e-10,
+        1.0,
+        6.659694573585284e-09
+      ],
+      "ondevice_scores": [
+        8.488291181052432e-10,
+        1.0,
+        6.615231917805886e-09
+      ],
+      "max_abs_diff": 4.446265577939812e-11
+    },
+    {
+      "index": 27,
+      "relative_path": "Malignant/Malignant case (190).jpg",
+      "sha256": "0c0221e87d8ef474e618d2a321a8161c7c4ddfd29b570e737fc614caba46014c",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        1.364357182787046e-09,
+        1.0,
+        2.8408218000208763e-09
+      ],
+      "ondevice_scores": [
+        1.3834527967659938e-09,
+        1.0,
+        2.8783242456142943e-09
+      ],
+      "max_abs_diff": 3.750244559341809e-11
+    },
+    {
+      "index": 28,
+      "relative_path": "Malignant/Malignant case (205).jpg",
+      "sha256": "1865877d803d9d88a9bd3cd2b80b2ade945226ba30b2c48a18ffa1ed23d963b4",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        2.1273838246571586e-10,
+        1.0,
+        7.684833214227638e-09
+      ],
+      "ondevice_scores": [
+        2.137576643468364e-10,
+        1.0,
+        7.724054285063175e-09
+      ],
+      "max_abs_diff": 3.922107083553783e-11
+    },
+    {
+      "index": 29,
+      "relative_path": "Malignant/Malignant case (208).jpg",
+      "sha256": "79add78224e2af245a4db40153f055c66d1bf446a410dec7f57c11e1cd2a044a",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        5.3580005016096166e-11,
+        1.0,
+        2.0846782078365322e-09
+      ],
+      "ondevice_scores": [
+        5.39569985913424e-11,
+        1.0,
+        2.0991779425827417e-09
+      ],
+      "max_abs_diff": 1.449973474620947e-11
+    },
+    {
+      "index": 30,
+      "relative_path": "Malignant/Malignant case (217).jpg",
+      "sha256": "b83085fa2378b44fde8f1bf00706b28f56edf04e26d4e9a5e999e74a51b0de00",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        5.7748673898405656e-11,
+        1.0,
+        2.130670084810049e-09
+      ],
+      "ondevice_scores": [
+        5.774515240974942e-11,
+        1.0,
+        2.1309829456583884e-09
+      ],
+      "max_abs_diff": 3.128608483393691e-13
+    },
+    {
+      "index": 31,
+      "relative_path": "Malignant/Malignant case (224).jpg",
+      "sha256": "f67fe3d3a6eb6884c6f18ab132125236301b5a76a92f52f3943f0932610c4326",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        1.7051847711613277e-09,
+        1.0,
+        2.258349063311016e-08
+      ],
+      "ondevice_scores": [
+        1.730934395816064e-09,
+        1.0,
+        2.2909134145265853e-08
+      ],
+      "max_abs_diff": 3.256435121556933e-10
+    },
+    {
+      "index": 32,
+      "relative_path": "Malignant/Malignant case (225).jpg",
+      "sha256": "a07cd0539723e2880916a866990cf23b0e3ea1cdbd0db8d73d823dc3d1197583",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        1.6913121214656712e-07,
+        0.9999992847442627,
+        6.239432650545496e-07
+      ],
+      "ondevice_scores": [
+        1.723229843264562e-07,
+        0.9999991655349731,
+        6.330495239126321e-07
+      ],
+      "max_abs_diff": 1.1920928955078125e-07
+    },
+    {
+      "index": 33,
+      "relative_path": "Malignant/Malignant case (227).jpg",
+      "sha256": "45957dc957890bfa20b428e3c4b7790aaa7dd29ca6dd4fc1044ecd6f5fd25ce0",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        8.135493168026642e-09,
+        1.0,
+        4.28172945987626e-08
+      ],
+      "ondevice_scores": [
+        8.084539260266865e-09,
+        1.0,
+        4.2615880602170364e-08
+      ],
+      "max_abs_diff": 2.014139965922368e-10
+    },
+    {
+      "index": 34,
+      "relative_path": "Malignant/Malignant case (233).jpg",
+      "sha256": "403e8204592edb2d801d2ff516d456aea0c283c55771fe8145950e392ddcf189",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        1.1505327940364296e-10,
+        1.0,
+        6.196607671427046e-10
+      ],
+      "ondevice_scores": [
+        1.145907327360085e-10,
+        1.0,
+        6.154686205128712e-10
+      ],
+      "max_abs_diff": 4.19214662983336e-12
+    },
+    {
+      "index": 35,
+      "relative_path": "Malignant/Malignant case (24).jpg",
+      "sha256": "02e7978dfca90cbb593ab4b6dc219cfee83d2dd760ae8311ce8da8c1c19c8573",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        1.828120337402095e-12,
+        1.0,
+        2.974676061029413e-12
+      ],
+      "ondevice_scores": [
+        1.824288766924531e-12,
+        1.0,
+        2.999928647509642e-12
+      ],
+      "max_abs_diff": 2.5252586480228878e-14
+    },
+    {
+      "index": 36,
+      "relative_path": "Malignant/Malignant case (248).jpg",
+      "sha256": "59d70cf68642e4c36830aecf381117ecaf4d44a3a75fafaa452a66c47feab15d",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        3.4026985673563104e-08,
+        0.9999997615814209,
+        2.548830480009201e-07
+      ],
+      "ondevice_scores": [
+        3.381522262202452e-08,
+        0.9999997615814209,
+        2.5447161533520557e-07
+      ],
+      "max_abs_diff": 4.114326657145284e-10
+    },
+    {
+      "index": 37,
+      "relative_path": "Malignant/Malignant case (258).jpg",
+      "sha256": "b1700af5699d79bcf389278a587ec257ea62900787eb1e95df67bc70f57f2d3c",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        3.4271149806919254e-10,
+        1.0,
+        1.0878252965085267e-08
+      ],
+      "ondevice_scores": [
+        3.427141070933004e-10,
+        1.0,
+        1.0861439747600343e-08
+      ],
+      "max_abs_diff": 1.681321748492337e-11
+    },
+    {
+      "index": 38,
+      "relative_path": "Malignant/Malignant case (285).jpg",
+      "sha256": "75ea006c24457f0dafcb2dd1bf3e135c0264e353dda7cdafe44a5bec35bee4b7",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        1.5388584850839493e-09,
+        1.0,
+        1.3349609417900865e-08
+      ],
+      "ondevice_scores": [
+        1.556264672686325e-09,
+        1.0,
+        1.3419916733425907e-08
+      ],
+      "max_abs_diff": 7.030731552504221e-11
+    },
+    {
+      "index": 39,
+      "relative_path": "Malignant/Malignant case (287).jpg",
+      "sha256": "e6a21f8afb9e5d8561f0da10a0bc9ea70f9a5fdbcd3973a45fae2813c9824ff3",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        8.704564846695462e-10,
+        1.0,
+        9.899983943739699e-09
+      ],
+      "ondevice_scores": [
+        8.786600891319551e-10,
+        1.0,
+        1.0009578055303336e-08
+      ],
+      "max_abs_diff": 1.0959411156363785e-10
+    },
+    {
+      "index": 40,
+      "relative_path": "Malignant/Malignant case (290).jpg",
+      "sha256": "34ecab681e0e6c35160549a3e1c690e64cd7afed0ea09db89bd03c6f63e55ced",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        5.9843605626497265e-09,
+        1.0,
+        5.419551918350862e-09
+      ],
+      "ondevice_scores": [
+        6.0949463254189595e-09,
+        1.0,
+        5.533742353236448e-09
+      ],
+      "max_abs_diff": 1.14190434885586e-10
+    },
+    {
+      "index": 41,
+      "relative_path": "Malignant/Malignant case (305).jpg",
+      "sha256": "0900eec27dc02864b2058a70ab8440c90616435811164317c94fb66e6570d59a",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        4.418429355723674e-08,
+        1.0,
+        7.089626663514537e-09
+      ],
+      "ondevice_scores": [
+        4.506873096943309e-08,
+        1.0,
+        7.195285700589693e-09
+      ],
+      "max_abs_diff": 8.844374121963483e-10
+    },
+    {
+      "index": 42,
+      "relative_path": "Malignant/Malignant case (311).jpg",
+      "sha256": "3ec49dcf8901329e8b71c89cbf971590aa09895f12ff98342b77b283f0e6f389",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        1.7538486218882099e-09,
+        1.0,
+        8.756118607955443e-10
+      ],
+      "ondevice_scores": [
+        1.8814541036249466e-09,
+        1.0,
+        8.772634840781279e-10
+      ],
+      "max_abs_diff": 1.276054817367367e-10
+    },
+    {
+      "index": 43,
+      "relative_path": "Malignant/Malignant case (314).jpg",
+      "sha256": "d4a5b684be342e5e2121ce5d734d927059b5de2eb064b5a32e79cc889fb4648d",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        7.521347100691855e-09,
+        1.0,
+        1.7156709830601358e-08
+      ],
+      "ondevice_scores": [
+        7.489266096172287e-09,
+        1.0,
+        1.7142413710757864e-08
+      ],
+      "max_abs_diff": 3.2081004519568523e-11
+    },
+    {
+      "index": 44,
+      "relative_path": "Malignant/Malignant case (32).jpg",
+      "sha256": "e45ca990944c33b7ae93702c3ff5f5a91eb4683d2235c29ea05a02b410d9cf8e",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        4.236169748317309e-10,
+        1.0,
+        1.137754601643337e-08
+      ],
+      "ondevice_scores": [
+        4.295073463556065e-10,
+        1.0,
+        1.1560287838108252e-08
+      ],
+      "max_abs_diff": 1.8274182167488107e-10
+    },
+    {
+      "index": 45,
+      "relative_path": "Malignant/Malignant case (330).jpg",
+      "sha256": "02369269a0488718bfea2ecc3762a8a47f29a8fb3e6c329b481b431e25de66eb",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        2.057069181660154e-09,
+        1.0,
+        4.2661103094587816e-08
+      ],
+      "ondevice_scores": [
+        2.080174033025628e-09,
+        1.0,
+        4.3354496881420346e-08
+      ],
+      "max_abs_diff": 6.933937868325302e-10
+    },
+    {
+      "index": 46,
+      "relative_path": "Malignant/Malignant case (333).jpg",
+      "sha256": "90811e996be2f20a0f126987660742cf788159b803e0680defb4450d193b7f12",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        1.815134709204358e-10,
+        1.0,
+        1.3284882083297589e-09
+      ],
+      "ondevice_scores": [
+        1.8176324334540084e-10,
+        1.0,
+        1.331245336189113e-09
+      ],
+      "max_abs_diff": 2.7571278593541138e-12
+    },
+    {
+      "index": 47,
+      "relative_path": "Malignant/Malignant case (337).jpg",
+      "sha256": "32d74f1ffacfc8d07d0cb36e604a881bc4824d126bcd57a854d5164aa6927227",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        7.587406813946984e-10,
+        1.0,
+        5.423023141659655e-10
+      ],
+      "ondevice_scores": [
+        7.538318302913183e-10,
+        1.0,
+        5.418018811376157e-10
+      ],
+      "max_abs_diff": 4.90885110338013e-12
+    },
+    {
+      "index": 48,
+      "relative_path": "Malignant/Malignant case (344).jpg",
+      "sha256": "1924842ef40aa15dd5649b7fa6ffb127f3214f3638dfe6941d4b54629e1be3c2",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        5.764790311779677e-10,
+        1.0,
+        9.112711474301705e-09
+      ],
+      "ondevice_scores": [
+        5.776897848974727e-10,
+        1.0,
+        9.071264628346398e-09
+      ],
+      "max_abs_diff": 4.1446845955306344e-11
+    },
+    {
+      "index": 49,
+      "relative_path": "Malignant/Malignant case (345).jpg",
+      "sha256": "7c0192ee8a44c22e71a0500859e1a348de5ddbe78f4e0b53fd0bff0504d832f4",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        2.871665683024105e-10,
+        1.0,
+        1.268747995553099e-09
+      ],
+      "ondevice_scores": [
+        2.9120347799782564e-10,
+        1.0,
+        1.3013201627387616e-09
+      ],
+      "max_abs_diff": 3.257216718566269e-11
+    },
+    {
+      "index": 50,
+      "relative_path": "Malignant/Malignant case (356).jpg",
+      "sha256": "2e2e691aaf87618f7dd37f9277495778850b5b3fd5ce50fb2e6a268a01b19cd3",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        1.7161314591618293e-09,
+        1.0,
+        3.797526293425335e-09
+      ],
+      "ondevice_scores": [
+        1.854887021757179e-09,
+        1.0,
+        4.725619895395994e-09
+      ],
+      "max_abs_diff": 9.280936019706587e-10
+    },
+    {
+      "index": 51,
+      "relative_path": "Malignant/Malignant case (361).jpg",
+      "sha256": "a3e7575e50b47ec770317c10cc636cb826ea8bcee6b48f4fd715ecf2f81fdee1",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        2.3300789075975104e-10,
+        1.0,
+        5.115919909925992e-10
+      ],
+      "ondevice_scores": [
+        2.3494739487261995e-10,
+        1.0,
+        5.052953055972864e-10
+      ],
+      "max_abs_diff": 6.2966853953128066e-12
+    },
+    {
+      "index": 52,
+      "relative_path": "Malignant/Malignant case (369).jpg",
+      "sha256": "f4375e0b8332b9ed306dc9e08b6639636e84bad00ccdd83d2349f401e84773ff",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        5.910930411801019e-09,
+        1.0,
+        3.9838212728682265e-09
+      ],
+      "ondevice_scores": [
+        5.9455751433290516e-09,
+        1.0,
+        4.0033132364669655e-09
+      ],
+      "max_abs_diff": 3.4644731528032935e-11
+    },
+    {
+      "index": 53,
+      "relative_path": "Malignant/Malignant case (380).jpg",
+      "sha256": "6afbfd055f452828e9b650593ca1bf62a2c501ebf97ec843b2fee8ee817fbda3",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        4.879829873516428e-10,
+        1.0,
+        2.2149886369504657e-09
+      ],
+      "ondevice_scores": [
+        4.862279467943154e-10,
+        1.0,
+        2.1935926408644946e-09
+      ],
+      "max_abs_diff": 2.1395996085971092e-11
+    },
+    {
+      "index": 54,
+      "relative_path": "Malignant/Malignant case (381).jpg",
+      "sha256": "33ff586469cd1e6a298cd4c6dc344c89acd2b7f68f8bdbe1f3372ddb9de5d999",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        9.20613169030915e-11,
+        1.0,
+        9.868588168870929e-10
+      ],
+      "ondevice_scores": [
+        9.218483615347495e-11,
+        1.0,
+        9.734881789569272e-10
+      ],
+      "max_abs_diff": 1.3370637930165685e-11
+    },
+    {
+      "index": 55,
+      "relative_path": "Malignant/Malignant case (388).jpg",
+      "sha256": "d7706bd82279d1727a00ccf8035e806f399aa90ccda1eaeddb7c4c80d2afc6f0",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        2.4431538389602103e-11,
+        1.0,
+        2.6510927134126838e-11
+      ],
+      "ondevice_scores": [
+        2.4436147549877774e-11,
+        1.0,
+        2.6425455573741985e-11
+      ],
+      "max_abs_diff": 8.547156038485326e-14
+    },
+    {
+      "index": 56,
+      "relative_path": "Malignant/Malignant case (396).jpg",
+      "sha256": "3ef92e8e75bfa5ac84c6f1629b37f2b3981f286f383993a0ba61f0c8c894c592",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        7.10270800508006e-11,
+        1.0,
+        1.0065264177683275e-09
+      ],
+      "ondevice_scores": [
+        7.051938200053343e-11,
+        1.0,
+        9.940033240951607e-10
+      ],
+      "max_abs_diff": 1.252309367316684e-11
+    },
+    {
+      "index": 57,
+      "relative_path": "Malignant/Malignant case (397).jpg",
+      "sha256": "9c2f63a49b0d830c0a6a1c41b4f78f3c4fbcaeb37ffd97fb370473b9f67b4253",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        6.549576159198267e-11,
+        1.0,
+        1.0433844066515263e-10
+      ],
+      "ondevice_scores": [
+        6.482401421203932e-11,
+        1.0,
+        1.0300175989907956e-10
+      ],
+      "max_abs_diff": 1.3366807660730728e-12
+    },
+    {
+      "index": 58,
+      "relative_path": "Malignant/Malignant case (398).jpg",
+      "sha256": "2842e3abbbb6436b4579709070dbefffb422729998b3dc703ef6553a248c3a80",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        1.973198271443266e-10,
+        1.0,
+        3.6337921560658515e-09
+      ],
+      "ondevice_scores": [
+        1.9564912190350725e-10,
+        1.0,
+        3.613789045786575e-09
+      ],
+      "max_abs_diff": 2.000311027927637e-11
+    },
+    {
+      "index": 59,
+      "relative_path": "Malignant/Malignant case (401).jpg",
+      "sha256": "5c2543c076efa811ac2df92818031dd69f17c142e78fc166fa9262de11813e1f",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        4.581105286782794e-11,
+        1.0,
+        4.2107944908664763e-10
+      ],
+      "ondevice_scores": [
+        4.5412264226829535e-11,
+        1.0,
+        4.157928445991388e-10
+      ],
+      "max_abs_diff": 5.286604487508839e-12
+    },
+    {
+      "index": 60,
+      "relative_path": "Malignant/Malignant case (412).jpg",
+      "sha256": "0aa59c4ff9fa2a9c00eb70ccfbf5363b561a8e7f0ec7228012722c12c9840cbf",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        8.791956745968221e-12,
+        1.0,
+        2.4537124068690908e-11
+      ],
+      "ondevice_scores": [
+        8.68709010976021e-12,
+        1.0,
+        2.434129807438179e-11
+      ],
+      "max_abs_diff": 1.9582599430911785e-13
+    },
+    {
+      "index": 61,
+      "relative_path": "Malignant/Malignant case (415).jpg",
+      "sha256": "c17da6b0332aa87cb56bce2868418b6922edd85a6305cee4a8ff499a263094bd",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        2.021780005634355e-07,
+        0.9999165534973145,
+        8.31764773465693e-05
+      ],
+      "ondevice_scores": [
+        2.0145137114013778e-07,
+        0.9999172687530518,
+        8.248975063906983e-05
+      ],
+      "max_abs_diff": 7.152557373046875e-07
+    },
+    {
+      "index": 62,
+      "relative_path": "Malignant/Malignant case (418).jpg",
+      "sha256": "e0f6f99efe7d22dc348f631b7eb5f2ac0f8c5c322a3ce6323375650a553643a8",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        1.2703576857120424e-08,
+        0.9999990463256836,
+        9.349690230919805e-07
+      ],
+      "ondevice_scores": [
+        1.27807160410498e-08,
+        0.9999990463256836,
+        9.452993481318117e-07
+      ],
+      "max_abs_diff": 1.0330325039831223e-08
+    },
+    {
+      "index": 63,
+      "relative_path": "Malignant/Malignant case (420).jpg",
+      "sha256": "cee0cc83829f0b0d292b252a3f4f2376ba3d5bc400a950d6815fab8284cf0c87",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        7.473079932651672e-08,
+        0.9999949932098389,
+        4.869564691034611e-06
+      ],
+      "ondevice_scores": [
+        7.52461417619088e-08,
+        0.9999951124191284,
+        4.820191406906815e-06
+      ],
+      "max_abs_diff": 1.1920928955078125e-07
+    },
+    {
+      "index": 64,
+      "relative_path": "Malignant/Malignant case (427).jpg",
+      "sha256": "8d60333c8363721b0c5696f469e01c722cbe1ebaa42d654e3d07a71c15c18202",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        1.6220377818676468e-10,
+        1.0,
+        3.396989356474478e-10
+      ],
+      "ondevice_scores": [
+        1.658471138199502e-10,
+        1.0,
+        3.411905202810317e-10
+      ],
+      "max_abs_diff": 3.643335633185529e-12
+    },
+    {
+      "index": 65,
+      "relative_path": "Malignant/Malignant case (428).jpg",
+      "sha256": "2499fdef0db07bc6ceb0d9f8bbca586dc13752f07a73c2fb3e6a8b2f80991734",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        5.758921672871509e-10,
+        1.0,
+        8.518767913301417e-10
+      ],
+      "ondevice_scores": [
+        5.903119659755873e-10,
+        1.0,
+        8.641554694044373e-10
+      ],
+      "max_abs_diff": 1.4419798688436458e-11
+    },
+    {
+      "index": 66,
+      "relative_path": "Malignant/Malignant case (443).jpg",
+      "sha256": "fdc5a15edfd1cf685a20822664704ab3fc7144f57a395271fcd0d9ae28d537bb",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        1.126366333537021e-09,
+        1.0,
+        4.863838221069727e-10
+      ],
+      "ondevice_scores": [
+        1.07032438467769e-09,
+        1.0,
+        4.813704990169754e-10
+      ],
+      "max_abs_diff": 5.6041948859331114e-11
+    },
+    {
+      "index": 67,
+      "relative_path": "Malignant/Malignant case (445).jpg",
+      "sha256": "1c1dcd79a4e4d7e726e1de7a10789de7a9e52620a1738def05b29e082c3f7fe3",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        9.224323388457023e-11,
+        1.0,
+        1.6531819246878854e-09
+      ],
+      "ondevice_scores": [
+        9.239977533104238e-11,
+        1.0,
+        1.6484275056072306e-09
+      ],
+      "max_abs_diff": 4.75441908065477e-12
+    },
+    {
+      "index": 68,
+      "relative_path": "Malignant/Malignant case (451).jpg",
+      "sha256": "badd4798116ff76bf51de4284ee526fd0ae363f42b7633cf2810cb25a3204cb9",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        4.8565859667171196e-11,
+        1.0,
+        1.969670086754416e-11
+      ],
+      "ondevice_scores": [
+        4.8772680338871055e-11,
+        1.0,
+        1.9897623479425697e-11
+      ],
+      "max_abs_diff": 2.0682067169985885e-13
+    },
+    {
+      "index": 69,
+      "relative_path": "Malignant/Malignant case (452).jpg",
+      "sha256": "a2cb744a04f2e11005b705c27ebe8256683d089ef1df97e614ad43d161731681",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        2.0908106357353518e-09,
+        1.0,
+        1.2186893716403802e-09
+      ],
+      "ondevice_scores": [
+        2.0585328996958197e-09,
+        1.0,
+        1.2065146659523407e-09
+      ],
+      "max_abs_diff": 3.22777360395321e-11
+    },
+    {
+      "index": 70,
+      "relative_path": "Malignant/Malignant case (457).jpg",
+      "sha256": "35a118626b5b4945cf3cd4fdb009b30441b3457c62e3da2555332b7ae23706c0",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        2.9537208789953695e-10,
+        1.0,
+        3.434803830248967e-10
+      ],
+      "ondevice_scores": [
+        2.9172717019854133e-10,
+        1.0,
+        3.4106040214254563e-10
+      ],
+      "max_abs_diff": 3.64491770099562e-12
+    },
+    {
+      "index": 71,
+      "relative_path": "Malignant/Malignant case (467).jpg",
+      "sha256": "7d8b0aaf115becd8d5fd91d73ba0a5b9c90bb784b65a6f5a6ce1b01705fb14f7",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        2.6767582594899864e-10,
+        1.0,
+        1.0123389904137525e-09
+      ],
+      "ondevice_scores": [
+        2.730182191434949e-10,
+        1.0,
+        1.0099359126769514e-09
+      ],
+      "max_abs_diff": 5.342393194496253e-12
+    },
+    {
+      "index": 72,
+      "relative_path": "Malignant/Malignant case (470).jpg",
+      "sha256": "27cc57b96e76b25a3e349b3302d17a763b867903efe7aa88302dbba83843a4dc",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        2.0370257564072958e-11,
+        1.0,
+        4.1149225693537517e-10
+      ],
+      "ondevice_scores": [
+        2.0309698367526607e-11,
+        1.0,
+        4.09524608668832e-10
+      ],
+      "max_abs_diff": 1.967648266543165e-12
+    },
+    {
+      "index": 73,
+      "relative_path": "Malignant/Malignant case (478).jpg",
+      "sha256": "50fb47e80e2560253ca8686926c275841b7b1a1ca587bcd4a7662fa4e53e02f0",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        1.1601930353932755e-11,
+        1.0,
+        7.092104247624631e-12
+      ],
+      "ondevice_scores": [
+        1.1376052877487552e-11,
+        1.0,
+        6.93385713429473e-12
+      ],
+      "max_abs_diff": 2.2587747644520206e-13
+    },
+    {
+      "index": 74,
+      "relative_path": "Malignant/Malignant case (479).jpg",
+      "sha256": "95071ffaa3b6a4823009f278ce1c6d5de63148419981e5abb2684474a7646b43",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        5.133568049819903e-12,
+        1.0,
+        2.73735981798362e-12
+      ],
+      "ondevice_scores": [
+        5.110200023555889e-12,
+        1.0,
+        2.7362636895872372e-12
+      ],
+      "max_abs_diff": 2.3368026264014574e-14
+    },
+    {
+      "index": 75,
+      "relative_path": "Malignant/Malignant case (481).jpg",
+      "sha256": "ba02d9471aa0a55068ac29800c6abc29368afccb6d82de2c20d516a557c42b6a",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        6.9898266862045144e-12,
+        1.0,
+        4.8879199299189935e-12
+      ],
+      "ondevice_scores": [
+        6.976001373781848e-12,
+        1.0,
+        4.942406726937687e-12
+      ],
+      "max_abs_diff": 5.448679701869352e-14
+    },
+    {
+      "index": 76,
+      "relative_path": "Malignant/Malignant case (493).jpg",
+      "sha256": "67ab1643754a38f93cae6a52eabded51728ccdb9119589074c55033acbd4c9d0",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        1.8198430540294908e-09,
+        1.0,
+        5.7927923791112335e-08
+      ],
+      "ondevice_scores": [
+        1.8556759462384775e-09,
+        0.9999998807907104,
+        5.967254423921986e-08
+      ],
+      "max_abs_diff": 1.1920928955078125e-07
+    },
+    {
+      "index": 77,
+      "relative_path": "Malignant/Malignant case (5).jpg",
+      "sha256": "c037d5ef92d1e813bbcc9ecb719086739fb05fa4d44afe4d23f34c13de2ab412",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        4.3584337527935446e-11,
+        1.0,
+        2.724605818738013e-10
+      ],
+      "ondevice_scores": [
+        4.391612420939772e-11,
+        1.0,
+        2.7456606432885167e-10
+      ],
+      "max_abs_diff": 2.105482455050378e-12
+    },
+    {
+      "index": 78,
+      "relative_path": "Malignant/Malignant case (500).jpg",
+      "sha256": "2735f48c24bcc3d7bd2091df6f8187457e0748142ca34d974c74a7351bae4481",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        4.360949379389467e-09,
+        1.0,
+        2.1437033481674916e-08
+      ],
+      "ondevice_scores": [
+        4.363295502685105e-09,
+        1.0,
+        2.1354312096377726e-08
+      ],
+      "max_abs_diff": 8.272138529719086e-11
+    },
+    {
+      "index": 79,
+      "relative_path": "Malignant/Malignant case (501).jpg",
+      "sha256": "ac8302d65cdebb4d6380122ee02d8de6531b38abb98c7655f1b1d62475413a88",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        2.154018519107126e-09,
+        1.0,
+        1.8766096232525342e-08
+      ],
+      "ondevice_scores": [
+        2.213218941449213e-09,
+        1.0,
+        1.908974489595039e-08
+      ],
+      "max_abs_diff": 3.2364866342504683e-10
+    },
+    {
+      "index": 80,
+      "relative_path": "Malignant/Malignant case (512).jpg",
+      "sha256": "1fd8451b3cb9343c91554417da2e7c7cde2ca3be25c919f532db6688eeae8a4c",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        1.6281510584192915e-09,
+        1.0,
+        1.5595750246788498e-09
+      ],
+      "ondevice_scores": [
+        1.6553338699765163e-09,
+        1.0,
+        1.5766891126034466e-09
+      ],
+      "max_abs_diff": 2.7182811557224795e-11
+    },
+    {
+      "index": 81,
+      "relative_path": "Malignant/Malignant case (52).jpg",
+      "sha256": "22d7ca0ca1c6d3c79b9815538d2659f533c388025a8a399f62a6932491d51b7c",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        6.47121037311571e-11,
+        1.0,
+        4.014758525627826e-10
+      ],
+      "ondevice_scores": [
+        6.498904192575594e-11,
+        1.0,
+        4.0264680478685477e-10
+      ],
+      "max_abs_diff": 1.1709522240721526e-12
+    },
+    {
+      "index": 82,
+      "relative_path": "Malignant/Malignant case (53).jpg",
+      "sha256": "626c4be40d55c5837999907afa1959a684c0b7866439256cb4e034699ab761ca",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        2.119684289203505e-10,
+        1.0,
+        3.018524097342379e-09
+      ],
+      "ondevice_scores": [
+        2.1459756194275315e-10,
+        1.0,
+        3.0884326207569757e-09
+      ],
+      "max_abs_diff": 6.990852341459686e-11
+    },
+    {
+      "index": 83,
+      "relative_path": "Malignant/Malignant case (530).jpg",
+      "sha256": "3bbecff4defc7597e554fb50ea4009d19b41fafe4553af9804a5ab1324a6bbf5",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        9.391641110634286e-12,
+        1.0,
+        6.600894830732784e-11
+      ],
+      "ondevice_scores": [
+        9.319284059727817e-12,
+        1.0,
+        6.542733715919624e-11
+      ],
+      "max_abs_diff": 5.816111481316e-13
+    },
+    {
+      "index": 84,
+      "relative_path": "Malignant/Malignant case (538).jpg",
+      "sha256": "4a6c98d66620aa0f379494b465cbe2e22a87129e9723d25822c1cd1cf137e038",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        5.659309465499973e-09,
+        0.9999996423721313,
+        3.304968174688838e-07
+      ],
+      "ondevice_scores": [
+        5.2996638189029e-09,
+        0.9999996423721313,
+        3.008516102909198e-07
+      ],
+      "max_abs_diff": 2.964520717796404e-08
+    },
+    {
+      "index": 85,
+      "relative_path": "Malignant/Malignant case (539).jpg",
+      "sha256": "0c1845d5342cc1b8f0b1a64d08feb01e566f4db1341253a11259036d1644fbd3",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        1.729545062723048e-09,
+        1.0,
+        5.714062001338505e-10
+      ],
+      "ondevice_scores": [
+        1.7737137314455254e-09,
+        1.0,
+        5.636986988299952e-10
+      ],
+      "max_abs_diff": 4.416866872247738e-11
+    },
+    {
+      "index": 86,
+      "relative_path": "Malignant/Malignant case (542).jpg",
+      "sha256": "de1334c105023b331569b7965772710e35caad89983496ae76f0c876b82572aa",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        1.2058318753227493e-12,
+        1.0,
+        1.2469081323018827e-11
+      ],
+      "ondevice_scores": [
+        1.2112096265184946e-12,
+        1.0,
+        1.2642294329456849e-11
+      ],
+      "max_abs_diff": 1.7321300643802218e-13
+    },
+    {
+      "index": 87,
+      "relative_path": "Malignant/Malignant case (546).jpg",
+      "sha256": "136d8ee98b3b917ca97dbcad4e25004560dbc53b7b335538d01e93dcc878e170",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        2.3479765007272668e-11,
+        1.0,
+        6.71697836240881e-11
+      ],
+      "ondevice_scores": [
+        2.302246240870609e-11,
+        1.0,
+        6.625124754355838e-11
+      ],
+      "max_abs_diff": 9.185360805297194e-13
+    },
+    {
+      "index": 88,
+      "relative_path": "Malignant/Malignant case (550).jpg",
+      "sha256": "10c2d3eab8026a44af7033fb12fce75c7613a607125330d3f8e5814c8c21d6f3",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        3.7472570185714815e-11,
+        1.0,
+        8.841030685324824e-11
+      ],
+      "ondevice_scores": [
+        3.7177198819460244e-11,
+        1.0,
+        8.840828763512221e-11
+      ],
+      "max_abs_diff": 2.9537136625457094e-13
+    },
+    {
+      "index": 89,
+      "relative_path": "Malignant/Malignant case (553).jpg",
+      "sha256": "1eff70e35a54ec3d3463c7f9368009b21c4d0acc2aef38e50f34264db377cc56",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        2.999198112085821e-11,
+        1.0,
+        1.8943107499280742e-11
+      ],
+      "ondevice_scores": [
+        2.891643174907088e-11,
+        1.0,
+        1.8292024145383223e-11
+      ],
+      "max_abs_diff": 1.0755493717873321e-12
+    },
+    {
+      "index": 90,
+      "relative_path": "Malignant/Malignant case (6).jpg",
+      "sha256": "6919ce452ce389907bd664df0b627f37a0f1a03e599f061c8792ad4625fbaa1a",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        1.1227681111225518e-11,
+        1.0,
+        2.6336797326331762e-11
+      ],
+      "ondevice_scores": [
+        1.1437733572761122e-11,
+        1.0,
+        2.673639087902302e-11
+      ],
+      "max_abs_diff": 3.995935526912575e-13
+    },
+    {
+      "index": 91,
+      "relative_path": "Malignant/Malignant case (72).jpg",
+      "sha256": "7a8a2f540841e36992720bc0f48b3e83658450634ac73156a3de7b47fe1f56ec",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        6.908277422335019e-11,
+        1.0,
+        4.228629668645567e-10
+      ],
+      "ondevice_scores": [
+        7.081212699544537e-11,
+        1.0,
+        4.3688896944615863e-10
+      ],
+      "max_abs_diff": 1.4026002581601915e-11
+    },
+    {
+      "index": 92,
+      "relative_path": "Malignant/Malignant case (83).jpg",
+      "sha256": "36a1bac3d195c95da531def8fb122eef9e51485aa69b6b403299d7697b2f0d77",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        6.857667905757481e-11,
+        1.0,
+        1.2155531026181166e-09
+      ],
+      "ondevice_scores": [
+        6.851588046918877e-11,
+        1.0,
+        1.207283606419196e-09
+      ],
+      "max_abs_diff": 8.269496198920478e-12
+    },
+    {
+      "index": 93,
+      "relative_path": "Malignant/Malignant case (84).jpg",
+      "sha256": "dfaab1a6abdd6874fa58fd2f76d215f18930820fb6b2a620189f79c7ac087c57",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        1.7812399333294593e-09,
+        0.9999998807907104,
+        1.1642186592553116e-07
+      ],
+      "ondevice_scores": [
+        1.7883273750740614e-09,
+        0.9999998807907104,
+        1.1729871829402327e-07
+      ],
+      "max_abs_diff": 8.768523684921092e-10
+    },
+    {
+      "index": 94,
+      "relative_path": "Malignant/Malignant case (86).jpg",
+      "sha256": "2067bb7210eb48c89e45dabcba3a3e30b57577faa56d9f25d5801e02b2ce1746",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        1.9953962926422264e-09,
+        0.9999998807907104,
+        7.388743483716098e-08
+      ],
+      "ondevice_scores": [
+        1.937120241990442e-09,
+        0.9999998807907104,
+        7.108653221621353e-08
+      ],
+      "max_abs_diff": 2.800902620947454e-09
+    },
+    {
+      "index": 95,
+      "relative_path": "Malignant/Malignant case (89).jpg",
+      "sha256": "18e7c49e4aa33025a41b1ba1c3af0d7e19349ee4d25cfb1218883ed11069c0cf",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        2.981461466600166e-10,
+        1.0,
+        2.4289752431627676e-09
+      ],
+      "ondevice_scores": [
+        2.7795468704461257e-10,
+        1.0,
+        2.2198733962142114e-09
+      ],
+      "max_abs_diff": 2.0910184694855616e-10
+    },
+    {
+      "index": 96,
+      "relative_path": "Malignant/Malignant case (91).jpg",
+      "sha256": "a0d41946092c96d6414f022ada55dea6f880f1e7cc01a8a4a192b316e0b320e6",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        3.321602021211234e-11,
+        1.0,
+        2.1021741292148732e-10
+      ],
+      "ondevice_scores": [
+        3.282910054913657e-11,
+        1.0,
+        2.0603073414005024e-10
+      ],
+      "max_abs_diff": 4.186678781437081e-12
+    },
+    {
+      "index": 97,
+      "relative_path": "Malignant/Malignant case (93).jpg",
+      "sha256": "8e1211d914d6684baf45d62e168f15d5aab1756fa43b1a0406a5cd8e27f7d085",
+      "actual": "Malignant",
+      "colab_predicted": "Malignant",
+      "ondevice_predicted": "Malignant",
+      "label_match": true,
+      "colab_scores": [
+        1.1986482119363817e-11,
+        1.0,
+        4.361011551878846e-11
+      ],
+      "ondevice_scores": [
+        1.2033142711420641e-11,
+        1.0,
+        4.3514900016639046e-11
+      ],
+      "max_abs_diff": 9.521550214941499e-14
+    },
+    {
+      "index": 98,
+      "relative_path": "Normal/Normal case (1).jpg",
+      "sha256": "e6d31945b749c549ffd646679e3c682c6d9ded9adc1e74d67df92993ecfc836c",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        0.0003292666806373745,
+        2.279768705193419e-05,
+        0.9996479749679565
+      ],
+      "ondevice_scores": [
+        0.00033603241899982095,
+        2.297229912073817e-05,
+        0.999640941619873
+      ],
+      "max_abs_diff": 7.033348083496094e-06
+    },
+    {
+      "index": 99,
+      "relative_path": "Normal/Normal case (102).jpg",
+      "sha256": "f34477d8bfa3cfb3116150df13b8f12cc23778fad86693346f39c641163aa9b4",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        3.449849472758615e-08,
+        6.001056873650157e-10,
+        1.0
+      ],
+      "ondevice_scores": [
+        3.525555669625646e-08,
+        6.115217221491775e-10,
+        1.0
+      ],
+      "max_abs_diff": 7.570619686703139e-10
+    },
+    {
+      "index": 100,
+      "relative_path": "Normal/Normal case (105).jpg",
+      "sha256": "0ef5813d8c7507b1c3db18414f2638465414b971b1ec99dfa6e244cc64702c16",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        3.868559872444166e-07,
+        7.37039718146093e-09,
+        0.9999996423721313
+      ],
+      "ondevice_scores": [
+        3.8652734701827285e-07,
+        7.365267951087162e-09,
+        0.9999996423721313
+      ],
+      "max_abs_diff": 3.2864022614376154e-10
+    },
+    {
+      "index": 101,
+      "relative_path": "Normal/Normal case (107).jpg",
+      "sha256": "eefebb782dfe7a8d0a56bb657e93b0aae0224265289695a7204007832c01cfee",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        1.3961427569597618e-08,
+        3.1653399346076583e-10,
+        1.0
+      ],
+      "ondevice_scores": [
+        1.3933893150408494e-08,
+        3.162178296989282e-10,
+        1.0
+      ],
+      "max_abs_diff": 2.7534419189123582e-11
+    },
+    {
+      "index": 102,
+      "relative_path": "Normal/Normal case (109).jpg",
+      "sha256": "16a778f90222794e3d3a11a67f20aa7dd04bb6bc390779b6362e271d30b05b9e",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        1.7679882375887246e-06,
+        3.24299200826772e-08,
+        0.9999982118606567
+      ],
+      "ondevice_scores": [
+        1.7681887811704655e-06,
+        3.2444766873140907e-08,
+        0.9999982118606567
+      ],
+      "max_abs_diff": 2.0054358174093068e-10
+    },
+    {
+      "index": 103,
+      "relative_path": "Normal/Normal case (135).jpg",
+      "sha256": "36f748842be8b62e305d2fcdb49ea2a85ec1ded0b690613c519cfd40d335bdbd",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        0.01099398173391819,
+        0.00016172877803910524,
+        0.9888442158699036
+      ],
+      "ondevice_scores": [
+        0.013731362298130989,
+        0.00018570286920294166,
+        0.9860828518867493
+      ],
+      "max_abs_diff": 0.002761363983154297
+    },
+    {
+      "index": 104,
+      "relative_path": "Normal/Normal case (144).jpg",
+      "sha256": "cad01afa0b6b64c61561a7115b728f33d024d17c748e158084f7490d3a12f59b",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        8.222186443163082e-05,
+        1.1722432645910885e-05,
+        0.999906063079834
+      ],
+      "ondevice_scores": [
+        8.093645010376349e-05,
+        1.1509560863487422e-05,
+        0.9999074935913086
+      ],
+      "max_abs_diff": 1.430511474609375e-06
+    },
+    {
+      "index": 105,
+      "relative_path": "Normal/Normal case (147).jpg",
+      "sha256": "81c794ee4f80627b261172a89d7926f662d1c87a4a21c6484880df6c6f8e57e4",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        1.0883708227993338e-06,
+        2.6386999252281385e-07,
+        0.9999986886978149
+      ],
+      "ondevice_scores": [
+        1.074548663382302e-06,
+        2.61073751062213e-07,
+        0.9999986886978149
+      ],
+      "max_abs_diff": 1.3822159417031799e-08
+    },
+    {
+      "index": 106,
+      "relative_path": "Normal/Normal case (158).jpg",
+      "sha256": "c084e0a08a0d5edba9988ed94f2dd60c059b9c8f5ea551da5614efd98842b29c",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        1.0481686629759679e-08,
+        1.97395114143184e-10,
+        1.0
+      ],
+      "ondevice_scores": [
+        1.0472593459098789e-08,
+        1.9737288192711588e-10,
+        1.0
+      ],
+      "max_abs_diff": 9.093170660889882e-12
+    },
+    {
+      "index": 107,
+      "relative_path": "Normal/Normal case (163).jpg",
+      "sha256": "4de40c8942345448d36ce623e38af08c8b06f615825fb5772cb02c8e4684ade8",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        2.584496616719889e-09,
+        1.1006345140840423e-10,
+        1.0
+      ],
+      "ondevice_scores": [
+        2.577417834714879e-09,
+        1.0961846708124057e-10,
+        1.0
+      ],
+      "max_abs_diff": 7.078782005009998e-12
+    },
+    {
+      "index": 108,
+      "relative_path": "Normal/Normal case (172).jpg",
+      "sha256": "79599bcf9991ed9c69f7561f71834f8048752cf0b6ba9ff975c336fd00c6c6c7",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        4.129859462409513e-06,
+        5.160200657883252e-07,
+        0.9999953508377075
+      ],
+      "ondevice_scores": [
+        4.131749847147148e-06,
+        5.152558060217416e-07,
+        0.9999953508377075
+      ],
+      "max_abs_diff": 1.8903847376350313e-09
+    },
+    {
+      "index": 109,
+      "relative_path": "Normal/Normal case (18).jpg",
+      "sha256": "84ee1398a44eeb7abfecd869fa16951625b1d6eee23a09fe326fa10bf98542b5",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        4.839909252041252e-06,
+        3.5145922083756886e-07,
+        0.9999947547912598
+      ],
+      "ondevice_scores": [
+        4.893329332844587e-06,
+        3.5598927183855267e-07,
+        0.9999947547912598
+      ],
+      "max_abs_diff": 5.342008080333471e-08
+    },
+    {
+      "index": 110,
+      "relative_path": "Normal/Normal case (184).jpg",
+      "sha256": "2b4515f42e6763aa91c8128fae99dadde5162b32e9518ef7b8e33f71402f4927",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        0.4736468493938446,
+        0.0025354912504553795,
+        0.5238176584243774
+      ],
+      "ondevice_scores": [
+        0.47898560762405396,
+        0.00254999496974051,
+        0.5184645056724548
+      ],
+      "max_abs_diff": 0.005353152751922607
+    },
+    {
+      "index": 111,
+      "relative_path": "Normal/Normal case (187).jpg",
+      "sha256": "daca4065ec00498d261ab1c6267715de48fee365cd9c59e0dbdde0b89d05b155",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        1.1992625559287262e-06,
+        8.239805282528323e-08,
+        0.9999986886978149
+      ],
+      "ondevice_scores": [
+        1.203910414915299e-06,
+        8.276884244651228e-08,
+        0.9999986886978149
+      ],
+      "max_abs_diff": 4.647858986572828e-09
+    },
+    {
+      "index": 112,
+      "relative_path": "Normal/Normal case (188).jpg",
+      "sha256": "871da760cb2f1b9d0211fb4a1e8837c96b50ae9f64c3191ef1465ccb8aac3402",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        0.0001888304395833984,
+        1.1274477401457261e-05,
+        0.999799907207489
+      ],
+      "ondevice_scores": [
+        0.0001889896666398272,
+        1.1265856301179156e-05,
+        0.9997996687889099
+      ],
+      "max_abs_diff": 2.384185791015625e-07
+    },
+    {
+      "index": 113,
+      "relative_path": "Normal/Normal case (2).jpg",
+      "sha256": "1bcb6a449d54f80cd67d2a0f322bed7ba6094f4fee5b33ca8c75b413d3c9e596",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        1.1272750271018595e-05,
+        7.028517075013951e-07,
+        0.9999880790710449
+      ],
+      "ondevice_scores": [
+        1.0922145520453341e-05,
+        6.888231496304797e-07,
+        0.999988317489624
+      ],
+      "max_abs_diff": 3.506047505652532e-07
+    },
+    {
+      "index": 114,
+      "relative_path": "Normal/Normal case (208).jpg",
+      "sha256": "02b16a8f6e6650ce287d180aa38c2a04827384d938ae4dbc559268ca6a313a78",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        4.589114905684255e-05,
+        1.282470748265041e-05,
+        0.9999412298202515
+      ],
+      "ondevice_scores": [
+        4.666787208407186e-05,
+        1.3033451978117228e-05,
+        0.9999402761459351
+      ],
+      "max_abs_diff": 9.5367431640625e-07
+    },
+    {
+      "index": 115,
+      "relative_path": "Normal/Normal case (218).jpg",
+      "sha256": "addf8f6fc8f2019b7ffb72b23c3201837fd99faf2c2383531b5a0d3b129d252e",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        8.899225889535956e-08,
+        4.018958499329983e-09,
+        0.9999998807907104
+      ],
+      "ondevice_scores": [
+        8.883505842049999e-08,
+        4.009288012696288e-09,
+        0.9999998807907104
+      ],
+      "max_abs_diff": 1.5720047485956457e-10
+    },
+    {
+      "index": 116,
+      "relative_path": "Normal/Normal case (220).jpg",
+      "sha256": "e9f22c0dc656566fedc39fbde90548700559a617044911b24ba5a1d1e841afb9",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        9.516310228718794e-07,
+        5.533591718176467e-08,
+        0.9999990463256836
+      ],
+      "ondevice_scores": [
+        9.503812634648057e-07,
+        5.5308479574023295e-08,
+        0.9999990463256836
+      ],
+      "max_abs_diff": 1.249759407073725e-09
+    },
+    {
+      "index": 117,
+      "relative_path": "Normal/Normal case (228).jpg",
+      "sha256": "476b7331ffedf19699578a789b6e426fc2e147580ae22e0b804ef54cd195b484",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        6.615777010665624e-07,
+        7.260021561705798e-08,
+        0.9999992847442627
+      ],
+      "ondevice_scores": [
+        6.633377438447496e-07,
+        7.261819945370007e-08,
+        0.9999991655349731
+      ],
+      "max_abs_diff": 1.1920928955078125e-07
+    },
+    {
+      "index": 118,
+      "relative_path": "Normal/Normal case (230).jpg",
+      "sha256": "6f39c7714ae10bea85e88daada55f63d0b85aedd0837423ad9cdbee355731786",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        0.00020422687521204352,
+        0.0028773057274520397,
+        0.9969184398651123
+      ],
+      "ondevice_scores": [
+        0.00020481369574554265,
+        0.0029159903060644865,
+        0.9968792200088501
+      ],
+      "max_abs_diff": 3.921985626220703e-05
+    },
+    {
+      "index": 119,
+      "relative_path": "Normal/Normal case (242).jpg",
+      "sha256": "bc7c94e1f5ffcff361feafeabb276bedfe84f635bc644c07ab1bbfde817659ee",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        1.6620580936432816e-05,
+        1.764699391060276e-06,
+        0.9999816417694092
+      ],
+      "ondevice_scores": [
+        1.602184056537226e-05,
+        1.7249411712327856e-06,
+        0.9999823570251465
+      ],
+      "max_abs_diff": 7.152557373046875e-07
+    },
+    {
+      "index": 120,
+      "relative_path": "Normal/Normal case (244).jpg",
+      "sha256": "6af288846807a50ce4984c701a5a354b0082354cd9e8447c783c04f4b68c4b67",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        6.352022019484593e-09,
+        3.0141444895548375e-10,
+        1.0
+      ],
+      "ondevice_scores": [
+        6.346039249649493e-09,
+        3.0085500757337513e-10,
+        1.0
+      ],
+      "max_abs_diff": 5.9827698351000436e-12
+    },
+    {
+      "index": 121,
+      "relative_path": "Normal/Normal case (247).jpg",
+      "sha256": "f93afb18e1ad71226b8e37d586538398752a12846a2452c5314dc0defa1e0749",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        3.227811475881026e-07,
+        4.682935372812835e-09,
+        0.9999996423721313
+      ],
+      "ondevice_scores": [
+        3.2331877264368813e-07,
+        4.695474675742162e-09,
+        0.9999996423721313
+      ],
+      "max_abs_diff": 5.376250555855222e-10
+    },
+    {
+      "index": 122,
+      "relative_path": "Normal/Normal case (259).jpg",
+      "sha256": "0c41f178e7d5d8ecda102e07862ffb53fdaf1fdb47378007d6265abf6ff2966d",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        0.0004068151756655425,
+        5.832873739564093e-06,
+        0.99958735704422
+      ],
+      "ondevice_scores": [
+        0.00040413509123027325,
+        5.797490757686319e-06,
+        0.9995899796485901
+      ],
+      "max_abs_diff": 2.6800844352692366e-06
+    },
+    {
+      "index": 123,
+      "relative_path": "Normal/Normal case (276).jpg",
+      "sha256": "7eb2f89c8425321175a181fcb205b6f79c4ffde41c0afa426c53b4ab57ce79bc",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        8.210634405259043e-06,
+        1.6034538248277386e-06,
+        0.9999902248382568
+      ],
+      "ondevice_scores": [
+        8.199545845855027e-06,
+        1.5995436797311413e-06,
+        0.9999902248382568
+      ],
+      "max_abs_diff": 1.1088559404015541e-08
+    },
+    {
+      "index": 124,
+      "relative_path": "Normal/Normal case (281).jpg",
+      "sha256": "aeeb8ea6d891e76ff6e4646a5cde5b0f1231cd3aa25f1b63fff1f0a384594e95",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        1.1261278842766842e-07,
+        4.915415985351501e-08,
+        0.9999998807907104
+      ],
+      "ondevice_scores": [
+        1.1187983517402245e-07,
+        4.898334893255196e-08,
+        0.9999998807907104
+      ],
+      "max_abs_diff": 7.329532536459737e-10
+    },
+    {
+      "index": 125,
+      "relative_path": "Normal/Normal case (283).jpg",
+      "sha256": "393b617f394ba9c13155788377fe9af4284da04bccdbb6e3810eb366d626c5c3",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        4.79309107959125e-07,
+        7.045330363553148e-08,
+        0.9999994039535522
+      ],
+      "ondevice_scores": [
+        4.805315825251455e-07,
+        7.076332053657097e-08,
+        0.9999994039535522
+      ],
+      "max_abs_diff": 1.2224745660205372e-09
+    },
+    {
+      "index": 126,
+      "relative_path": "Normal/Normal case (29).jpg",
+      "sha256": "d8acb1c0ca0d6d91cde9de75af3f337ca6d3727ed6c101232ff54a8b7cdc6ab6",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        9.059779404196888e-05,
+        9.227474038198125e-06,
+        0.999900221824646
+      ],
+      "ondevice_scores": [
+        9.189650882035494e-05,
+        9.298661098000593e-06,
+        0.9998987913131714
+      ],
+      "max_abs_diff": 1.430511474609375e-06
+    },
+    {
+      "index": 127,
+      "relative_path": "Normal/Normal case (290).jpg",
+      "sha256": "51a84c0678b1b7637c4f67945cee13552ef96ab5981ab2d6034877fe6a7042f5",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        8.023834197956603e-06,
+        1.6807043721200898e-05,
+        0.9999752044677734
+      ],
+      "ondevice_scores": [
+        8.012432772375178e-06,
+        1.6788108041509986e-05,
+        0.9999752044677734
+      ],
+      "max_abs_diff": 1.8935679690912366e-08
+    },
+    {
+      "index": 128,
+      "relative_path": "Normal/Normal case (299).jpg",
+      "sha256": "f9b00dbc47694e6827629b2cb235eefef70a3708f5ef52994f738c9108dcd974",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        0.000734790985006839,
+        8.621628512628376e-05,
+        0.999178946018219
+      ],
+      "ondevice_scores": [
+        0.0008684720960445702,
+        9.748494630912319e-05,
+        0.99903404712677
+      ],
+      "max_abs_diff": 0.0001448988914489746
+    },
+    {
+      "index": 129,
+      "relative_path": "Normal/Normal case (303).jpg",
+      "sha256": "0f25280068ca53b96622753123d60c496b8d55d3f2efd741229ee70543314fea",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        2.6783642169903032e-05,
+        1.0197101801168174e-05,
+        0.9999630451202393
+      ],
+      "ondevice_scores": [
+        2.6769546821014956e-05,
+        9.979438800655771e-06,
+        0.9999631643295288
+      ],
+      "max_abs_diff": 2.176630005124025e-07
+    },
+    {
+      "index": 130,
+      "relative_path": "Normal/Normal case (304).jpg",
+      "sha256": "6ab57dae0a3e1237504a2714be57c30208ffb8a05374843dae25911ba346b26b",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        0.002207889687269926,
+        3.223848398192786e-05,
+        0.9977598190307617
+      ],
+      "ondevice_scores": [
+        0.0024272226728498936,
+        3.415028550080024e-05,
+        0.997538685798645
+      ],
+      "max_abs_diff": 0.00022113323211669922
+    },
+    {
+      "index": 131,
+      "relative_path": "Normal/Normal case (308).jpg",
+      "sha256": "779283a7bcd8ccc90ece2dee1ccc296f3fcc887bfbde0baccd976db5dd8548ce",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        4.842338057642337e-06,
+        3.1549433288091677e-07,
+        0.9999948740005493
+      ],
+      "ondevice_scores": [
+        4.918054401059635e-06,
+        3.1949468848324614e-07,
+        0.9999947547912598
+      ],
+      "max_abs_diff": 1.1920928955078125e-07
+    },
+    {
+      "index": 132,
+      "relative_path": "Normal/Normal case (313).jpg",
+      "sha256": "dd6b79d3743753816f83508407458d0c85189af0314ca6285d1d3ec2883367da",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        2.3655771030917094e-07,
+        4.037227885334005e-09,
+        0.9999997615814209
+      ],
+      "ondevice_scores": [
+        2.3634370904801472e-07,
+        4.027137734397002e-09,
+        0.9999997615814209
+      ],
+      "max_abs_diff": 2.1400126115622697e-10
+    },
+    {
+      "index": 133,
+      "relative_path": "Normal/Normal case (325).jpg",
+      "sha256": "9d13b61a8ac7ac337bb1ff7d1b78452cc3bbd6391384420e02b0843f146c8c50",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        0.0031457222066819668,
+        2.3281119865714572e-05,
+        0.9968309998512268
+      ],
+      "ondevice_scores": [
+        0.0031524880323559046,
+        2.326808862562757e-05,
+        0.9968242645263672
+      ],
+      "max_abs_diff": 6.7658256739377975e-06
+    },
+    {
+      "index": 134,
+      "relative_path": "Normal/Normal case (328).jpg",
+      "sha256": "4f7e2f9d39dd39c33bc29d4eccc86f41f8bf7f5312a81cc14725e68294b15f5e",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        5.599042651738273e-07,
+        1.4180163532273582e-07,
+        0.9999992847442627
+      ],
+      "ondevice_scores": [
+        5.436578476292198e-07,
+        1.3723176550684002e-07,
+        0.9999992847442627
+      ],
+      "max_abs_diff": 1.624641754460754e-08
+    },
+    {
+      "index": 135,
+      "relative_path": "Normal/Normal case (332).jpg",
+      "sha256": "87de2c72959c7ed557e036954922be9b51868bab6a9ec558a8cf23479f59f289",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        1.0115436452906579e-05,
+        1.5357348956968053e-06,
+        0.999988317489624
+      ],
+      "ondevice_scores": [
+        1.0255700544803403e-05,
+        1.558351641506306e-06,
+        0.9999881982803345
+      ],
+      "max_abs_diff": 1.4026409189682454e-07
+    },
+    {
+      "index": 136,
+      "relative_path": "Normal/Normal case (339).jpg",
+      "sha256": "1fa0f46b03c94eadc65ce40296c0d09aede1ed768ea4b73ec10c35944677173a",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        0.0018582731718197465,
+        3.459914660197683e-05,
+        0.9981070756912231
+      ],
+      "ondevice_scores": [
+        0.0018001351272687316,
+        3.376717722858302e-05,
+        0.9981661438941956
+      ],
+      "max_abs_diff": 5.906820297241211e-05
+    },
+    {
+      "index": 137,
+      "relative_path": "Normal/Normal case (34).jpg",
+      "sha256": "0c84fcc7edf176a76134da2332cb36cf06950dfd62522802b7ea0848b7ae31c7",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        0.001905797398649156,
+        2.6997391614713706e-05,
+        0.9980672001838684
+      ],
+      "ondevice_scores": [
+        0.001913135522045195,
+        2.7166252039023675e-05,
+        0.9980596899986267
+      ],
+      "max_abs_diff": 7.510185241699219e-06
+    },
+    {
+      "index": 138,
+      "relative_path": "Normal/Normal case (343).jpg",
+      "sha256": "dfb106c6ddf2ecf6d02056652d179cc2fe89518bd0f9597de49d95494fda0dcc",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        0.10533753037452698,
+        0.0007333329413086176,
+        0.8939291834831238
+      ],
+      "ondevice_scores": [
+        0.10814462602138519,
+        0.0007414944120682776,
+        0.8911139369010925
+      ],
+      "max_abs_diff": 0.00281524658203125
+    },
+    {
+      "index": 139,
+      "relative_path": "Normal/Normal case (352).jpg",
+      "sha256": "19228d412ef0424fd97151cf88f479643ee730f380a518e080d4f4bf63641e8f",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        5.889932594982383e-07,
+        4.713728074534629e-08,
+        0.9999994039535522
+      ],
+      "ondevice_scores": [
+        5.85968905397749e-07,
+        4.6874223613713184e-08,
+        0.9999994039535522
+      ],
+      "max_abs_diff": 3.0243541004892904e-09
+    },
+    {
+      "index": 140,
+      "relative_path": "Normal/Normal case (356).jpg",
+      "sha256": "77be1a59e3c08ad4cbeb147898e4927ae8921e46babf3465409e572d4da181b0",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        0.00012533260451164097,
+        9.788225270312978e-07,
+        0.9998736381530762
+      ],
+      "ondevice_scores": [
+        0.00012683556997217238,
+        9.869028190223617e-07,
+        0.9998722076416016
+      ],
+      "max_abs_diff": 1.5029654605314136e-06
+    },
+    {
+      "index": 141,
+      "relative_path": "Normal/Normal case (359).jpg",
+      "sha256": "8443a5b202c0e8fd3375253df3a6224e187e19148a32faac2ebf88378be85a2b",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        8.63854694443944e-08,
+        6.489348169935738e-09,
+        0.9999998807907104
+      ],
+      "ondevice_scores": [
+        8.493984182678105e-08,
+        6.388337414620082e-09,
+        0.9999998807907104
+      ],
+      "max_abs_diff": 1.4456276176133542e-09
+    },
+    {
+      "index": 142,
+      "relative_path": "Normal/Normal case (379).jpg",
+      "sha256": "2e83dcfca49b9b4f1a22df7f8c84c6e64fe40133ed7782438c5178e1648fd0c8",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        2.2672195427730912e-06,
+        1.2392163739605166e-07,
+        0.999997615814209
+      ],
+      "ondevice_scores": [
+        2.1799251044285484e-06,
+        1.1977783742622705e-07,
+        0.9999977350234985
+      ],
+      "max_abs_diff": 1.1920928955078125e-07
+    },
+    {
+      "index": 143,
+      "relative_path": "Normal/Normal case (38).jpg",
+      "sha256": "90a15dfbdc9c3727a6dd63cbb4f1a25778345ad52e760dd766b21edeaf5d4398",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        5.145631075720303e-05,
+        1.5601001450704644e-06,
+        0.9999469518661499
+      ],
+      "ondevice_scores": [
+        5.3470124839805067e-05,
+        1.5830953543627402e-06,
+        0.9999449253082275
+      ],
+      "max_abs_diff": 2.0265579223632812e-06
+    },
+    {
+      "index": 144,
+      "relative_path": "Normal/Normal case (384).jpg",
+      "sha256": "f80f80948c4fc9abf528746f51045d350d681c590c9c27375b6a8ae565c14d24",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        5.114030045660911e-06,
+        2.808674253174104e-07,
+        0.9999946355819702
+      ],
+      "ondevice_scores": [
+        5.615728241536999e-06,
+        3.017970868768316e-07,
+        0.9999940395355225
+      ],
+      "max_abs_diff": 5.960464477539062e-07
+    },
+    {
+      "index": 145,
+      "relative_path": "Normal/Normal case (396).jpg",
+      "sha256": "113734ad8f80e5403d413052712352c2c20f6f9a79f8d9c23c92551948bdfd47",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        8.023029658943415e-05,
+        7.1856034082884435e-06,
+        0.9999126195907593
+      ],
+      "ondevice_scores": [
+        7.963826647028327e-05,
+        7.176266080932692e-06,
+        0.999913215637207
+      ],
+      "max_abs_diff": 5.960464477539062e-07
+    },
+    {
+      "index": 146,
+      "relative_path": "Normal/Normal case (405).jpg",
+      "sha256": "1631f12db208be7ee5c4438342e80b82fc74316e7f21f6916eb3fee12d2254bc",
+      "actual": "Normal",
+      "colab_predicted": "Benign",
+      "ondevice_predicted": "Benign",
+      "label_match": true,
+      "colab_scores": [
+        0.9922284483909607,
+        1.9383869584999047e-05,
+        0.007752099074423313
+      ],
+      "ondevice_scores": [
+        0.9926127195358276,
+        1.821209843910765e-05,
+        0.007369070779532194
+      ],
+      "max_abs_diff": 0.00038427114486694336
+    },
+    {
+      "index": 147,
+      "relative_path": "Normal/Normal case (46).jpg",
+      "sha256": "5bebc7cd3da6c0221fde00258630cda96b4e35ccf66e0975e2c1d7352ee0247f",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        0.006268743425607681,
+        0.00015365936269517988,
+        0.9935775995254517
+      ],
+      "ondevice_scores": [
+        0.0061764465644955635,
+        0.00015142385382205248,
+        0.9936721324920654
+      ],
+      "max_abs_diff": 9.453296661376953e-05
+    },
+    {
+      "index": 148,
+      "relative_path": "Normal/Normal case (47).jpg",
+      "sha256": "e132c23b540e49f95748aa3cd5bcfaa11b6f42c12f51c1c0130d850858b6d21a",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        0.00012897294072899967,
+        1.989841985050589e-05,
+        0.9998511075973511
+      ],
+      "ondevice_scores": [
+        0.0001297827111557126,
+        1.992443867493421e-05,
+        0.9998502731323242
+      ],
+      "max_abs_diff": 8.344650268554688e-07
+    },
+    {
+      "index": 149,
+      "relative_path": "Normal/Normal case (55).jpg",
+      "sha256": "f071b75770ebd08307f4b185a86c57d05064976cd7f1f5c4deffb1865468f451",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        0.004011659417301416,
+        1.946636984939687e-05,
+        0.9959689378738403
+      ],
+      "ondevice_scores": [
+        0.005096265114843845,
+        2.3194805180537514e-05,
+        0.9948804378509521
+      ],
+      "max_abs_diff": 0.0010885000228881836
+    },
+    {
+      "index": 150,
+      "relative_path": "Normal/Normal case (56).jpg",
+      "sha256": "6f236b0a9e1dfe4b27009d6d83849a3ea8419f1e8499482acf5d6ac52c6773dc",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        0.0014181187143549323,
+        1.2477860764192883e-05,
+        0.9985693693161011
+      ],
+      "ondevice_scores": [
+        0.0014348457334563136,
+        1.2585637705342378e-05,
+        0.9985525012016296
+      ],
+      "max_abs_diff": 1.6868114471435547e-05
+    },
+    {
+      "index": 151,
+      "relative_path": "Normal/Normal case (59).jpg",
+      "sha256": "1e8fba387a8d0fac951d260f8fb875246c61eeba8dc77177c427d223d4929508",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        8.008148142835125e-06,
+        0.004603734705597162,
+        0.9953882694244385
+      ],
+      "ondevice_scores": [
+        8.030304343265016e-06,
+        0.004469539970159531,
+        0.9955223798751831
+      ],
+      "max_abs_diff": 0.0001341947354376316
+    },
+    {
+      "index": 152,
+      "relative_path": "Normal/Normal case (6).jpg",
+      "sha256": "a549d1b42dfbfedccb049a033989e3f176ea8ce79bae92369407d955e24e4524",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        0.0003543838392943144,
+        0.00016863799828570336,
+        0.999476969242096
+      ],
+      "ondevice_scores": [
+        0.00034725607838481665,
+        0.000167788501130417,
+        0.9994850158691406
+      ],
+      "max_abs_diff": 8.046627044677734e-06
+    },
+    {
+      "index": 153,
+      "relative_path": "Normal/Normal case (7).jpg",
+      "sha256": "7d2a65410066eb66a87cdf4cea3c9c977dc0e6daf1ca6ea7b2c281260dea9634",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        8.77708152984269e-05,
+        0.00011372379231033847,
+        0.9997984766960144
+      ],
+      "ondevice_scores": [
+        8.747568790568039e-05,
+        0.00011376569455023855,
+        0.9997987151145935
+      ],
+      "max_abs_diff": 2.951273927465081e-07
+    },
+    {
+      "index": 154,
+      "relative_path": "Normal/Normal case (70).jpg",
+      "sha256": "ed749d86358481c709363542e27d620ed41cf6c5c38b37c22a6e93647ab1028d",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        2.9108525723131606e-07,
+        8.913504601082423e-09,
+        0.9999996423721313
+      ],
+      "ondevice_scores": [
+        2.911977503572416e-07,
+        8.930949313423753e-09,
+        0.9999997615814209
+      ],
+      "max_abs_diff": 1.1920928955078125e-07
+    },
+    {
+      "index": 155,
+      "relative_path": "Normal/Normal case (72).jpg",
+      "sha256": "cf5ad03f765556556d0afd5cdf17b2de619df95cd3733ef1a41d73f7e58bc7b7",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        1.4278977289450268e-07,
+        5.112010814656287e-09,
+        0.9999998807907104
+      ],
+      "ondevice_scores": [
+        1.4250517210712133e-07,
+        5.1016666446912495e-09,
+        0.9999998807907104
+      ],
+      "max_abs_diff": 2.8460078738135053e-10
+    },
+    {
+      "index": 156,
+      "relative_path": "Normal/Normal case (76).jpg",
+      "sha256": "a23de5f814abd52789ac95e924028786b3d0da3e930ac0c884d4f27d2854ba8b",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        8.432446634287771e-07,
+        1.328834144942448e-07,
+        0.9999990463256836
+      ],
+      "ondevice_scores": [
+        8.282607382170681e-07,
+        1.3094869188989833e-07,
+        0.9999990463256836
+      ],
+      "max_abs_diff": 1.4983925211708993e-08
+    },
+    {
+      "index": 157,
+      "relative_path": "Normal/Normal case (89).jpg",
+      "sha256": "1b1be16c5de60b095c5e5f2b2740b06dd602c551c0c95131689405a7948debff",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        0.0010795114794746041,
+        0.019567297771573067,
+        0.9793532490730286
+      ],
+      "ondevice_scores": [
+        0.001069620018824935,
+        0.019170105457305908,
+        0.9797603487968445
+      ],
+      "max_abs_diff": 0.00040709972381591797
+    },
+    {
+      "index": 158,
+      "relative_path": "Normal/Normal case (92).jpg",
+      "sha256": "95db2e70a1064c5a272f6b55a12c05e87fc9f5cc6058ba65af4e7c359bdcb9c7",
+      "actual": "Normal",
+      "colab_predicted": "Normal",
+      "ondevice_predicted": "Normal",
+      "label_match": true,
+      "colab_scores": [
+        1.2863938536611386e-06,
+        1.0977435493941812e-07,
+        0.9999985694885254
+      ],
+      "ondevice_scores": [
+        1.274843043574947e-06,
+        1.0899156421828593e-07,
+        0.9999985694885254
+      ],
+      "max_abs_diff": 1.1550810086191632e-08
+    }
+  ]
+}
