@@ -257,7 +257,7 @@ Hệ thống được thiết kế theo mô hình Clean Architecture đa tầng 
   - *Bảo vệ chống trích xuất vật lý (Root / Forensics Dump)*: Mọi bảng, tên cột và dữ liệu nhạy cảm (kể cả các cột chỉ mục `patient_code`, `full_name`, `phone`, `symptoms`, `doctor_comment`) đều được làm mờ hoàn toàn trong các khối cipher. Dùng công cụ phân tích nhị phân như `strings` quét tệp `.db` hoàn toàn không trích xuất được bất kỳ chuỗi văn bản rõ (plaintext) nào.
 - **Dịch vụ chuyển đổi an toàn không làm mất dữ liệu (Zero Data Loss Migration)**:
   - Cơ chế tự động nhận diện header 16 bytes `"SQLite format 3"` của tệp SQLite plaintext cũ.
-  - Tự động di chuyển toàn bộ dữ liệu bảng sang tệp SQLCipher mã hóa mới và tự động sao lưu an toàn kho cũ thành `lungct_secure_{ownerId}.db.plaintext.bak`.
+  - Tự động di chuyển toàn bộ dữ liệu bảng sang tệp SQLCipher mã hóa mới, mã hóa trực tiếp bản sao lưu thành `lungct_secure_{ownerId}.db.encrypted.bak` bằng Android Keystore Master Key và không để lại tệp `.plaintext.bak` trên đĩa (S-05).
   - Cơ chế phục hồi khi gián đoạn (Resume after interruption) và tính Idempotency: chạy lại không gây mất mát hay nhân đôi bản ghi.
 - **Cô lập dữ liệu đa người dùng (Multi-Tenancy)**: Khóa lưu trữ cục bộ và tệp SQLite được gắn tiền tố theo mã định danh bác sĩ `lungct_secure_{ownerId}.db` và `@lungct_db/v1/{ownerId}/...`, triệt tiêu hoàn toàn nguy cơ rò rỉ chéo thông tin bệnh án giữa các bác sĩ trên cùng một thiết bị.
 - **Mã hóa chứng thực Authenticated Encryption**: Sử dụng chuẩn **AES-256-GCM** với IV 96-bit ngẫu nhiên và Authentication Tag 128-bit chống giả mạo ciphertext, tích hợp trực tiếp qua Android Keystore System.

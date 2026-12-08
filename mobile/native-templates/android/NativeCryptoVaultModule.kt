@@ -561,19 +561,13 @@ class NativeCryptoVaultModule(private val reactContext: ReactApplicationContext)
       standardPlainDb.close()
     }
 
-    // Bảo tồn bản sao lưu an toàn của file cũ trước khi đổi tên
-    val backupPlainFile = File(plainDbFile.parentFile, plainDbFile.name + ".plaintext.bak")
-    if (!backupPlainFile.exists()) {
-      plainDbFile.copyTo(backupPlainFile, overwrite = true)
-    }
-
-    // Bảo vệ bản sao lưu: Tự động mã hóa tệp sao lưu thành .encrypted.bak bằng Keystore Master Key (AES-256-GCM)
-    // Giữ nguyên bản sao lưu gốc backupPlainFile (.plaintext.bak), KHÔNG xóa hoặc ghi đè
+    // S-05: Mã hóa trực tiếp tệp gốc thành .encrypted.bak bằng Android Keystore Master Key (AES-256-GCM)
+    // Tuyệt đối KHÔNG tạo hay giữ lại tệp .plaintext.bak chứa dữ liệu rõ trên đĩa sau khi migrate SQLCipher
     try {
       val backupEncFile = File(plainDbFile.parentFile, plainDbFile.name + ".encrypted.bak")
-      if (!backupEncFile.exists() && backupPlainFile.exists()) {
+      if (!backupEncFile.exists() && plainDbFile.exists()) {
         val masterKey = getOrCreateKeystoreKeyForEncryption(currentDbOwnerId ?: "system_migration")
-        val rawPlainBytes = backupPlainFile.readBytes()
+        val rawPlainBytes = plainDbFile.readBytes()
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, masterKey)
         val iv = cipher.iv
@@ -586,6 +580,23 @@ class NativeCryptoVaultModule(private val reactContext: ReactApplicationContext)
           fos.write(iv)
           fos.write(encryptedBytes)
         }
+      }
+      // Dọn dẹp triệt để tệp .plaintext.bak cũ (nếu còn sót từ phiên bản trước)
+      val legacyPlainBak = File(plainDbFile.parentFile, plainDbFile.name + ".plaintext.bak")
+      if (legacyPlainBak.exists() && backupEncFile.exists() && backupEncFile.length() > 0L) {
+        try {
+          java.io.RandomAccessFile(legacyPlainBak, "rws").use { raf ->
+            val len = raf.length()
+            val zeros = ByteArray(4096)
+            var remaining = len
+            while (remaining > 0L) {
+              val chunk = minOf(remaining, zeros.size.toLong()).toInt()
+              raf.write(zeros, 0, chunk)
+              remaining -= chunk
+            }
+          }
+        } catch (_: Exception) {}
+        legacyPlainBak.delete()
       }
     } catch (e: Exception) {
       android.util.Log.w("NativeCryptoVault", "Không thể sinh bản sao lưu mã hóa: ${e.message}")
@@ -613,6 +624,31 @@ class NativeCryptoVaultModule(private val reactContext: ReactApplicationContext)
       if (tempEncFile.exists()) {
         dbFile.delete()
         tempEncFile.renameTo(dbFile)
+      }
+    }
+
+    // S-05: Xóa tệp .plaintext.bak tồn đọng từ các bản cài trước nếu đã có DB mã hóa
+    val legacyPlainBak = File(dbFile.parentFile, dbFile.name + ".plaintext.bak")
+    if (legacyPlainBak.exists()) {
+      try {
+        val backupEncFile = File(dbFile.parentFile, dbFile.name + ".encrypted.bak")
+        if (!backupEncFile.exists()) {
+          val masterKey = getOrCreateKeystoreKeyForEncryption(ownerId)
+          val rawPlainBytes = legacyPlainBak.readBytes()
+          val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+          cipher.init(Cipher.ENCRYPT_MODE, masterKey)
+          val iv = cipher.iv
+          val encryptedBytes = cipher.doFinal(rawPlainBytes)
+          java.io.FileOutputStream(backupEncFile).use { fos ->
+            fos.write("LCBK".toByteArray(Charsets.US_ASCII))
+            fos.write(iv.size)
+            fos.write(iv)
+            fos.write(encryptedBytes)
+          }
+        }
+        legacyPlainBak.delete()
+      } catch (e: Exception) {
+        android.util.Log.w("NativeCryptoVault", "Không thể dọn bản sao lưu plaintext cũ: ${e.message}")
       }
     }
 
