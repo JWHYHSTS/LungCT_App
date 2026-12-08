@@ -1,4 +1,4 @@
-import { getDocs, setDoc } from 'firebase/firestore';
+import { getDocs, setDoc, where } from 'firebase/firestore';
 import { SyncEngine } from '../syncEngine';
 import { localStorageService } from '../../storage';
 import type { CaseEntity, PatientEntity } from '../../storage/types';
@@ -201,6 +201,9 @@ describe('SYNC-01: SyncEngine Outbox & Cloud Firestore Tests', () => {
 
     expect(upsertPatSpy).toHaveBeenCalledTimes(1);
     expect(upsertCaseSpy).toHaveBeenCalledTimes(1);
+    // S-01: Bắt buộc lọc doctorId cho cả patients và cases để khớp Firestore Security Rules
+    expect(where).toHaveBeenCalledWith('doctorId', '==', ownerId);
+    expect(where).not.toHaveBeenCalledWith('ownerId', '==', ownerId);
     expect(res.pulledPatients).toBe(1);
     expect(res.pulledCases).toBe(0);
     expect(res.conflicts).toBe(1);

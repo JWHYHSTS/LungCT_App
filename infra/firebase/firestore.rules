@@ -12,14 +12,19 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
 
+    // Kiểm tra hồ sơ người dùng tồn tại trong /users/{uid}
+    function userDocExists() {
+      return isAuthenticated() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
     // Kiểm tra người dùng có quyền Quản trị viên (admin)
     function isAdmin() {
-      return isAuthenticated() && getCurrentUserData().role == 'admin' && getCurrentUserData().status == 'active';
+      return userDocExists() && getCurrentUserData().role == 'admin' && getCurrentUserData().status == 'active';
     }
 
     // Kiểm tra bác sĩ đang hoạt động (active)
     function isActiveDoctor() {
-      return isAuthenticated() && getCurrentUserData().status == 'active';
+      return userDocExists() && getCurrentUserData().role == 'doctor' && getCurrentUserData().status == 'active';
     }
 
     // 1. Quản lý tài khoản người dùng (/users/{userId})
@@ -46,19 +51,29 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // 2. Hồ sơ bệnh nhân (/patients/{patientId})
+    // 2. Hồ sơ bệnh nhân (/patients/{patientId}) — S-01: Cô lập tuyệt đối theo doctorId
     match /patients/{patientId} {
-      allow read: if isActiveDoctor() || isAdmin();
-      allow create, update: if isActiveDoctor() || isAdmin();
+      // Bác sĩ chỉ đọc hồ sơ bệnh nhân của chính mình; Quản trị viên đọc tất cả
+      allow read: if (isActiveDoctor() && resource.data.doctorId == request.auth.uid) || isAdmin();
+      // Bác sĩ chỉ tạo và cập nhật bệnh nhân gắn với doctorId của chính mình (không được đổi chủ sở hữu)
+      allow create: if (isActiveDoctor() && request.resource.data.doctorId == request.auth.uid) || isAdmin();
+      allow update: if (isActiveDoctor()
+                        && resource.data.doctorId == request.auth.uid
+                        && request.resource.data.doctorId == request.auth.uid)
+                    || isAdmin();
       allow delete: if isAdmin();
     }
 
-    // 3. Hồ sơ ca bệnh / kết quả phân tích AI (/cases/{caseId})
+    // 3. Hồ sơ ca bệnh / kết quả phân tích AI (/cases/{caseId}) — S-01: Cô lập tuyệt đối theo doctorId
     match /cases/{caseId} {
-      allow read: if isActiveDoctor() || isAdmin();
-      // Bác sĩ chỉ tạo và cập nhật ca bệnh do chính mình phụ trách
-      allow create: if isActiveDoctor() && request.resource.data.doctorId == request.auth.uid;
-      allow update: if (isActiveDoctor() && resource.data.doctorId == request.auth.uid) || isAdmin();
+      // Bác sĩ chỉ đọc ca bệnh do chính mình phụ trách; Quản trị viên đọc tất cả
+      allow read: if (isActiveDoctor() && resource.data.doctorId == request.auth.uid) || isAdmin();
+      // Bác sĩ chỉ tạo và cập nhật ca bệnh do chính mình phụ trách (không được đổi doctorId)
+      allow create: if (isActiveDoctor() && request.resource.data.doctorId == request.auth.uid) || isAdmin();
+      allow update: if (isActiveDoctor()
+                        && resource.data.doctorId == request.auth.uid
+                        && request.resource.data.doctorId == request.auth.uid)
+                    || isAdmin();
       allow delete: if isAdmin();
     }
   }
