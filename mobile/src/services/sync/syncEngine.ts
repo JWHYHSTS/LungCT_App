@@ -262,7 +262,7 @@ export class SyncEngine {
       try {
         const patientsQuery = query(
           collection(firestore, 'patients'),
-          where('ownerId', '==', ownerId),
+          where('doctorId', '==', ownerId),
         );
         const patientSnaps = await getDocs(patientsQuery);
         for (const docSnap of patientSnaps.docs) {

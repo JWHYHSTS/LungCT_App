@@ -88,4 +88,10 @@ mobile/release/
 *.png
 !docs/evidence/**/*.png
 !docs/architecture/exports/*.png
+!tests/kiem_thu_tong_quat_hoa/screenshots/*.png
+
+# Kiem thu tong quat hoa: exclude large LIDC DICOM/PNG data
+tests/kiem_thu_tong_quat_hoa/lidc/dicom/
+tests/kiem_thu_tong_quat_hoa/lidc/**/*.dcm
+tests/kiem_thu_tong_quat_hoa/lidc/**/*.png
 

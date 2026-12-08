@@ -182,10 +182,10 @@ class LungCtPipelineModule(private val reactContext: ReactApplicationContext) :
   }
 
   companion object {
-    const val CURRENT_MODEL_RUN_ID = "20261122T082142_409115Z_GRADCAM"
-    const val EXPECTED_FUSION_SHA256 = "cfdfc1ff4e42992475805531e505369214a7a1b7908bd9db41c00d3968fcaba9"
+    const val CURRENT_MODEL_RUN_ID = "20261122T082142_409115Z_GRADCAM_LOGITS"
+    const val EXPECTED_FUSION_SHA256 = "a5e5f746cf769b5a807879005529eac00d9b28706f941b42a988f6363a90bd95"
     const val EXPECTED_FUSION_BYTES = 110005844L
-    const val EXPECTED_TAIL_BYTES = 9206972L
+    const val EXPECTED_TAIL_BYTES = 9206868L
     const val EXPECTED_WEIGHTS_BYTES = 4718592L
 
     // Bảng tra cứu màu Jet 256 phần tử chuẩn xác 100% từ Matplotlib Jet Colormap (định dạng ARGB)
@@ -1361,7 +1361,12 @@ class LungCtPipelineModule(private val reactContext: ReactApplicationContext) :
           }
           vBatch.rewind()
 
-          val tailInputs = arrayOf<Any>(vBatch, cBatch)
+          val in0Name = try { tailInterp.getInputTensor(0).name() } catch (_: Throwable) { "vit_tok" }
+          val tailInputs = if (in0Name.contains("cnn_tok", ignoreCase = true)) {
+            arrayOf<Any>(cBatch, vBatch)
+          } else {
+            arrayOf<Any>(vBatch, cBatch)
+          }
           val tailOutputsMap = HashMap<Int, Any>()
           tailOutputsMap[0] = tOut
 
@@ -1516,7 +1521,7 @@ class LungCtPipelineModule(private val reactContext: ReactApplicationContext) :
             gradcamAvailable = true
             gradcamStatus = "PASS"
             gradcamUri = Uri.fromFile(camFile).toString()
-            gradcamNotice = "Grad-CAM On-Device Native (conv5_block3_out, Jet Colormap)"
+            gradcamNotice = "Grad-CAM On-Device Native (conv5_block3_out, pre-softmax logits, Jet Colormap)"
           }
 
           // 6.8. Phân đoạn phổi & Đánh tô vùng nghi ngờ Colab (Mục 24.2 & Mục 28)

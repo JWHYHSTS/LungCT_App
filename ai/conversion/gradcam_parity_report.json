@@ -2,25 +2,28 @@
   {
     "label": "Benign",
     "score": 0.9838129281997681,
+    "gradcam_mode": "pre_softmax_logits",
     "status_ref": "PASS",
     "status_fast": "PASS",
-    "max_diff": 0.0025550127029418945,
+    "max_diff": 0.0008830828592181206,
     "pass": true
   },
   {
     "label": "Malignant",
     "score": 1.0,
+    "gradcam_mode": "pre_softmax_logits",
     "status_ref": "PASS",
-    "status_fast": "ZERO_CAM",
-    "max_diff": 1.0,
-    "pass": false
+    "status_fast": "PASS",
+    "max_diff": 0.0004316866397857666,
+    "pass": true
   },
   {
     "label": "Normal",
     "score": 0.999640941619873,
+    "gradcam_mode": "pre_softmax_logits",
     "status_ref": "PASS",
     "status_fast": "PASS",
-    "max_diff": 0.0385192334651947,
+    "max_diff": 0.00119858980178833,
     "pass": true
   }
 ]

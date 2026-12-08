@@ -1,0 +1,324 @@
+[
+  {
+    "ma": "IQ-B1",
+    "nguon": "IQ-OTH/NCCD (test)",
+    "tep_anh": "Bengin case (55).jpg",
+    "nhan_bac_si": "Benign",
+    "du_doan": "Benign",
+    "so_vung": 1,
+    "lung_split_mode": "two_components",
+    "right_lung_area_px": 20793,
+    "left_lung_area_px": 10225,
+    "doctor_nodule_area_px": 0,
+    "doctor_nodule_lung_side": null,
+    "regions": [
+      {
+        "region_id": 1,
+        "bbox": [
+          189,
+          137,
+          31,
+          59
+        ],
+        "centroid": [
+          204.5,
+          166.5
+        ],
+        "lung_side": "phổi phải",
+        "right_overlap_ratio": 0.8633,
+        "left_overlap_ratio": 0.0,
+        "iou_with_doctor": null,
+        "centroid_in_doctor_nodule": null,
+        "nodule_match_status": "Không đánh giá (IQ không có tọa độ u)"
+      }
+    ],
+    "summary_lung_sides": "Vùng 1: phổi phải",
+    "summary_doctor_comparison": "Không đánh giá trúng/lệch (IQ-OTH/NCCD chỉ có nhãn lát/ca, không có tọa độ u)",
+    "overlay_image": "screenshots/IQ-B1_doichieu.png"
+  },
+  {
+    "ma": "IQ-B2",
+    "nguon": "IQ-OTH/NCCD (validation)",
+    "tep_anh": "Bengin case (114).jpg",
+    "nhan_bac_si": "Benign",
+    "du_doan": "Benign",
+    "so_vung": 1,
+    "lung_split_mode": "two_components",
+    "right_lung_area_px": 26621,
+    "left_lung_area_px": 19337,
+    "doctor_nodule_area_px": 0,
+    "doctor_nodule_lung_side": null,
+    "regions": [
+      {
+        "region_id": 1,
+        "bbox": [
+          180,
+          286,
+          66,
+          36
+        ],
+        "centroid": [
+          213.0,
+          304.0
+        ],
+        "lung_side": "phổi phải",
+        "right_overlap_ratio": 0.9112,
+        "left_overlap_ratio": 0.0,
+        "iou_with_doctor": null,
+        "centroid_in_doctor_nodule": null,
+        "nodule_match_status": "Không đánh giá (IQ không có tọa độ u)"
+      }
+    ],
+    "summary_lung_sides": "Vùng 1: phổi phải",
+    "summary_doctor_comparison": "Không đánh giá trúng/lệch (IQ-OTH/NCCD chỉ có nhãn lát/ca, không có tọa độ u)",
+    "overlay_image": "screenshots/IQ-B2_doichieu.png"
+  },
+  {
+    "ma": "IQ-M1",
+    "nguon": "IQ-OTH/NCCD (test)",
+    "tep_anh": "Malignant case (10).jpg",
+    "nhan_bac_si": "Malignant",
+    "du_doan": "Malignant",
+    "so_vung": 0,
+    "lung_split_mode": "two_components",
+    "right_lung_area_px": 29855,
+    "left_lung_area_px": 25423,
+    "doctor_nodule_area_px": 0,
+    "doctor_nodule_lung_side": null,
+    "regions": [],
+    "summary_lung_sides": "Không có vùng nghi ngờ",
+    "summary_doctor_comparison": "Không đánh giá trúng/lệch (IQ-OTH/NCCD chỉ có nhãn lát/ca, không có tọa độ u)",
+    "overlay_image": "screenshots/IQ-M1_doichieu.png"
+  },
+  {
+    "ma": "IQ-M2",
+    "nguon": "IQ-OTH/NCCD (test)",
+    "tep_anh": "Malignant case (536).jpg",
+    "nhan_bac_si": "Malignant",
+    "du_doan": "Malignant",
+    "so_vung": 0,
+    "lung_split_mode": "two_components",
+    "right_lung_area_px": 39179,
+    "left_lung_area_px": 12783,
+    "doctor_nodule_area_px": 0,
+    "doctor_nodule_lung_side": null,
+    "regions": [],
+    "summary_lung_sides": "Không có vùng nghi ngờ",
+    "summary_doctor_comparison": "Không đánh giá trúng/lệch (IQ-OTH/NCCD chỉ có nhãn lát/ca, không có tọa độ u)",
+    "overlay_image": "screenshots/IQ-M2_doichieu.png"
+  },
+  {
+    "ma": "IQ-N1",
+    "nguon": "IQ-OTH/NCCD (test)",
+    "tep_anh": "Normal case (166).jpg",
+    "nhan_bac_si": "Normal",
+    "du_doan": "Normal",
+    "so_vung": 0,
+    "lung_split_mode": "two_components",
+    "right_lung_area_px": 17956,
+    "left_lung_area_px": 18881,
+    "doctor_nodule_area_px": 0,
+    "doctor_nodule_lung_side": null,
+    "regions": [],
+    "summary_lung_sides": "Không có vùng nghi ngờ",
+    "summary_doctor_comparison": "Không đánh giá trúng/lệch (IQ-OTH/NCCD chỉ có nhãn lát/ca, không có tọa độ u)",
+    "overlay_image": "screenshots/IQ-N1_doichieu.png"
+  },
+  {
+    "ma": "IQ-N2",
+    "nguon": "IQ-OTH/NCCD (test)",
+    "tep_anh": "Normal case (323).jpg",
+    "nhan_bac_si": "Normal",
+    "du_doan": "Normal",
+    "so_vung": 0,
+    "lung_split_mode": "two_components",
+    "right_lung_area_px": 16018,
+    "left_lung_area_px": 14689,
+    "doctor_nodule_area_px": 0,
+    "doctor_nodule_lung_side": null,
+    "regions": [],
+    "summary_lung_sides": "Không có vùng nghi ngờ",
+    "summary_doctor_comparison": "Không đánh giá trúng/lệch (IQ-OTH/NCCD chỉ có nhãn lát/ca, không có tọa độ u)",
+    "overlay_image": "screenshots/IQ-N2_doichieu.png"
+  },
+  {
+    "ma": "LIDC-AT1",
+    "nguon": "LIDC-IDRI (ngoài tập)",
+    "tep_anh": "LIDC-AT-0191-z47.png",
+    "nhan_bac_si": "Malignant",
+    "du_doan": "Malignant",
+    "so_vung": 0,
+    "lung_split_mode": "two_components",
+    "right_lung_area_px": 19199,
+    "left_lung_area_px": 21682,
+    "doctor_nodule_area_px": 876,
+    "doctor_nodule_lung_side": "phổi phải",
+    "regions": [],
+    "summary_lung_sides": "Không có vùng nghi ngờ",
+    "summary_doctor_comparison": "LỆCH — Không khoanh vùng (0 vùng, IoU=0.000; nốt BS ở phổi phải)",
+    "overlay_image": "screenshots/LIDC-AT1_doichieu.png"
+  },
+  {
+    "ma": "LIDC-AT2",
+    "nguon": "LIDC-IDRI (ngoài tập)",
+    "tep_anh": "LIDC-AT-0242-z41.png",
+    "nhan_bac_si": "Malignant",
+    "du_doan": "Malignant",
+    "so_vung": 0,
+    "lung_split_mode": "two_components",
+    "right_lung_area_px": 32077,
+    "left_lung_area_px": 27639,
+    "doctor_nodule_area_px": 739,
+    "doctor_nodule_lung_side": "phổi trái",
+    "regions": [],
+    "summary_lung_sides": "Không có vùng nghi ngờ",
+    "summary_doctor_comparison": "LỆCH — Không khoanh vùng (0 vùng, IoU=0.000; nốt BS ở phổi trái)",
+    "overlay_image": "screenshots/LIDC-AT2_doichieu.png"
+  },
+  {
+    "ma": "LIDC-LT1",
+    "nguon": "LIDC-IDRI (ngoài tập)",
+    "tep_anh": "LIDC-LT-0183-z25.png",
+    "nhan_bac_si": "Benign",
+    "du_doan": "Malignant",
+    "so_vung": 0,
+    "lung_split_mode": "two_components",
+    "right_lung_area_px": 20103,
+    "left_lung_area_px": 16254,
+    "doctor_nodule_area_px": 341,
+    "doctor_nodule_lung_side": "phổi phải",
+    "regions": [],
+    "summary_lung_sides": "Không có vùng nghi ngờ",
+    "summary_doctor_comparison": "LỆCH — Không khoanh vùng (0 vùng, IoU=0.000; nốt BS ở phổi phải)",
+    "overlay_image": "screenshots/LIDC-LT1_doichieu.png"
+  },
+  {
+    "ma": "LIDC-LT2",
+    "nguon": "LIDC-IDRI (ngoài tập)",
+    "tep_anh": "LIDC-LT-0187-z21.png",
+    "nhan_bac_si": "Benign",
+    "du_doan": "Malignant",
+    "so_vung": 0,
+    "lung_split_mode": "two_components",
+    "right_lung_area_px": 12796,
+    "left_lung_area_px": 10480,
+    "doctor_nodule_area_px": 540,
+    "doctor_nodule_lung_side": "phổi trái",
+    "regions": [],
+    "summary_lung_sides": "Không có vùng nghi ngờ",
+    "summary_doctor_comparison": "LỆCH — Không khoanh vùng (0 vùng, IoU=0.000; nốt BS ở phổi trái)",
+    "overlay_image": "screenshots/LIDC-LT2_doichieu.png"
+  },
+  {
+    "ma": "LIDC-BT1",
+    "nguon": "LIDC-IDRI (ngoài tập)",
+    "tep_anh": "LIDC-BT-0242-z68.png",
+    "nhan_bac_si": "Normal",
+    "du_doan": "Malignant",
+    "so_vung": 2,
+    "lung_split_mode": "two_components",
+    "right_lung_area_px": 39180,
+    "left_lung_area_px": 33340,
+    "doctor_nodule_area_px": 0,
+    "doctor_nodule_lung_side": null,
+    "regions": [
+      {
+        "region_id": 1,
+        "bbox": [
+          155,
+          248,
+          40,
+          47
+        ],
+        "centroid": [
+          175.0,
+          271.5
+        ],
+        "lung_side": "phổi phải",
+        "right_overlap_ratio": 0.8287,
+        "left_overlap_ratio": 0.0,
+        "iou_with_doctor": 0.0,
+        "centroid_in_doctor_nodule": false,
+        "nodule_match_status": "LỆCH (dương tính giả trên lát bình thường)"
+      },
+      {
+        "region_id": 2,
+        "bbox": [
+          301,
+          256,
+          43,
+          41
+        ],
+        "centroid": [
+          322.5,
+          276.5
+        ],
+        "lung_side": "phổi trái",
+        "right_overlap_ratio": 0.0,
+        "left_overlap_ratio": 0.9268,
+        "iou_with_doctor": 0.0,
+        "centroid_in_doctor_nodule": false,
+        "nodule_match_status": "LỆCH (dương tính giả trên lát bình thường)"
+      }
+    ],
+    "summary_lung_sides": "Vùng 1: phổi phải; Vùng 2: phổi trái",
+    "summary_doctor_comparison": "LỆCH — Dương tính giả (khoanh 2 vùng rốn phổi trên lát bình thường)",
+    "overlay_image": "screenshots/LIDC-BT1_doichieu.png"
+  },
+  {
+    "ma": "LIDC-BT2",
+    "nguon": "LIDC-IDRI (ngoài tập)",
+    "tep_anh": "LIDC-BT-0242-z74.png",
+    "nhan_bac_si": "Normal",
+    "du_doan": "Malignant",
+    "so_vung": 2,
+    "lung_split_mode": "two_components",
+    "right_lung_area_px": 40705,
+    "left_lung_area_px": 33043,
+    "doctor_nodule_area_px": 0,
+    "doctor_nodule_lung_side": null,
+    "regions": [
+      {
+        "region_id": 1,
+        "bbox": [
+          192,
+          239,
+          86,
+          116
+        ],
+        "centroid": [
+          235.0,
+          297.0
+        ],
+        "lung_side": "phổi phải",
+        "right_overlap_ratio": 0.6289,
+        "left_overlap_ratio": 0.0,
+        "iou_with_doctor": 0.0,
+        "centroid_in_doctor_nodule": false,
+        "nodule_match_status": "LỆCH (dương tính giả trên lát bình thường)"
+      },
+      {
+        "region_id": 2,
+        "bbox": [
+          290,
+          228,
+          104,
+          134
+        ],
+        "centroid": [
+          342.0,
+          295.0
+        ],
+        "lung_side": "phổi trái",
+        "right_overlap_ratio": 0.0,
+        "left_overlap_ratio": 0.8199,
+        "iou_with_doctor": 0.0,
+        "centroid_in_doctor_nodule": false,
+        "nodule_match_status": "LỆCH (dương tính giả trên lát bình thường)"
+      }
+    ],
+    "summary_lung_sides": "Vùng 1: phổi phải; Vùng 2: phổi trái",
+    "summary_doctor_comparison": "LỆCH — Dương tính giả (khoanh 2 vùng rốn phổi trên lát bình thường)",
+    "overlay_image": "screenshots/LIDC-BT2_doichieu.png"
+  }
+]

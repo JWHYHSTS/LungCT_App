@@ -1,5 +1,8 @@
 {
   "run_id": "20261024T050904_329781Z",
+  "role": "reference_baseline",
+  "active_primary_run_id": "20261122T082142_409115Z",
+  "note": "Cấu hình đối chứng lịch sử (run 24/10/2026), giữ nguyên trạng không xóa. Mô hình chính đang đóng gói trên APK Android là run 20261122T082142_409115Z tại ai/models/extracted/20261122T082142_409115Z/.",
   "primary_model": "AACNN_Adaptive",
   "vit_revision": "b4569560a39a0f1af58e3ddaf17facf20ab919b0",
   "files": {
