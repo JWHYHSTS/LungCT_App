@@ -6,7 +6,7 @@
   - Đợt chính sau khi sửa `ZERO_CAM` (PHẦN 6 mục 9): **`v1.0.21` (`versionCode=22`, `gradcam_tail.tflite` pre-softmax logits `9.206.868 B`)**.
 - **Mô hình trong APK**: Run `20261122T082142_409115Z` (`fusion_model.tflite` `110.005.844 B` SHA-256 `a5e5f746...`, `vit_cls.onnx` + `.data`, `gradcam_tail.tflite` `9.206.868 B` SHA-256 `00715b9a...`, `gradcam_weights.bin` `4.718.592 B`).
 - **Tài khoản & Hồ sơ thử**: Bác sĩ `haidangblck15@gmail.com` (Dương Hải Đăng); thực hiện trên ca mới `CA-2026-000007` thuộc hồ sơ `BN-002 · Đỗ Văn B` theo xác nhận của sinh viên, không sửa/xóa dữ liệu cũ.
-- **Thời gian thực hiện**: 08/12/2026 (14:15–14:28 cho `v1.0.20`; 15:09–15:30 cho `v1.0.21`).
+- **Thời gian thực hiện**: 08/12/2026 (14:15–14:28 cho `v1.0.20`; 15:09–15:30 cho IQ trên `v1.0.21`; 15:50–16:16 cho LIDC-IDRI trên `v1.0.21`).
 
 ---
 
@@ -60,3 +60,52 @@
    - Với `IQ-B1` (`Bengin case (55).jpg`) và `IQ-B2` (`Bengin case (114).jpg`), bản đồ nhiệt tập trung bên trong nhu mô phổi → ứng dụng vẽ đầy đủ viền phổi xanh lá và khoanh đúng 1 vùng nghi ngờ (`[189, 137, 31, 59]`, `CAM max = 0,84` và `[180, 286, 66, 36]`, `CAM max = 0,74`).
    - Với `IQ-M1` (`Malignant case (10).jpg`) và `IQ-M2` (`Malignant case (536).jpg`), dù mô hình phân loại đúng `1,000`, bản đồ nhiệt Grad-CAM lại tập trung ở **viền ngoài thành ngực** — dấu hiệu đặc trưng của hiện tượng **shortcut learning** khi huấn luyện chỉ bằng nhãn cấp ảnh trên bộ dữ liệu IQ-OTH/NCCD. Bộ lọc mặt nạ phổi của ứng dụng đã hoạt động đúng mục đích: phát hiện vùng chú ý nằm ngoài phổi và chủ động không vẽ khung sai chỗ (*"Vùng chú ý của mô hình không nằm trong phổi: không vẽ để tránh khoanh sai chỗ"*).
    - Nhận định này là minh chứng thực nghiệm rất thuyết phục cho lý do cần đánh giá ngoài phân phối trên **LIDC-IDRI** (PHẦN 3–5) và nhấn mạnh khuyến cáo chỉ dùng AI hỗ trợ tham khảo, không thay thế bác sĩ.
+
+---
+
+## 2. Kết quả kiểm thử ngoài tập (6 ảnh LIDC-IDRI) trên `v1.0.21` (PHẦN 4)
+
+- **Nguồn dữ liệu**: 6 lát cắt DICOM chuyển đổi sang PNG 512×512 RGB (cửa sổ phổi chuẩn `WL = -600 HU`, `WW = 1500 HU`) từ 4 chuỗi CT của bộ **LIDC-IDRI** (TCIA, hoàn toàn ngoài tập huấn luyện IQ-OTH/NCCD).
+- **Nhãn chuẩn (Ground Truth)**: Chẩn đoán xác định bằng mô bệnh học/lâm sàng (`tcia-diagnosis-data-2012-04-20.xls`: mã `1` = Benign, mã `2` = Malignant) kết hợp đường viền đồng thuận của **4/4 bác sĩ X-quang** trong XML LIDC-IDRI; 2 lát Bình thường cách mọi nốt tối thiểu `57,5 mm` và `72,5 mm`.
+
+| Mã | Phiên bản | Tệp LIDC-IDRI | Nhãn bác sĩ (GT) | Dự đoán app | Điểm 3 lớp `[B, M, N]` | Đúng/Sai | Số vùng | Thời gian (ms) | ZERO_CAM |
+|---|---|---|---|---|---|---|---:|---:|---|
+| `LIDC-AT1` | `v1.0.21` | `LIDC-AT-0191-z47.png` (u 30,01 mm phổi phải) | Malignant | **Malignant** | `[0.000001, 0.999999, 0.000000]` | **Đúng** | 0 | 1955 | **Không (`PASS`)** |
+| `LIDC-AT2` | `v1.0.21` | `LIDC-AT-0242-z41.png` (u 23,96 mm phổi trái) | Malignant | **Malignant** | `[0.000000, 1.000000, 0.000000]` | **Đúng** | 0 | 2047 | **Không (`PASS`)** |
+| `LIDC-LT1` | `v1.0.21` | `LIDC-LT-0183-z25.png` (nốt 17,10 mm phổi phải) | Benign | **Malignant** | `[0.000000, 1.000000, 0.000000]` | **Sai** | 0 | 1893 | **Không (`PASS`)** |
+| `LIDC-LT2` | `v1.0.21` | `LIDC-LT-0187-z21.png` (nốt 22,53 mm phổi trái) | Benign | **Malignant** | `[0.000000, 1.000000, 0.000000]` | **Sai** | 0 | 1814 | **Không (`PASS`)** |
+| `LIDC-BT1` | `v1.0.21` | `LIDC-BT-0242-z68.png` (không nốt, ≥57,5 mm) | Normal | **Malignant** | `[0.000000, 0.999997, 0.000003]` | **Sai** | **2** | 2180 | **Không (`PASS`)** |
+| `LIDC-BT2` | `v1.0.21` | `LIDC-BT-0242-z74.png` (không nốt, ≥72,5 mm) | Normal | **Malignant** | `[0.000000, 0.999997, 0.000002]` | **Sai** | **2** | 2167 | **Không (`PASS`)** |
+
+### Chi tiết tọa độ vùng nghi ngờ, thành phần độ trễ & ảnh chụp (LIDC-IDRI)
+
+| Mã | ViT (ms) | Fusion (ms) | Grad-CAM (ms) | Tổng (ms) | Tọa độ `[x, y, w, h]` & CAM max | Ảnh chụp đã lưu |
+|---|---:|---:|---:|---:|---|---|
+| `LIDC-AT1` | 292 | 1167 | 459 | 1955 | Không vẽ (đỉnh CAM ở rìa thành ngực trái; khối u thật phổi phải chỉ có ánh vàng-xanh nhẹ) | `LIDC-AT1_goc.png`, `LIDC-AT1_gradcam.png` |
+| `LIDC-AT2` | 293 | 1156 | 578 | 2047 | Không vẽ (điểm nóng đỏ/vàng ở hai rìa thành ngực ngoài) | `LIDC-AT2_goc.png`, `LIDC-AT2_gradcam.png` |
+| `LIDC-LT1` | 281 | 1157 | 437 | 1893 | Không vẽ (điểm nóng ngoài mặt nạ phổi; bỏ qua chụp Grad-CAM theo quy ước khi `0` vùng) | `LIDC-LT1_goc.png` |
+| `LIDC-LT2` | 292 | 1161 | 337 | 1814 | Không vẽ (điểm nóng ngoài mặt nạ phổi; bỏ qua chụp Grad-CAM theo quy ước khi `0` vùng) | `LIDC-LT2_goc.png` |
+| `LIDC-BT1` | 299 | 1158 | 692 | 2180 | **Vùng #1**: `[155, 248, 40, 47]`, `CAM max=0.66`, `1000 px (0.38%)`, `CAM TB=0.56`<br>**Vùng #2**: `[301, 256, 43, 41]`, `CAM max=0.54`, `820 px (0.31%)`, `CAM TB=0.51` | `LIDC-BT1_goc.png`, `LIDC-BT1_gradcam.png`, `LIDC-BT1_vung.png` |
+| `LIDC-BT2` | 288 | 1160 | 703 | 2167 | **Vùng #1**: `[192, 239, 86, 116]`, `CAM max=0.90`, `4361 px (1.66%)`, `CAM TB=0.64`<br>**Vùng #2**: `[290, 228, 104, 134]`, `CAM max=0.86`, `6945 px (2.65%)`, `CAM TB=0.66` | `LIDC-BT2_goc.png`, `LIDC-BT2_gradcam.png`, `LIDC-BT2_vung.png` |
+
+### Trích nguyên văn logcat `LungCtPipeline` — 6 ảnh LIDC-IDRI (`v1.0.21`)
+
+```text
+12-08 15:50:25.714  1684   317 I LungCtPipeline: [INFERENCE_RUN] model=20261122T082142_409115Z_GRADCAM_LOGITS, source=ct_1796719819172_LIDC-AT-0191-z47.png, origSize=512x512, pred=Malignant, Benign=0,000001, Malignant=0,999999, Normal=0,000000, vitLatency=292ms, fusionLatency=1167ms, gradcamLatency=459ms, total=1955ms, gradcamStatus=PASS, suspiciousCount=0
+12-08 15:55:04.963  1684  1767 I LungCtPipeline: [INFERENCE_RUN] model=20261122T082142_409115Z_GRADCAM_LOGITS, source=ct_1796720093434_LIDC-AT-0242-z41.png, origSize=512x512, pred=Malignant, Benign=0,000000, Malignant=1,000000, Normal=0,000000, vitLatency=293ms, fusionLatency=1156ms, gradcamLatency=578ms, total=2047ms, gradcamStatus=PASS, suspiciousCount=0
+12-08 15:56:43.669  1684  2998 I LungCtPipeline: [INFERENCE_RUN] model=20261122T082142_409115Z_GRADCAM_LOGITS, source=ct_1796720195198_LIDC-LT-0183-z25.png, origSize=512x512, pred=Malignant, Benign=0,000000, Malignant=1,000000, Normal=0,000000, vitLatency=281ms, fusionLatency=1157ms, gradcamLatency=437ms, total=1893ms, gradcamStatus=PASS, suspiciousCount=0
+12-08 15:59:23.106  1684  3534 I LungCtPipeline: [INFERENCE_RUN] model=20261122T082142_409115Z_GRADCAM_LOGITS, source=ct_1796720355080_LIDC-LT-0187-z21.png, origSize=512x512, pred=Malignant, Benign=0,000000, Malignant=1,000000, Normal=0,000000, vitLatency=292ms, fusionLatency=1161ms, gradcamLatency=337ms, total=1814ms, gradcamStatus=PASS, suspiciousCount=0
+12-08 16:00:34.925  1684  3942 I LungCtPipeline: [INFERENCE_RUN] model=20261122T082142_409115Z_GRADCAM_LOGITS, source=ct_1796720426901_LIDC-BT-0242-z68.png, origSize=512x512, pred=Malignant, Benign=0,000000, Malignant=0,999997, Normal=0,000003, vitLatency=299ms, fusionLatency=1158ms, gradcamLatency=692ms, total=2180ms, gradcamStatus=PASS, suspiciousCount=2
+12-08 16:01:24.477  1684  4226 I LungCtPipeline: [INFERENCE_RUN] model=20261122T082142_409115Z_GRADCAM_LOGITS, source=ct_1796720479818_LIDC-BT-0242-z74.png, origSize=512x512, pred=Malignant, Benign=0,000000, Malignant=0,999997, Normal=0,000002, vitLatency=288ms, fusionLatency=1160ms, gradcamLatency=703ms, total=2167ms, gradcamStatus=PASS, suspiciousCount=2
+```
+
+### Nhận xét ngắn, trung thực (PHẦN 4 — kiểm thử ngoài tập LIDC-IDRI)
+
+1. **Hiệu năng kỹ thuật On-Device ổn định**: Cả **6/6 ảnh LIDC** đều chạy hoàn toàn trên điện thoại Xiaomi trong **`1,81 – 2,18 giây/ảnh`** (trung bình `2,01 s`) và **6/6 đạt `gradcamStatus = PASS`** (0% `ZERO_CAM`), không lỗi crash hay tràn bộ nhớ.
+2. **Độ chính xác phân loại ngoài tập giảm mạnh do lệch miền dữ liệu (Domain Shift)**:
+   - Mô hình dự đoán **6/6 ảnh LIDC đều là `Malignant`** (`score ≥ 0,999997`) → chỉ khớp nhãn bác sĩ **2/6 ảnh** (đúng 2 ca Ác tính; sai 2 ca Lành tính `LIDC-LT1`, `LIDC-LT2` và sai 2 ca Bình thường `LIDC-BT1`, `LIDC-BT2`).
+   - Nguyên nhân khách quan: mô hình gốc chỉ được huấn luyện trên duy nhất bộ IQ-OTH/NCCD (ảnh JPG mất cân bằng lớp, ~51% là `Malignant`, cửa sổ và nguồn máy chụp đồng nhất từ Siemens SOMATOM). Khi chuyển sang ảnh DICOM LIDC-IDRI (máy chụp khác, độ dày lát `2,5 mm`, cửa sổ phổi chuẩn `WL=-600 / WW=1500`, vòng FOV nền đen tròn rõ nét), phân phối cường độ pixel thay đổi hoàn toàn khiến bộ phân loại sụp về lớp đa số `Malignant`. Riêng `LIDC-LT1` (`0183`) và `LIDC-LT2` (`0187`) còn là các ca lành tính có hình thái nốt lớn (`17–22 mm`) khiến chính 4 bác sĩ X-quang cũng chấm điểm nghi ngờ ác tính `4,25/5` trước khi sinh thiết.
+3. **Phát hiện quan trọng từ bản đồ nhiệt Grad-CAM và vùng nghi ngờ**:
+   - Trên cả 4 ảnh có nốt thật (`AT1`, `AT2`, `LT1`, `LT2`), đỉnh Grad-CAM đều rơi ra rìa ngoài thành ngực (hiện tượng **shortcut learning** tương tự `IQ-M1`, `IQ-M2`), nên bộ lọc mặt nạ phổi của app không vẽ khung sai chỗ (`0` vùng).
+   - Ngược lại, trên 2 lát cắt bình thường (`LIDC-BT1`, `LIDC-BT2`), app khoanh **2 vùng nghi ngờ** đối xứng hai bên phổi — thực chất là **hai vùng mạch máu rốn phổi bình thường** sáng rõ trên lát cắt giữa ngực. Điều này khẳng định rõ ràng bằng thực nghiệm: *mô hình chưa đủ khả năng tổng quát hóa ngoài miền dữ liệu và khung nghi ngờ chỉ là vùng chú ý tham khảo, không phải khẳng định tổn thương ác tính*.
+   - Chi tiết gán phổi trái/phải và đối chiếu với đường viền bác sĩ trên cả 12 ảnh sẽ được phân tích định lượng ở **PHẦN 5** (`phan_tich_vung.py`).
