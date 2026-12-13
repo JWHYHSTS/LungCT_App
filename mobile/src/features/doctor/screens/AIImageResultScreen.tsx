@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import * as Sharing from 'expo-sharing';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../../ui/theme';
 import {
@@ -192,6 +193,8 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
 
   const [viewMode, setViewMode] = useState<string>('cam'); // 'orig' | 'cam'
   const [camOpacity, setCamOpacity] = useState<number>(40);
+
+  const [showShareSliceDialog, setShowShareSliceDialog] = useState(false);
 
   const [noticeDialog, setNoticeDialog] = useState<{
     visible: boolean;
@@ -651,6 +654,56 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
       : []),
   ];
 
+  const resolveActiveShareUri = (): string | null => {
+    const raw =
+      viewMode === 'boxes' && currentSuspiciousOverlayUri
+        ? currentSuspiciousOverlayUri
+        : viewMode === 'cam' && currentGradcamUri
+          ? currentGradcamUri
+          : selectedImageUri || activeImage.uri || activeImage.filePath || null;
+    if (!raw || raw.startsWith('mock://')) return null;
+    if (raw.startsWith('/')) return `file://${raw}`;
+    return raw;
+  };
+
+  const handleConfirmShareSlice = async () => {
+    setShowShareSliceDialog(false);
+    const shareUri = resolveActiveShareUri();
+    if (!shareUri) {
+      setNoticeDialog({
+        visible: true,
+        title: t('doctor_detail.ai_share_notice_title', 'Chia sẻ kết quả ảnh'),
+        body: t(
+          'doctor_detail.ai_share_no_file',
+          'Chưa có tệp ảnh cục bộ hợp lệ để chia sẻ. Vui lòng chọn ảnh CT hoặc chạy phân tích AI trước.',
+        ),
+      });
+      return;
+    }
+    try {
+      const available = await Sharing.isAvailableAsync();
+      if (!available) {
+        throw new Error('Thiết bị không hỗ trợ bảng chia sẻ hệ thống Android.');
+      }
+      await Sharing.shareAsync(shareUri, {
+        dialogTitle: t('doctor_detail.ai_share_dialog_title', {
+          code: currentCase.caseCode,
+          slice: activeImage.sliceNumber,
+          defaultValue: `Chia sẻ ảnh lát cắt #${activeImage.sliceNumber} - Ca ${currentCase.caseCode}`,
+        }),
+      });
+    } catch (err: unknown) {
+      setNoticeDialog({
+        visible: true,
+        title: t('doctor_detail.pdf_share_error_title', 'Không thể chia sẻ'),
+        body:
+          err instanceof Error
+            ? err.message
+            : 'Không thể mở bảng chia sẻ hệ thống cho lát cắt này.',
+      });
+    }
+  };
+
   return (
     <View style={[styles.container, { backgroundColor: colors.bg.app }]}>
       <TopBar
@@ -661,16 +714,7 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
           <IconButton
             name="share"
             accessibilityLabel={t('doctor_detail.ai_share_notice_title', 'Chia sẻ ảnh')}
-            onPress={() =>
-              setNoticeDialog({
-                visible: true,
-                title: t('doctor_detail.ai_share_notice_title', 'Chia sẻ kết quả ảnh'),
-                body: t(
-                  'doctor_detail.ai_share_notice_body',
-                  'Chức năng trích xuất và chia sẻ riêng từng ảnh lát cắt sẽ hoàn thiện ở gói PDF-01.',
-                ),
-              })
-            }
+            onPress={() => setShowShareSliceDialog(true)}
           />
         }
       />
@@ -1386,6 +1430,22 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
         cancelLabel={t('doctor_detail.common_dialog_cancel', 'Hủy')}
         onConfirm={handleConfirmDeleteSlice}
         onCancel={() => setShowDeleteSliceDialog(false)}
+      />
+
+      {/* Dialog xác nhận chia sẻ ảnh lát cắt (PHI) */}
+      <Dialog
+        visible={showShareSliceDialog}
+        type="destructive"
+        title={t('doctor_detail.pdf_share_confirm_title', 'Chia sẻ dữ liệu nhạy cảm?')}
+        body={t('doctor_detail.ai_share_confirm_body', {
+          slice: activeImage.sliceNumber,
+          code: currentCase.caseCode,
+          defaultValue: `Ảnh lát cắt #${activeImage.sliceNumber} thuộc ca ${currentCase.caseCode} chứa thông tin y tế của bệnh nhân. Chỉ chia sẻ qua kênh bảo mật với nhân viên y tế có thẩm quyền.`,
+        })}
+        confirmLabel={t('doctor_detail.pdf_share_confirm_proceed', 'Tiếp tục chia sẻ')}
+        cancelLabel={t('doctor_detail.common_dialog_cancel', 'Hủy')}
+        onConfirm={handleConfirmShareSlice}
+        onCancel={() => setShowShareSliceDialog(false)}
       />
 
       {/* Dialog thông báo */}

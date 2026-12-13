@@ -24,11 +24,18 @@ export const AdminProfileScreen: React.FC<AdminProfileScreenProps> = ({ onLogout
   const { t, i18n } = useTranslation();
   const { theme, preference, setPreference } = useTheme();
   const { colors, spacing, radius } = theme;
-  const { logout } = useAuth();
+  const { logout, user, isOnline, resetPassword } = useAuth();
 
   const [showLogoutDialog, setShowLogoutDialog] = useState(false);
   const [showSettingsDialog, setShowSettingsDialog] = useState(false);
-  const [showPasswordNotice, setShowPasswordNotice] = useState(false);
+  const [passwordDialog, setPasswordDialog] = useState<{
+    visible: boolean;
+    title: string;
+    body: string;
+  }>({ visible: false, title: '', body: '' });
+
+  const adminName = user?.fullName || t('admin.role_admin', 'Quản trị viên');
+  const adminEmail = user?.email || '';
 
   const handleConfirmLogout = () => {
     setShowLogoutDialog(false);
@@ -72,9 +79,9 @@ export const AdminProfileScreen: React.FC<AdminProfileScreenProps> = ({ onLogout
               <Icon name="profile" size={48} color={colors.brand.primary} />
             </View>
             <View style={{ flex: 1 }}>
-              <AppText variant="titleM">{t('admin.role_admin', 'Quản trị viên')}</AppText>
+              <AppText variant="titleM">{adminName}</AppText>
               <AppText variant="bodyS" color={colors.text.secondary} style={{ marginTop: 2 }}>
-                admin@example.com
+                {adminEmail}
               </AppText>
             </View>
           </View>
@@ -105,7 +112,27 @@ export const AdminProfileScreen: React.FC<AdminProfileScreenProps> = ({ onLogout
             subtitle={t('admin.action_change_password_sub', 'Bảo mật tài khoản')}
             type="setting"
             leadingIcon="lock"
-            onPress={() => setShowPasswordNotice(true)}
+            onPress={async () => {
+              if (!isOnline || !adminEmail) {
+                setPasswordDialog({
+                  visible: true,
+                  title: t('admin.action_change_password', 'Đổi mật khẩu'),
+                  body: t(
+                    'sync.offline_desc',
+                    'Thiết bị đang ngoại tuyến hoặc không tìm thấy email tài khoản. Vui lòng kết nối Internet để gửi email đổi mật khẩu.',
+                  ),
+                });
+                return;
+              }
+              const ok = await resetPassword(adminEmail);
+              setPasswordDialog({
+                visible: true,
+                title: t('admin.action_change_password', 'Đổi mật khẩu'),
+                body: ok
+                  ? `Liên kết đặt lại mật khẩu đã được gửi tới email ${adminEmail}. Vui lòng kiểm tra hòm thư (kể cả Spam) để đổi mật khẩu.`
+                  : 'Không thể gửi email đặt lại mật khẩu. Vui lòng kiểm tra kết nối mạng và thử lại.',
+              });
+            }}
             style={{ marginBottom: spacing.xs }}
           />
 
@@ -163,18 +190,15 @@ export const AdminProfileScreen: React.FC<AdminProfileScreenProps> = ({ onLogout
         }}
       />
 
-      {/* Dialog thông báo Đổi mật khẩu */}
+      {/* Dialog kết quả gửi email Đổi mật khẩu */}
       <Dialog
-        visible={showPasswordNotice}
+        visible={passwordDialog.visible}
         type="default"
-        title={t('admin.feature_notice_title', 'Tính năng Quản trị')}
-        body={t(
-          'admin.feature_notice_body',
-          'Chức năng thay đổi mật khẩu quản trị sẽ được tích hợp ở đợt cập nhật tiếp theo.',
-        )}
+        title={passwordDialog.title}
+        body={passwordDialog.body}
         confirmLabel={t('doctor_detail.common_dialog_close', 'Đã hiểu')}
-        onConfirm={() => setShowPasswordNotice(false)}
-        onCancel={() => setShowPasswordNotice(false)}
+        onConfirm={() => setPasswordDialog({ visible: false, title: '', body: '' })}
+        onCancel={() => setPasswordDialog({ visible: false, title: '', body: '' })}
       />
 
       {/* Dialog xác nhận Đăng xuất */}

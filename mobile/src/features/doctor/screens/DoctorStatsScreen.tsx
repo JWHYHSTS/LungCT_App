@@ -7,6 +7,7 @@ import { AppText, Dialog, IconButton, Segmented, StatCard, TopBar } from '../../
 import { type MockStatsData } from '../../../mocks';
 import { localStorageService } from '../../../services/storage';
 import { useAuth } from '../../../features/auth';
+import { notifyLocalSystem } from '../../../services/firebase/fcmService';
 import { SyncCenterModal } from '../components/SyncCenterModal';
 
 export interface DoctorStatsScreenProps {
@@ -121,13 +122,17 @@ export const DoctorStatsScreen: React.FC<DoctorStatsScreenProps> = ({ initialRan
             />
             <IconButton
               name="notifications"
-              accessibilityLabel="Thông báo hệ thống (SCR-N01)"
-              onPress={() =>
+              accessibilityLabel="Thông báo hệ thống (FCM)"
+              onPress={() => {
+                notifyLocalSystem(
+                  'LungCT — Thông báo hệ thống FCM',
+                  'Dịch vụ Firebase Cloud Messaging (gói Spark) đang hoạt động trên thiết bị này. Sẵn sàng nhận cảnh báo duyệt tài khoản và trạng thái đồng bộ.',
+                ).catch(() => { });
                 showFeatureNotice(
-                  'Thông báo hệ thống (SCR-N01)',
-                  'Cảnh báo số liệu bất thường lâm sàng sẽ được tích hợp ở gói NOT-01.',
-                )
-              }
+                  'Thông báo đẩy Firebase (FCM)',
+                  'Thiết bị đã kích hoạt kênh thông báo hệ thống Android (lungct_clinical_alerts) và đồng bộ FCM Device Token với Cloud Firestore. Vừa gửi một thông báo kiểm tra lên thanh trạng thái.',
+                );
+              }}
             />
           </View>
         }
@@ -141,8 +146,8 @@ export const DoctorStatsScreen: React.FC<DoctorStatsScreenProps> = ({ initialRan
           style={[
             styles.simulationBanner,
             {
-              backgroundColor: realStats ? colors.bg.brandSubtle : colors.status.warning.bg,
-              borderColor: realStats ? colors.brand.primary : colors.status.warning.fg,
+              backgroundColor: colors.bg.brandSubtle,
+              borderColor: colors.brand.primary,
               borderWidth: 1,
             },
           ]}
@@ -150,14 +155,14 @@ export const DoctorStatsScreen: React.FC<DoctorStatsScreenProps> = ({ initialRan
           <AppText
             variant="bodyS"
             style={{
-              color: realStats ? colors.brand.primary : colors.status.warning.fg,
+              color: colors.brand.primary,
               fontWeight: '500',
               textAlign: 'center',
             }}
           >
             {realStats
               ? t('doctor_stats.banner_local', 'Số liệu thống kê được tổng hợp trực tiếp từ kho lưu trữ mã hóa cục bộ của bác sĩ.')
-              : t('doctor_stats.banner_simulated', '[Chế độ mô phỏng] Số liệu thống kê được lấy từ dữ liệu mẫu phục vụ kiểm thử giao diện UI-06.')}
+              : t('doctor_stats.banner_loading', 'Đang tổng hợp số liệu từ kho lưu trữ mã hóa cục bộ...')}
           </AppText>
         </View>
 

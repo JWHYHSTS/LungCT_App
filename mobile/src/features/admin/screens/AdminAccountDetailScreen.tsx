@@ -14,12 +14,6 @@ import {
 } from '../../../ui/components';
 import { Icon } from '../../../ui/icons';
 import {
-  approveDoctorAccount,
-  findAdminDoctorById,
-  getAuditLogsForDoctor,
-  lockDoctorAccount,
-  unlockDoctorAccount,
-  subscribeAdminStore,
   type AdminAuditLog,
   type AdminDoctorAccount,
 } from '../../../mocks/adminMocks';
@@ -55,12 +49,9 @@ export const AdminAccountDetailScreen: React.FC<AdminAccountDetailScreenProps> =
   const { colors, spacing, radius } = theme;
   const { isOnline } = useAuth();
 
-  const [account, setAccount] = useState<AdminDoctorAccount | undefined>(() =>
-    findAdminDoctorById(accountId),
-  );
-  const [auditLogs, setAuditLogs] = useState<AdminAuditLog[]>(() =>
-    getAuditLogsForDoctor(accountId),
-  );
+  const [account, setAccount] = useState<AdminDoctorAccount | undefined>(undefined);
+  const [auditLogs, setAuditLogs] = useState<AdminAuditLog[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   const [showApproveDialog, setShowApproveDialog] = useState(false);
   const [showLockDialog, setShowLockDialog] = useState(false);
@@ -68,25 +59,38 @@ export const AdminAccountDetailScreen: React.FC<AdminAccountDetailScreenProps> =
   const [lockReason, setLockReason] = useState('');
   const [lockError, setLockError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
-    // Tải dữ liệu thật từ Cloud Firestore
+    // Tải dữ liệu thật và nhật ký quản trị từ Cloud Firestore
     let isMounted = true;
-    getDoctorAccountById(accountId).then((docData) => {
-      if (isMounted && docData) {
-        setAccount(docData);
-      }
-    });
+    getDoctorAccountById(accountId)
+      .then((docData) => {
+        if (isMounted && docData) {
+          setAccount(docData);
+          setAuditLogs(docData.auditLogs || []);
+        }
+      })
+      .finally(() => {
+        if (isMounted) setIsLoading(false);
+      });
 
-    const unsubscribe = subscribeAdminStore(() => {
-      setAccount((prev) => prev || findAdminDoctorById(accountId));
-      setAuditLogs(getAuditLogsForDoctor(accountId));
-    });
     return () => {
       isMounted = false;
-      unsubscribe();
     };
   }, [accountId]);
+
+  if (isLoading) {
+    return (
+      <View style={[styles.container, { backgroundColor: colors.bg.app }]}>
+        <TopBar
+          title={t('admin.account_detail_title', 'Chi tiết tài khoản')}
+          type="stack"
+          onBackPress={onBack}
+        />
+      </View>
+    );
+  }
 
   if (!account) {
     return (
@@ -114,11 +118,14 @@ export const AdminAccountDetailScreen: React.FC<AdminAccountDetailScreenProps> =
     setIsSubmitting(true);
     setShowApproveDialog(false);
     try {
-      await approveDoctorInFirestore(account.id);
+      const entry = await approveDoctorInFirestore(account.id);
       setAccount((prev) => (prev ? { ...prev, status: 'active' } : prev));
-      approveDoctorAccount(account.id);
+      setAuditLogs((prev) => [entry, ...prev]);
     } catch (err) {
       console.error('[AdminAccountDetail] approve error:', err);
+      setActionError(
+        t('admin.action_error_body', 'Không thể cập nhật trạng thái tài khoản trên Cloud Firestore. Vui lòng thử lại.'),
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -129,11 +136,14 @@ export const AdminAccountDetailScreen: React.FC<AdminAccountDetailScreenProps> =
     setIsSubmitting(true);
     setShowUnlockDialog(false);
     try {
-      await unlockDoctorInFirestore(account.id);
+      const entry = await unlockDoctorInFirestore(account.id);
       setAccount((prev) => (prev ? { ...prev, status: 'active', lockReason: undefined } : prev));
-      unlockDoctorAccount(account.id);
+      setAuditLogs((prev) => [entry, ...prev]);
     } catch (err) {
       console.error('[AdminAccountDetail] unlock error:', err);
+      setActionError(
+        t('admin.action_error_body', 'Không thể cập nhật trạng thái tài khoản trên Cloud Firestore. Vui lòng thử lại.'),
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -163,11 +173,14 @@ export const AdminAccountDetailScreen: React.FC<AdminAccountDetailScreenProps> =
     }
     setIsSubmitting(true);
     try {
-      await lockDoctorInFirestore(account.id, trimmed);
-      setAccount((prev) => (prev ? { ...prev, status: 'locked' } : prev));
-      lockDoctorAccount(account.id, trimmed);
+      const entry = await lockDoctorInFirestore(account.id, trimmed);
+      setAccount((prev) => (prev ? { ...prev, status: 'locked', lockReason: trimmed } : prev));
+      setAuditLogs((prev) => [entry, ...prev]);
     } catch (err) {
       console.error('[AdminAccountDetail] lock error:', err);
+      setActionError(
+        t('admin.action_error_body', 'Không thể cập nhật trạng thái tài khoản trên Cloud Firestore. Vui lòng thử lại.'),
+      );
     } finally {
       setShowLockDialog(false);
       setLockReason('');
@@ -280,7 +293,7 @@ export const AdminAccountDetailScreen: React.FC<AdminAccountDetailScreenProps> =
           )}
         </View>
 
-        {/* Khung bảo mật BR-OWN-03 & Thông báo phạm vi mô phỏng */}
+        {/* Khung bảo mật BR-OWN-03 */}
         <View
           style={[
             styles.privacyBox,
@@ -297,16 +310,6 @@ export const AdminAccountDetailScreen: React.FC<AdminAccountDetailScreenProps> =
             {t(
               'admin.privacy_notice',
               'Không hiển thị dữ liệu bệnh nhân, ca hay ảnh CT của tài khoản này (BR-OWN-03).',
-            )}
-          </AppText>
-          <AppText
-            variant="caption"
-            color={colors.text.secondary}
-            style={{ marginTop: spacing.xxs }}
-          >
-            {t(
-              'admin.mock_scope_notice',
-              'Thao tác duyệt và khóa tài khoản hiện chỉ cập nhật trạng thái trong phiên mô phỏng (mock data), chưa áp dụng hoặc khóa tài khoản thực tế qua Firebase/Backend.',
             )}
           </AppText>
         </View>
@@ -501,6 +504,16 @@ export const AdminAccountDetailScreen: React.FC<AdminAccountDetailScreenProps> =
           </Pressable>
         </Pressable>
       </Modal>
+
+      <Dialog
+        visible={Boolean(actionError)}
+        type="default"
+        title={t('common.error', 'Lỗi thao tác')}
+        body={actionError || ''}
+        confirmLabel={t('doctor_detail.common_dialog_close', 'Đã hiểu')}
+        onConfirm={() => setActionError(null)}
+        onCancel={() => setActionError(null)}
+      />
     </View>
   );
 };

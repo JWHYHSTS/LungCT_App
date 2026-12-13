@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Network from 'expo-network';
 import { onAuthStateChanged } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
@@ -55,6 +56,38 @@ export interface AuthContextType {
    * Gửi liên kết đặt lại mật khẩu qua email người dùng bằng Firebase Auth.
    */
   resetPassword: (email: string) => Promise<boolean>;
+}
+
+const CACHED_ACTIVE_PROFILE_KEY = '@lungct_cached_active_profile';
+
+async function saveCachedProfile(profile: UserProfile): Promise<void> {
+  try {
+    await AsyncStorage.setItem(CACHED_ACTIVE_PROFILE_KEY, JSON.stringify(profile));
+  } catch {
+    // Bỏ qua trong môi trường test không có native AsyncStorage
+  }
+}
+
+async function loadCachedProfile(expectedUid: string): Promise<UserProfile | null> {
+  try {
+    const raw = await AsyncStorage.getItem(CACHED_ACTIVE_PROFILE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as UserProfile;
+    if (parsed && parsed.id === expectedUid && parsed.status === 'active') {
+      return parsed;
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+async function clearCachedProfile(): Promise<void> {
+  try {
+    await AsyncStorage.removeItem(CACHED_ACTIVE_PROFILE_KEY);
+  } catch {
+    // ignore
+  }
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -152,7 +185,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 : 'active';
 
           if (status === 'active') {
-            setUser({
+            const activeProfile: UserProfile = {
               id: fbUser.uid,
               email: fbUser.email || '',
               fullName: docData.fullName || fbUser.displayName || 'Bác sĩ',
@@ -160,15 +193,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               workplace: docData.workplace,
               specialty: docData.specialty,
               status: 'active',
-            });
+            };
+            setUser(activeProfile);
+            void saveCachedProfile(activeProfile);
             return;
           }
         }
         // Nếu chưa được duyệt hoặc bị khóa, không duy trì phiên hoạt động
+        await clearCachedProfile();
         await firebaseLogout();
         setUser(null);
       } catch {
-        // Lỗi kết nối đám mây, giữ nguyên trạng thái phiên hiện tại
+        // Ngoại tuyến hoặc không kết nối được Firestore: khôi phục phiên hoạt động đã xác thực trước đó trên máy
+        const cached = await loadCachedProfile(fbUser.uid);
+        if (cached) {
+          setUser(cached);
+        }
       }
     });
 
@@ -186,6 +226,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const res = await firebaseLogin(email, password);
     if (res.success && res.profile) {
       setUser(res.profile);
+      void saveCachedProfile(res.profile);
       return { success: true, status: 'active' as const };
     }
 
@@ -198,6 +239,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const logout = async () => {
     try {
+      await clearCachedProfile();
       await firebaseLogout();
     } finally {
       resetDoctorStore();

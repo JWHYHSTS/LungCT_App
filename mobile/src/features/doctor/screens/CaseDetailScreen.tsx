@@ -261,23 +261,22 @@ export const CaseDetailScreen: React.FC<CaseDetailScreenProps> = ({
         });
       }
       return;
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.warn(
         `[CaseDetailScreen] Lỗi ${source === 'camera' ? 'máy ảnh' : 'chọn ảnh'}:`,
         err,
       );
-      // Fallback chế độ mô phỏng nếu không chạy được native
-      const added = addImageToCase(currentCase.id, source, 'mock');
-      if (added) {
-        setNoticeDialog({
-          visible: true,
-          title: t('doctor_detail.case_simulated_image_title', 'Đã thêm ảnh cắt lớp'),
-          body: t('doctor_detail.case_simulated_image_body', {
-            slice: added.sliceNumber,
-            defaultValue: `[Mô phỏng] Đã nạp thành công ảnh lát cắt #${added.sliceNumber}. Dữ liệu đã lưu tạm trong phiên mô phỏng.`,
-          }),
-        });
-      }
+      setNoticeDialog({
+        visible: true,
+        title: t('doctor_detail.case_image_load_error_title', 'Không thể nạp ảnh CT'),
+        body:
+          err instanceof Error && err.message
+            ? err.message
+            : t(
+                'doctor_detail.case_image_load_error_body',
+                'Không thể truy cập ảnh từ thiết bị hoặc máy ảnh. Vui lòng kiểm tra quyền ứng dụng và thử lại.',
+              ),
+      });
     }
   };
 

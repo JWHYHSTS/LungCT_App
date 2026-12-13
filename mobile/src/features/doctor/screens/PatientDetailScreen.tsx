@@ -194,15 +194,7 @@ export const PatientDetailScreen: React.FC<PatientDetailScreenProps> = ({
               name="edit"
               accessibilityLabel={t('doctor_detail.patient_menu_edit')}
               onPress={() => {
-                if (onNavigateToEditPatient) {
-                  onNavigateToEditPatient(patient.id);
-                } else {
-                  setNoticeDialog({
-                    visible: true,
-                    title: t('doctor_detail.patient_menu_edit'),
-                    body: 'Tính năng sửa thông tin bệnh nhân đang được hoàn thiện.',
-                  });
-                }
+                onNavigateToEditPatient?.(patient.id);
               }}
             />
             <IconButton

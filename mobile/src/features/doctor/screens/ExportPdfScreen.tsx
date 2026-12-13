@@ -152,50 +152,60 @@ export const ExportPdfScreen: React.FC<ExportPdfScreenProps> = ({ caseId, onBack
     attachGradCam: boolean,
     attachSuspicious: boolean = true,
   ): ClinicalReportData => {
+    // Chọn lát cắt đã phân tích AI ưu tiên cao nhất (Malignant > Benign > Normal), không bao giờ dùng điểm giả
+    const analyzedSlices = (currentCase.images || []).filter((img) => Boolean(img.aiClass && img.scores));
+    const pickBest = (cls: 'Malignant' | 'Benign' | 'Normal') =>
+      analyzedSlices
+        .filter((img) => img.aiClass === cls)
+        .sort((a, b) => {
+          const key = cls.toLowerCase() as 'benign' | 'malignant' | 'normal';
+          return (b.scores?.[key] ?? 0) - (a.scores?.[key] ?? 0);
+        })[0];
+
+    const primaryImage =
+      pickBest('Malignant') || pickBest('Benign') || pickBest('Normal') || currentCase.images?.[0];
+    const hasRealPrediction = Boolean(primaryImage?.scores && primaryImage?.aiClass);
+
     const predictedClass: 'Benign' | 'Malignant' | 'Normal' =
-      currentCase.aiLabelSummary === 'Ác tính'
+      primaryImage?.aiClass ||
+      (currentCase.aiLabelSummary === 'Ác tính'
         ? 'Malignant'
         : currentCase.aiLabelSummary === 'Lành tính'
           ? 'Benign'
-          : 'Normal';
+          : 'Normal');
 
-    const primaryImage = currentCase.images?.[0];
-    const scores = primaryImage?.scores || {
-      benign: predictedClass === 'Benign' ? 0.92 : 0.04,
-      malignant: predictedClass === 'Malignant' ? 0.94 : 0.03,
-      normal: predictedClass === 'Normal' ? 0.95 : 0.03,
-    };
+    const scores = primaryImage?.scores || { benign: 0, malignant: 0, normal: 0 };
+    const realConfidence = hasRealPrediction
+      ? primaryImage!.scores![
+          predictedClass === 'Benign'
+            ? 'benign'
+            : predictedClass === 'Malignant'
+              ? 'malignant'
+              : 'normal'
+        ]
+      : (currentCase.aiScore ?? 0);
 
     return {
       caseCode: currentCase.caseCode,
       patientName: currentCase.patientName,
       patientId: currentCase.patientId,
       captureDate: currentCase.captureDate,
-      doctorName: user?.fullName || 'BS. CKII Dương Hải Đăng',
+      doctorName: user?.fullName || t('ui.bac_si', 'Bác sĩ chẩn đoán'),
       hospitalName: 'TRUNG TÂM CHẨN ĐOÁN HÌNH ẢNH & Y HỌC HẠT NHÂN',
       departmentName: 'Khoa Chẩn đoán Hình ảnh - Đơn vị Phổi & Lồng ngực',
       notes: currentCase.notes || 'Chụp CT lồng ngực liều thấp tầm soát nốt mờ nhu mô phổi.',
-      conclusion:
-        predictedClass === 'Malignant'
-          ? 'Nghi ngờ tổn thương ác tính nhu mô phổi. Khuyến nghị chỉ định hội chẩn chuyên khoa và sinh thiết kim dưới hướng dẫn CT.'
+      conclusion: !hasRealPrediction
+        ? 'Ca bệnh chưa có kết quả phân tích AI trên thiết bị. Vui lòng thực hiện suy luận AI và đối chiếu đánh giá của bác sĩ chuyên khoa.'
+        : predictedClass === 'Malignant'
+          ? 'Nghi ngờ tổn thương ác tính nhu mô phổi (tham khảo AI). Khuyến nghị chỉ định hội chẩn chuyên khoa và thăm khám lâm sàng xác nhận.'
           : predictedClass === 'Benign'
-            ? 'Tổn thương lành tính hoặc vôi hóa ổn định. Khuyến nghị theo dõi định kỳ bằng CT liều thấp sau 6 tháng.'
-            : 'Nhu mô phổi bình thường, không phát hiện nốt mờ bệnh lý khu trú.',
+            ? 'Gợi ý tổn thương lành tính (tham khảo AI). Khuyến nghị bác sĩ đối chiếu lâm sàng và theo dõi định kỳ.'
+            : 'Chưa ghi nhận bất thường rõ rệt (tham khảo AI). Khuyến nghị bác sĩ đối chiếu toàn bộ lát cắt lâm sàng.',
       aiPrediction: {
         predictedClass,
-        confidence:
-          currentCase.aiScore ||
-          (primaryImage?.scores
-            ? primaryImage.scores[
-                primaryImage.aiClass === 'Benign'
-                  ? 'benign'
-                  : primaryImage.aiClass === 'Malignant'
-                    ? 'malignant'
-                    : 'normal'
-              ]
-            : 0.95),
+        confidence: realConfidence,
         scores,
-        latencyMs: 142,
+        latencyMs: primaryImage?.durationMs && primaryImage.durationMs > 0 ? Math.round(primaryImage.durationMs) : undefined,
         modelName: 'Adaptive AACNN-ViT FP32 (Edge AI On-Device)',
       },
       slices: currentCase.images?.map((img) => ({

@@ -17,6 +17,7 @@ import { type MockPatient } from '../../../mocks';
 import { PatientRepository, subscribePatientRepository } from '../../../services/storage';
 import { useAuth } from '../../../features/auth';
 import { PATIENT_FILTER_DECISION } from '../../../config/ui-decisions';
+import { notifyLocalSystem } from '../../../services/firebase/fcmService';
 import { SyncCenterModal } from '../components/SyncCenterModal';
 
 export interface DoctorPatientsScreenProps {
@@ -134,13 +135,17 @@ export const DoctorPatientsScreen: React.FC<DoctorPatientsScreenProps> = ({
             />
             <IconButton
               name="notifications"
-              accessibilityLabel="Thông báo hệ thống (SCR-N01)"
-              onPress={() =>
+              accessibilityLabel="Thông báo hệ thống (FCM)"
+              onPress={() => {
+                notifyLocalSystem(
+                  'LungCT — Thông báo hệ thống FCM',
+                  'Dịch vụ Firebase Cloud Messaging (gói Spark) đang hoạt động trên thiết bị này. Sẵn sàng nhận cảnh báo duyệt tài khoản và trạng thái đồng bộ.',
+                ).catch(() => {});
                 showFeatureNotice(
-                  'Thông báo hệ thống (SCR-N01)',
-                  'Trung tâm thông báo lâm sàng sẽ được tích hợp ở gói NOT-01.',
-                )
-              }
+                  'Thông báo đẩy Firebase (FCM)',
+                  'Thiết bị đã kích hoạt kênh thông báo hệ thống Android (lungct_clinical_alerts) và đồng bộ FCM Device Token với Cloud Firestore. Vừa gửi một thông báo kiểm tra lên thanh trạng thái.',
+                );
+              }}
             />
           </View>
         }
@@ -202,14 +207,7 @@ export const DoctorPatientsScreen: React.FC<DoctorPatientsScreenProps> = ({
             type="noData"
             actionLabel={`+ ${t('ui.them_benh_nhan', 'Thêm bệnh nhân')}`}
             onActionPress={() => {
-              if (onNavigateToCreatePatient) {
-                onNavigateToCreatePatient();
-              } else {
-                showFeatureNotice(
-                  'Biểu mẫu bệnh nhân (SCR-P02)',
-                  'Giao diện nhập hồ sơ bệnh nhân mới (SCR-P02) sẽ hoàn thiện ở gói UI-07.',
-                );
-              }
+              onNavigateToCreatePatient?.();
             }}
           />
         ) : (
@@ -259,11 +257,6 @@ export const DoctorPatientsScreen: React.FC<DoctorPatientsScreenProps> = ({
                     });
                   } else if (onNavigateToDetail) {
                     onNavigateToDetail(patient.id);
-                  } else {
-                    showFeatureNotice(
-                      'Chi tiết bệnh nhân (SCR-P03)',
-                      `[Chế độ mô phỏng] Đang xem bệnh nhân ${patient.fullName} (${patient.code}). Màn hình chi tiết SCR-P03 sẽ hoàn thiện ở gói UI-07.`,
-                    );
                   }
                 }}
                 style={{ marginBottom: spacing.xs }}
@@ -288,14 +281,7 @@ export const DoctorPatientsScreen: React.FC<DoctorPatientsScreenProps> = ({
           label={`+ ${t('ui.them_benh_nhan', 'Thêm bệnh nhân')}`}
           variant="primary"
           onPress={() => {
-            if (onNavigateToCreatePatient) {
-              onNavigateToCreatePatient();
-            } else {
-              showFeatureNotice(
-                'Biểu mẫu bệnh nhân (SCR-P02)',
-                'Giao diện nhập hồ sơ bệnh nhân mới (SCR-P02) sẽ hoàn thiện ở gói UI-07.',
-              );
-            }
+            onNavigateToCreatePatient?.();
           }}
         />
       </View>

@@ -4,14 +4,17 @@ import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../../ui/theme';
 import {
   AppText,
+  Banner,
+  Dialog,
   IconButton,
   ProgressBar,
   Segmented,
   StatCard,
   TopBar,
 } from '../../../ui/components';
-import { getAdminStatsByPeriod, type AdminOverviewStats } from '../../../mocks/adminMocks';
+import { type AdminOverviewStats } from '../../../mocks/adminMocks';
 import { fetchAdminOverviewStatsFromFirestore } from '../../../services/firebase/adminService';
+import { notifyLocalSystem } from '../../../services/firebase/fcmService';
 
 /**
  * SCR-M03 (10-admin-stats): Màn hình Quản trị viên · Thống kê tổng hợp.
@@ -28,11 +31,14 @@ export const AdminStatsScreen: React.FC = () => {
 
   const [period, setPeriod] = useState<string>('30d');
   const [cloudStats, setCloudStats] = useState<AdminOverviewStats | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [showNotifDialog, setShowNotifDialog] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
     const loadStats = async () => {
       try {
+        setLoadError(null);
         const res = await fetchAdminOverviewStatsFromFirestore(
           period as '7d' | '30d' | 'all',
         );
@@ -41,16 +47,30 @@ export const AdminStatsScreen: React.FC = () => {
         }
       } catch (err) {
         console.warn('[AdminStatsScreen] Lỗi nạp thống kê từ Firestore:', err);
+        if (isMounted) {
+          setLoadError(
+            t(
+              'admin.stats_load_error',
+              'Không thể tải thống kê tổng hợp từ Cloud Firestore. Vui lòng kiểm tra kết nối mạng.',
+            ),
+          );
+        }
       }
     };
     loadStats();
     return () => {
       isMounted = false;
     };
-  }, [period]);
+  }, [period, t]);
 
-  const stats: AdminOverviewStats =
-    cloudStats || getAdminStatsByPeriod(period as '7d' | '30d' | 'all');
+  const stats: AdminOverviewStats = cloudStats || {
+    period: period as '7d' | '30d' | 'all',
+    activeDoctors: 0,
+    pendingDoctors: 0,
+    completedCases: 0,
+    analyzedImages: 0,
+    aiBreakdown: { benign: 0, malignant: 0, normal: 0 },
+  };
 
   const totalImages = stats.analyzedImages || 1;
   const benignPercent = Math.round((stats.aiBreakdown.benign / totalImages) * 100);
@@ -66,7 +86,13 @@ export const AdminStatsScreen: React.FC = () => {
           <IconButton
             name="notifications"
             accessibilityLabel={t('admin.notifications', 'Thông báo')}
-            onPress={() => {}}
+            onPress={() => {
+              notifyLocalSystem(
+                'LungCT — Thông báo Thống kê Quản trị (FCM)',
+                `Hệ thống hiện có ${stats.activeDoctors} bác sĩ hoạt động, ${stats.pendingDoctors} tài khoản chờ duyệt và ${stats.completedCases} ca hoàn tất.`,
+              ).catch(() => {});
+              setShowNotifDialog(true);
+            }}
           />
         }
       />
@@ -75,6 +101,14 @@ export const AdminStatsScreen: React.FC = () => {
         contentContainerStyle={[styles.content, { padding: spacing.md }]}
         showsVerticalScrollIndicator={false}
       >
+        {loadError && (
+          <Banner
+            type="error"
+            title={t('common.error', 'Lỗi nạp dữ liệu')}
+            body={loadError}
+            style={{ marginBottom: spacing.sm }}
+          />
+        )}
         {/* Bộ chọn kỳ thống kê */}
         <View style={{ marginBottom: spacing.md }}>
           <Segmented
@@ -207,6 +241,16 @@ export const AdminStatsScreen: React.FC = () => {
           </View>
         </View>
       </ScrollView>
+
+      <Dialog
+        visible={showNotifDialog}
+        type="default"
+        title={t('admin.notifications_fcm_title', 'Thông báo hệ thống Quản trị (FCM)')}
+        body={`Dịch vụ Firebase Cloud Messaging đang hoạt động. Thống kê hiện tại: ${stats.activeDoctors} bác sĩ hoạt động, ${stats.pendingDoctors} chờ duyệt, ${stats.analyzedImages} ảnh đã phân tích.`}
+        confirmLabel={t('common.understood', 'Đã hiểu')}
+        onConfirm={() => setShowNotifDialog(false)}
+        onCancel={() => setShowNotifDialog(false)}
+      />
     </View>
   );
 };

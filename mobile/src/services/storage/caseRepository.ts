@@ -116,6 +116,7 @@ export function entityToMockCase(
         suspiciousRegions: pred?.suspiciousRegionsJson ? (() => {
           try { return JSON.parse(pred.suspiciousRegionsJson!); } catch { return undefined; }
         })() : undefined,
+        durationMs: pred?.durationMs,
         mockWatermark: undefined,
       };
     });

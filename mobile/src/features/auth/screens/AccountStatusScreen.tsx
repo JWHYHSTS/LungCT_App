@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { doc, getDoc } from 'firebase/firestore';
+import { auth, firestore } from '../../../services/firebase/firebaseConfig';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../../../ui/theme';
 import { AppText, Banner, Button, Dialog, StatusBadge } from '../../../ui/components';
@@ -28,17 +30,86 @@ export const AccountStatusScreen: React.FC<AccountStatusScreenProps> = ({
   const { t } = useTranslation();
   const { isOnline } = useAuth();
   const [isChecking, setIsChecking] = useState(false);
-  const [showStatusResult, setShowStatusResult] = useState(false);
+  const [statusDialog, setStatusDialog] = useState<{
+    visible: boolean;
+    title: string;
+    body: string;
+    shouldGoLogin?: boolean;
+  }>({ visible: false, title: '', body: '' });
 
   const isPending = status === 'pending';
 
   const handleCheckStatus = async () => {
     if (!isOnline || isChecking) return;
     setIsChecking(true);
-    // Giả lập kiểm tra lại trạng thái với backend
-    await new Promise((resolve) => setTimeout(resolve, 800));
-    setIsChecking(false);
-    setShowStatusResult(true);
+    try {
+      const currentUser = auth.currentUser;
+      if (currentUser) {
+        const snap = await getDoc(doc(firestore, 'users', currentUser.uid));
+        if (snap.exists()) {
+          const liveStatus = snap.data().status;
+          if (liveStatus === 'active') {
+            setStatusDialog({
+              visible: true,
+              title: t('ui.kiem_tra_lai_trang_thai', 'Kiểm tra lại trạng thái'),
+              body: t(
+                'ui.tai_khoan_da_duoc_duyet_live',
+                'Tài khoản của bạn đã được quản trị viên duyệt hoạt động. Vui lòng quay lại màn hình Đăng nhập để truy cập hệ thống.',
+              ),
+              shouldGoLogin: true,
+            });
+            return;
+          }
+          if (liveStatus === 'locked') {
+            setStatusDialog({
+              visible: true,
+              title: t('ui.kiem_tra_lai_trang_thai', 'Kiểm tra lại trạng thái'),
+              body: t(
+                'ui.tai_khoan_van_bi_khoa_live',
+                'Trạng thái mới nhất từ máy chủ Firebase: Tài khoản hiện vẫn đang bị khóa. Vui lòng liên hệ quản trị viên để được hỗ trợ mở khóa.',
+              ),
+            });
+            return;
+          }
+          setStatusDialog({
+            visible: true,
+            title: t('ui.kiem_tra_lai_trang_thai', 'Kiểm tra lại trạng thái'),
+            body: t(
+              'ui.tai_khoan_van_dang_cho_duyet_live',
+              'Trạng thái mới nhất từ máy chủ Firebase: Tài khoản vẫn đang chờ quản trị viên phê duyệt.',
+            ),
+          });
+          return;
+        }
+      }
+
+      // Phiên chưa được cấp quyền đã tự động đăng xuất theo quy tắc bảo mật BR-AUTH-05
+      setStatusDialog({
+        visible: true,
+        title: t('ui.kiem_tra_lai_trang_thai', 'Kiểm tra lại trạng thái'),
+        body: isPending
+          ? t(
+              'ui.kiem_tra_trang_thai_relogin_pending',
+              'Để bảo mật dữ liệu y tế, phiên chờ duyệt đã tự động đăng xuất. Vui lòng quay lại màn hình Đăng nhập và đăng nhập lại để đồng bộ trạng thái duyệt mới nhất từ máy chủ Firebase.',
+            )
+          : t(
+              'ui.kiem_tra_trang_thai_relogin_locked',
+              'Để bảo mật dữ liệu y tế, phiên bị khóa đã tự động đăng xuất. Sau khi quản trị viên mở khóa, vui lòng quay lại màn hình Đăng nhập để truy cập lại hệ thống.',
+            ),
+        shouldGoLogin: true,
+      });
+    } catch {
+      setStatusDialog({
+        visible: true,
+        title: t('ui.kiem_tra_lai_trang_thai', 'Kiểm tra lại trạng thái'),
+        body: t(
+          'ui.kiem_tra_trang_thai_network_error',
+          'Không thể kết nối tới máy chủ Firebase để kiểm tra trạng thái lúc này. Vui lòng kiểm tra kết nối mạng và thử lại.',
+        ),
+      });
+    } finally {
+      setIsChecking(false);
+    }
   };
 
   return (
@@ -119,23 +190,24 @@ export const AccountStatusScreen: React.FC<AccountStatusScreenProps> = ({
 
       {/* Hộp thoại thông báo kết quả kiểm tra trạng thái */}
       <Dialog
-        visible={showStatusResult}
+        visible={statusDialog.visible}
         type="default"
-        title={t('ui.kiem_tra_lai_trang_thai', 'Kiểm tra lại trạng thái')}
-        body={
-          isPending
-            ? t(
-                'ui.tai_khoan_van_dang_cho_duyet_mock',
-                '[Chế độ mô phỏng] Tài khoản vẫn đang chờ duyệt từ quản trị viên. Khi kết nối API thật (AUTH-02), trạng thái sẽ được đồng bộ trực tiếp từ máy chủ.',
-              )
-            : t(
-                'ui.tai_khoan_van_bi_khoa_mock',
-                '[Chế độ mô phỏng] Tài khoản hiện vẫn ở trạng thái bị khóa. Vui lòng liên hệ quản trị viên để mở khóa.',
-              )
+        title={statusDialog.title}
+        body={statusDialog.body}
+        confirmLabel={
+          statusDialog.shouldGoLogin
+            ? t('ui.ve_man_hinh_ang_nhap', 'Về màn hình đăng nhập')
+            : t('ui.da_hieu', 'Đã hiểu')
         }
-        confirmLabel={t('ui.da_hieu', 'Đã hiểu')}
-        onConfirm={() => setShowStatusResult(false)}
-        onCancel={() => setShowStatusResult(false)}
+        cancelLabel={statusDialog.shouldGoLogin ? t('common.close', 'Đóng') : undefined}
+        onConfirm={() => {
+          const goLogin = statusDialog.shouldGoLogin;
+          setStatusDialog({ visible: false, title: '', body: '' });
+          if (goLogin) {
+            onNavigateToLogin();
+          }
+        }}
+        onCancel={() => setStatusDialog({ visible: false, title: '', body: '' })}
       />
     </View>
   );

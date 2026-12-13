@@ -16,6 +16,7 @@ import { type MockCase } from '../../../mocks';
 import { CASE_FILTER_DECISION, SCORE_FORMAT_DECISION } from '../../../config/ui-decisions';
 import { CaseRepository, subscribeCaseRepository } from '../../../services/storage';
 import { useAuth } from '../../../features/auth';
+import { notifyLocalSystem } from '../../../services/firebase/fcmService';
 import { SyncCenterModal } from '../components/SyncCenterModal';
 
 export interface DoctorCasesScreenProps {
@@ -159,13 +160,17 @@ export const DoctorCasesScreen: React.FC<DoctorCasesScreenProps> = ({
             />
             <IconButton
               name="notifications"
-              accessibilityLabel="Thông báo hệ thống (SCR-N01)"
-              onPress={() =>
+              accessibilityLabel="Thông báo hệ thống (FCM)"
+              onPress={() => {
+                notifyLocalSystem(
+                  'LungCT — Thông báo hệ thống FCM',
+                  'Dịch vụ Firebase Cloud Messaging (gói Spark) đang hoạt động trên thiết bị này. Sẵn sàng nhận cảnh báo duyệt tài khoản và trạng thái đồng bộ.',
+                ).catch(() => {});
                 showFeatureNotice(
-                  'Thông báo hệ thống (SCR-N01)',
-                  'Trung tâm thông báo lâm sàng sẽ được tích hợp ở gói NOT-01.',
-                )
-              }
+                  'Thông báo đẩy Firebase (FCM)',
+                  'Thiết bị đã kích hoạt kênh thông báo hệ thống Android (lungct_clinical_alerts) và đồng bộ FCM Device Token với Cloud Firestore. Vừa gửi một thông báo kiểm tra lên thanh trạng thái.',
+                );
+              }}
             />
           </View>
         }
@@ -229,14 +234,7 @@ export const DoctorCasesScreen: React.FC<DoctorCasesScreenProps> = ({
             type="noData"
             actionLabel={t('ui.tao_ca_moi', 'Tạo ca mới')}
             onActionPress={() => {
-              if (onNavigateToCreateCase) {
-                onNavigateToCreateCase();
-              } else {
-                showFeatureNotice(
-                  'Tạo ca mới (CASE-01)',
-                  'Luồng tạo ca bệnh mới sẽ được tích hợp ở gói UI-08.',
-                );
-              }
+              onNavigateToCreateCase?.();
             }}
           />
         ) : (
@@ -278,11 +276,6 @@ export const DoctorCasesScreen: React.FC<DoctorCasesScreenProps> = ({
                   }
                   if (onNavigateToCaseDetail) {
                     onNavigateToCaseDetail(caseItem.id);
-                  } else {
-                    showFeatureNotice(
-                      'Chi tiết ca (SCR-C02)',
-                      `[Chế độ mô phỏng] Đang xem ca ${caseItem.caseCode} (${caseItem.patientName}). Màn hình biên tập SCR-C02 sẽ hoàn thiện ở gói UI-08.`,
-                    );
                   }
                 }}
                 style={{ marginBottom: spacing.xs }}

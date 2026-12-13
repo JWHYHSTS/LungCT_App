@@ -91,13 +91,21 @@ export const DoctorTabs: React.FC = () => {
           return (
             <DoctorCasesScreen
               onNavigateToCaseDetail={(caseId) => parentNav?.navigate('CaseDetail', { caseId })}
+              onNavigateToCreateCase={() => navigation.navigate('Patients')}
               onNavigateToTrash={() => parentNav?.navigate('Trash')}
             />
           );
         }}
       </Tab.Screen>
       <Tab.Screen name="Stats">{() => <DoctorStatsScreen />}</Tab.Screen>
-      <Tab.Screen name="Profile">{() => <DoctorProfileScreen />}</Tab.Screen>
+      <Tab.Screen name="Profile">
+        {({ navigation }) => {
+          const parentNav = navigation.getParent() as any;
+          return (
+            <DoctorProfileScreen onNavigateToTrash={() => parentNav?.navigate('Trash')} />
+          );
+        }}
+      </Tab.Screen>
     </Tab.Navigator>
   );
 };

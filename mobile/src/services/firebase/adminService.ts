@@ -1,4 +1,5 @@
 import {
+  arrayUnion,
   collection,
   doc,
   getDocs,
@@ -11,10 +12,20 @@ import {
 } from 'firebase/firestore';
 import { firestore } from './firebaseConfig';
 import {
+  AdminAuditLog,
   AdminDoctorAccount,
   AdminOverviewStats,
   DoctorAccountStatus,
 } from '../../mocks/adminMocks';
+
+export interface AdminDoctorAccountWithLogs extends AdminDoctorAccount {
+  auditLogs?: AdminAuditLog[];
+}
+
+function formatAuditTime(date: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
 
 /**
  * Lắng nghe danh sách toàn bộ tài khoản bác sĩ theo thời gian thực từ Cloud Firestore.
@@ -56,12 +67,15 @@ export function subscribeDoctorAccounts(
 /**
  * Lấy chi tiết 1 tài khoản bác sĩ theo ID từ Cloud Firestore.
  */
-export async function getDoctorAccountById(doctorId: string): Promise<AdminDoctorAccount | null> {
+export async function getDoctorAccountById(
+  doctorId: string,
+): Promise<AdminDoctorAccountWithLogs | null> {
   try {
     const userRef = doc(firestore, 'users', doctorId);
     const snap = await getDoc(userRef);
     if (!snap.exists()) return null;
     const data = snap.data();
+    const rawLogs = Array.isArray(data.auditLogs) ? (data.auditLogs as AdminAuditLog[]) : [];
     return {
       id: snap.id,
       email: data.email || '',
@@ -70,7 +84,8 @@ export async function getDoctorAccountById(doctorId: string): Promise<AdminDocto
       specialty: data.specialty || '',
       status: (data.status as DoctorAccountStatus) || 'pending',
       registeredAt: data.createdAt || new Date().toISOString(),
-      lockReason: data.lockReason,
+      lockReason: data.lockReason || undefined,
+      auditLogs: [...rawLogs].reverse(),
     };
   } catch (err) {
     console.error('[adminService] Error getting doctor by ID:', err);
@@ -79,38 +94,73 @@ export async function getDoctorAccountById(doctorId: string): Promise<AdminDocto
 }
 
 /**
- * Admin duyệt tài khoản bác sĩ: Chuyển trạng thái sang 'active'.
+ * Admin duyệt tài khoản bác sĩ: Chuyển trạng thái sang 'active' và ghi nhật ký quản trị trên Firestore.
  */
-export async function approveDoctorInFirestore(doctorId: string): Promise<void> {
+export async function approveDoctorInFirestore(doctorId: string): Promise<AdminAuditLog> {
   const userRef = doc(firestore, 'users', doctorId);
+  const nowIso = new Date().toISOString();
+  const auditEntry: AdminAuditLog = {
+    id: `audit-${Date.now()}`,
+    accountId: doctorId,
+    action: 'approve',
+    performedAt: formatAuditTime(),
+    performedBy: 'Quản trị viên',
+  };
   await updateDoc(userRef, {
     status: 'active',
-    updatedAt: new Date().toISOString(),
+    updatedAt: nowIso,
+    auditLogs: arrayUnion(auditEntry),
   });
+  return auditEntry;
 }
 
 /**
- * Admin khóa tài khoản bác sĩ: Chuyển trạng thái sang 'locked' kèm lý do.
+ * Admin khóa tài khoản bác sĩ: Chuyển trạng thái sang 'locked' kèm lý do và ghi nhật ký trên Firestore.
  */
-export async function lockDoctorInFirestore(doctorId: string, reason: string): Promise<void> {
+export async function lockDoctorInFirestore(
+  doctorId: string,
+  reason: string,
+): Promise<AdminAuditLog> {
   const userRef = doc(firestore, 'users', doctorId);
+  const nowIso = new Date().toISOString();
+  const auditEntry: AdminAuditLog = {
+    id: `audit-${Date.now()}`,
+    accountId: doctorId,
+    action: 'lock',
+    reason,
+    performedAt: formatAuditTime(),
+    performedBy: 'Quản trị viên',
+  };
   await updateDoc(userRef, {
     status: 'locked',
     lockReason: reason,
-    updatedAt: new Date().toISOString(),
+    updatedAt: nowIso,
+    auditLogs: arrayUnion(auditEntry),
   });
+  return auditEntry;
 }
 
 /**
- * Admin mở khóa tài khoản bác sĩ: Chuyển trạng thái sang 'active' và xóa lockReason.
+ * Admin mở khóa tài khoản bác sĩ: Chuyển trạng thái sang 'active', xóa lockReason và ghi nhật ký trên Firestore.
  */
-export async function unlockDoctorInFirestore(doctorId: string): Promise<void> {
+export async function unlockDoctorInFirestore(doctorId: string): Promise<AdminAuditLog> {
   const userRef = doc(firestore, 'users', doctorId);
+  const nowIso = new Date().toISOString();
+  const auditEntry: AdminAuditLog = {
+    id: `audit-${Date.now()}`,
+    accountId: doctorId,
+    action: 'approve',
+    reason: 'Mở khóa tài khoản',
+    performedAt: formatAuditTime(),
+    performedBy: 'Quản trị viên',
+  };
   await updateDoc(userRef, {
     status: 'active',
     lockReason: null,
-    updatedAt: new Date().toISOString(),
+    updatedAt: nowIso,
+    auditLogs: arrayUnion(auditEntry),
   });
+  return auditEntry;
 }
 
 /**

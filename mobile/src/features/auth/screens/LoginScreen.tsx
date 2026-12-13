@@ -188,14 +188,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           )}
         </View>
 
-        {/* Banner ngoại tuyến (AUTH-03) nếu không có mạng */}
+        {/* Banner ngoại tuyến nếu không có mạng */}
         {!isOnline && (
           <Banner
             type="warning"
             title={t('label.ang_ngoai_tuyen', 'Đang ngoại tuyến')}
             body={t(
-              'ui.chi_ang_nhap_uoc_tai_khoan_a_thiet_lap_tren_may_',
-              'Chỉ đăng nhập được tài khoản đã thiết lập trên máy này.',
+              'ui.offline_login_requires_network',
+              'Cần kết nối mạng để đăng nhập tài khoản mới hoặc đăng nhập lại sau khi đã đăng xuất. Các phiên đang mở vẫn làm việc ngoại tuyến bình thường.',
             )}
             style={{ marginBottom: spacing.sm }}
           />
@@ -290,8 +290,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             style={[styles.legalCaption, { borderRadius: radius.md }]}
           >
             {t(
-              'ui.quen_mat_khau_va_ang_ky_can_ket_noi_mang_lan_ang',
-              'Lần đăng nhập đầu tiên trên thiết bị cần kết nối mạng. Sau đó có thể đăng nhập ngoại tuyến; mật khẩu không được lưu nguyên văn.',
+              'ui.auth_offline_security_note',
+              'Đăng nhập, đăng ký và đặt lại mật khẩu cần kết nối mạng để xác thực qua Firebase. Sau khi đăng nhập, phiên làm việc được giữ trên máy để suy luận AI ngoại tuyến; mật khẩu không bao giờ lưu nguyên văn.',
             )}
           </AppText>
         </View>

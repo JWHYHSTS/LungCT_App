@@ -54,6 +54,7 @@ export interface MockCTImage {
   lungHotRatio?: number;
   decisionReason?: string;
   suspiciousRegions?: any[];
+  durationMs?: number;
   mockWatermark?: string;
   failReason?: string;
 }

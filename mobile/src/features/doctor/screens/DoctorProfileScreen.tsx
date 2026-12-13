@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../../ui/theme';
 import { AppText, Button, Dialog, ListRow, StatusBadge, TopBar } from '../../../ui/components';
 import { Icon } from '../../../ui/icons';
-import { MOCK_DOCTOR_PROFILE } from '../../../mocks';
 import { useAuth } from '../../auth/context/AuthContext';
 import { SyncEngine } from '../../../services/sync';
 import {
@@ -15,19 +14,23 @@ import { SyncCenterModal } from '../components/SyncCenterModal';
 
 export interface DoctorProfileScreenProps {
   onLogoutSuccess?: () => void;
+  onNavigateToTrash?: () => void;
 }
 
-export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({ onLogoutSuccess }) => {
+export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({
+  onLogoutSuccess,
+  onNavigateToTrash,
+}) => {
   const { t, i18n } = useTranslation();
   const { theme, preference, setPreference } = useTheme();
   const { colors, spacing } = theme;
   const { logout, user, isOnline, resetPassword } = useAuth();
   const ownerId = user?.id || '';
 
-  const doctorName = user?.fullName || MOCK_DOCTOR_PROFILE.fullName;
-  const doctorEmail = user?.email || MOCK_DOCTOR_PROFILE.email;
-  const doctorWorkplace = user?.workplace || MOCK_DOCTOR_PROFILE.workplace;
-  const doctorSpecialty = user?.specialty || MOCK_DOCTOR_PROFILE.specialty;
+  const doctorName = user?.fullName || t('ui.bac_si', 'Bác sĩ');
+  const doctorEmail = user?.email || '';
+  const doctorWorkplace = user?.workplace || '—';
+  const doctorSpecialty = user?.specialty || '—';
   const doctorRole = user?.role === 'doctor' ? t('ui.bac_si', 'Bác sĩ') : t('ui.quan_tri_vien', 'Quản trị viên');
   const doctorStatus = user?.status === 'active' ? t('admin.status_active', 'Hoạt động') : user?.status === 'pending' ? t('admin.status_pending', 'Chờ duyệt') : t('admin.status_locked', 'Đã khóa');
 
@@ -192,12 +195,11 @@ export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({ onLogo
             subtitle={t('common.trash_subtitle', 'Khôi phục hoặc dọn dẹp ca và bệnh nhân đã xóa')}
             type="setting"
             leadingIcon="trash"
-            onPress={() =>
-              showFeatureNotice(
-                'Thùng rác (SCR-T01)',
-                'Giao diện quản lý các mục đã xóa mềm (SCR-T01) sẽ được hoàn thiện ở gói UI-09.',
-              )
-            }
+            onPress={() => {
+              if (onNavigateToTrash) {
+                onNavigateToTrash();
+              }
+            }}
             style={{ marginBottom: spacing.xs }}
           />
 

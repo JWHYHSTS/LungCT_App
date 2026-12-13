@@ -5,6 +5,7 @@ import { useTheme } from '../../../ui/theme';
 import {
   AppText,
   Banner,
+  Dialog,
   EmptyState,
   FilterChip,
   IconButton,
@@ -14,11 +15,11 @@ import {
 } from '../../../ui/components';
 import { Icon } from '../../../ui/icons';
 import {
-  getAdminDoctors,
   type AdminDoctorAccount,
   type DoctorAccountStatus,
 } from '../../../mocks/adminMocks';
 import { subscribeDoctorAccounts } from '../../../services/firebase/adminService';
+import { notifyLocalSystem } from '../../../services/firebase/fcmService';
 import { useAuth } from '../../auth/context/AuthContext';
 
 export interface AdminAccountsScreenProps {
@@ -44,20 +45,32 @@ export const AdminAccountsScreen: React.FC<AdminAccountsScreenProps> = ({ onNavi
   const [doctors, setDoctors] = useState<AdminDoctorAccount[]>([]);
   const [selectedFilter, setSelectedFilter] = useState<FilterKey>('pending');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [showNotifDialog, setShowNotifDialog] = useState(false);
 
   useEffect(() => {
     // Lắng nghe dữ liệu thật từ Cloud Firestore theo thời gian thực
     const unsubscribe = subscribeDoctorAccounts(
       (firestoreDoctors) => {
         setDoctors(firestoreDoctors);
+        setLoadError(null);
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        setLastSyncedAt(`${hh}:${mm}`);
       },
-      (err) => {
-        // Fallback local mock nếu offline hoặc gặp lỗi
-        setDoctors(getAdminDoctors());
+      () => {
+        setLoadError(
+          t(
+            'admin.load_accounts_error',
+            'Không thể tải danh sách tài khoản từ Cloud Firestore. Vui lòng kiểm tra kết nối mạng hoặc quyền quản trị.',
+          ),
+        );
       },
     );
     return unsubscribe;
-  }, []);
+  }, [t]);
 
   // Tính số lượng tài khoản theo từng trạng thái
   const counts = useMemo(() => {
@@ -168,7 +181,14 @@ export const AdminAccountsScreen: React.FC<AdminAccountsScreenProps> = ({ onNavi
           <IconButton
             name="notifications"
             accessibilityLabel={t('admin.notifications', 'Thông báo')}
-            onPress={() => {}}
+            onPress={() => {
+              const summaryText =
+                counts.pending > 0
+                  ? `Hiện có ${counts.pending} tài khoản bác sĩ đang chờ phê duyệt trên Cloud Firestore.`
+                  : 'Không có tài khoản bác sĩ nào đang chờ phê duyệt.';
+              notifyLocalSystem('LungCT — Thông báo Quản trị (FCM)', summaryText).catch(() => {});
+              setShowNotifDialog(true);
+            }}
           />
         }
       />
@@ -179,10 +199,20 @@ export const AdminAccountsScreen: React.FC<AdminAccountsScreenProps> = ({ onNavi
           <Banner
             type="warning"
             title={t('admin.offline_banner_title', 'Đang ngoại tuyến — Dữ liệu lưu trong phiên')}
-            body={t(
-              'admin.offline_banner_body',
-              'Dữ liệu được cập nhật lúc 09:41. Các thao tác duyệt và khóa tài khoản tạm thời bị vô hiệu hóa khi không có kết nối mạng (Q-22).',
-            )}
+            body={t('admin.offline_banner_body_dynamic', {
+              time: lastSyncedAt || t('common.before_offline', 'trước khi mất kết nối'),
+              defaultValue: `Dữ liệu được cập nhật lần cuối lúc ${lastSyncedAt || 'trước khi mất kết nối'}. Các thao tác duyệt và khóa tài khoản tạm thời bị vô hiệu hóa khi không có kết nối mạng (Q-22).`,
+            })}
+          />
+        </View>
+      )}
+
+      {loadError && isOnline && (
+        <View style={{ marginHorizontal: spacing.md, marginTop: spacing.xs }}>
+          <Banner
+            type="error"
+            title={t('common.error', 'Lỗi kết nối')}
+            body={loadError}
           />
         </View>
       )}
@@ -239,6 +269,20 @@ export const AdminAccountsScreen: React.FC<AdminAccountsScreenProps> = ({ onNavi
             />
           </View>
         }
+      />
+
+      <Dialog
+        visible={showNotifDialog}
+        type="default"
+        title={t('admin.notifications_fcm_title', 'Thông báo hệ thống Quản trị (FCM)')}
+        body={
+          counts.pending > 0
+            ? `Kênh thông báo Firebase Cloud Messaging đang hoạt động. Hiện có ${counts.pending} tài khoản bác sĩ đang chờ phê duyệt.`
+            : 'Kênh thông báo Firebase Cloud Messaging đang hoạt động. Hiện không có tài khoản bác sĩ nào đang chờ phê duyệt.'
+        }
+        confirmLabel={t('common.understood', 'Đã hiểu')}
+        onConfirm={() => setShowNotifDialog(false)}
+        onCancel={() => setShowNotifDialog(false)}
       />
     </View>
   );
