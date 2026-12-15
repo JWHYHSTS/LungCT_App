@@ -8,7 +8,7 @@
 > - **Sinh viên thực hiện**: **DƯƠNG HẢI ĐĂNG** — MSSV: **49.01.103.020**.
 > - **Giảng viên hướng dẫn**: **ThS. TRỊNH HUY HOÀNG**.
 > - **Tình trạng văn bản**: **Bản thảo khóa luận hiện hành (Working Draft)** — Soạn thảo theo cấu trúc 5 chương chuẩn của Đề cương chi tiết đã duyệt, tập trung phân hệ Android và mô hình On-Device Edge AI kết hợp dịch vụ đám mây Firebase.
-> - **Cam kết dữ liệu**: 100% dữ liệu thực nghiệm sử dụng bộ dữ liệu công khai ẩn danh (IQ-OTH/NCCD) hoặc dữ liệu giả định tổng hợp (synthetic mock data); tuyệt đối không sử dụng dữ liệu bệnh nhân thực tế khi chưa có phê duyệt của Hội đồng Đạo đức Y sinh.
+> - **Cam kết dữ liệu**: 100% dữ liệu thực nghiệm sử dụng bộ dữ liệu công khai ẩn danh (**IQ-OTH/NCCD** cho kiểm chứng trong phân phối và **LIDC-IDRI / TCIA** cho kiểm thử tổng quát hóa ngoài phân phối) hoặc dữ liệu giả định tổng hợp (synthetic mock data); tuyệt đối không sử dụng dữ liệu bệnh nhân thực tế khi chưa có phê duyệt của Hội đồng Đạo đức Y sinh.
 
 ---
 
@@ -65,7 +65,7 @@ Ung thư phổi hiện là loại ung thư phổ biến hàng đầu và là ngu
 
 Khóa luận này nghiên cứu và phát triển **phân hệ Android** trong giải pháp di động toàn diện **LungCT**, hỗ trợ bác sĩ đánh giá phân loại ảnh CT phổi ngay trên điện thoại thông minh. Dựa trên đề cương đã được phê duyệt, đề tài được nâng cấp về mặt kiến trúc: Chuyển đổi mô hình học sâu lai kết hợp giữa mạng nơ-ron tích chập và biến đổi thị giác **AACNN-ViT Adaptive** sang định dạng tối ưu **ONNX Runtime Mobile (FP32)** kết hợp khối **Fusion LiteRT (FP32)**, cho phép **thực thi suy luận phân loại 3 lớp trực tiếp trên thiết bị (On-Device Edge AI) hoàn toàn ngoại tuyến không cần kết nối mạng Internet**.
 
-Về mặt thực nghiệm kỹ thuật, pipeline suy luận phân loại đã chạy thành công trên máy ảo Android Emulator x86_64 API 34 và điện thoại vật lý Xiaomi Redmi Note 12 Turbo (`23049RAD8C`, Snapdragon 7+ Gen 2) với thời gian suy luận kỹ thuật đạt ~1.580 ms trên máy ảo và ~1.463 ms (ViT 317 ms + Fusion 1.146 ms) trên máy thật (không gọi là độ trễ lâm sàng). Khóa luận xây dựng hoàn chỉnh giao diện theo thiết kế 59 màn hình Figma bằng React Native New Architecture (TypeScript), hiện thực hóa tầng lưu trữ cục bộ mã hóa toàn bộ tệp SQLite cấp trang bằng **SQLCipher 4.6.1** kết hợp **Android Keystore (`NativeCryptoVaultModule.kt`, AES-256-GCM + kiểm chứng `KeyInfo`)** và kiểm chứng thuật toán bảo toàn dữ liệu nháp AUTH-08. Đồng thời, ứng dụng đã tích hợp đầy đủ **Firebase Authentication (đăng nhập, đăng ký chờ duyệt, quên mật khẩu)**, **Cloud Firestore & Sync Engine Offline-First (hàng đợi Outbox, phát hiện xung đột, đồng bộ nền khi có mạng)**, **Firebase Cloud Messaging (`LungCtMessagingService` & `LungCtNotificationsModule` miễn phí trên gói Spark)**, **Pinch-to-Zoom & Ghi chú thủ công của bác sĩ trên lát cắt CT (UI-10)**, **xuất phiếu kết quả PDF-01 nâng cao (`expo-print` & `expo-sharing`, đính kèm ảnh viền phổi vùng nghi ngờ & bảng tọa độ định lượng)**, đạt **0 lỗi TypeScript**, **0 lỗi / 0 cảnh báo ESLint**, **21/21 test suites với 181/181 tests Jest thành công (100%)**, và đóng gói thành công tệp **`app-release.apk` v1.0.20 (`versionCode 21`)**. Đặc biệt, khóa luận đã hiện thực hóa thành công thuật toán **Grad-CAM On-Device 100% Native không cần Autograd** kết hợp **Phân đoạn phổi (Otsu + Flood Fill) & Khoanh vùng nghi ngờ** trùng khớp số học với thực nghiệm Google Colab (`colab_target.ipynb`, Mục 24 & Mục 28) với độ trễ chỉ ~80–130 ms và cơ chế tái chế `Bitmap` tối ưu bộ nhớ đa lát cắt (**MEM-01**).
+Về mặt thực nghiệm kỹ thuật, pipeline suy luận phân loại đã chạy thành công trên máy ảo Android Emulator x86_64 API 34 và điện thoại vật lý Xiaomi Redmi Note 12 Turbo (`23049RAD8C`, Snapdragon 7+ Gen 2) với thời gian suy luận kỹ thuật đạt ~1.580 ms trên máy ảo và ~1,81–2,18 giây/ảnh (gồm ViT ONNX ~290 ms, Fusion LiteRT ~1.160 ms và Grad-CAM + phân đoạn phổi ~340–700 ms) trên máy thật (không gọi là độ trễ lâm sàng). Khóa luận xây dựng hoàn chỉnh giao diện theo thiết kế 59 màn hình Figma bằng React Native New Architecture (TypeScript), hiện thực hóa tầng lưu trữ cục bộ mã hóa toàn bộ tệp SQLite cấp trang bằng **SQLCipher 4.6.1** kết hợp **Android Keystore (`NativeCryptoVaultModule.kt`, AES-256-GCM + kiểm chứng phần cứng `KeyInfo` TEE + sao lưu mã hóa `.encrypted.bak` S-05)** và kiểm chứng thuật toán bảo toàn dữ liệu nháp AUTH-08. Đồng thời, ứng dụng đã tích hợp đầy đủ **Firebase Authentication (đăng nhập, đăng ký chờ duyệt, quên mật khẩu, khôi phục phiên ngoại tuyến an toàn)**, **Cloud Firestore & Sync Engine Offline-First (hàng đợi Outbox, phát hiện xung đột, quy tắc cô lập `doctorId == auth.uid` S-01 đạt 15/15 ca kiểm thử Emulator, nhật ký thao tác quản trị Firestore)**, **Firebase Cloud Messaging (`LungCtMessagingService` & `LungCtNotificationsModule` miễn phí trên gói Spark)**, **Pinch-to-Zoom & Ghi chú thủ công của bác sĩ trên lát cắt CT (UI-10)**, **xuất phiếu kết quả PDF-01 nâng cao (`expo-print` & `expo-sharing`, đính kèm ảnh viền phổi vùng nghi ngờ, bảng tọa độ định lượng & độ trễ thực tế)**, đạt **0 lỗi TypeScript**, **0 lỗi / 0 cảnh báo ESLint**, **21/21 test suites với 183/183 tests Jest thành công (100%)**, và đóng gói thành công tệp **`LungCT_v1.0.22_release.apk` (`versionCode 23`, `allowBackup=false`, gỡ `SYSTEM_ALERT_WINDOW`)**. Đặc biệt, khóa luận đã hiện thực hóa thành công thuật toán **Grad-CAM On-Device 100% Native không cần Autograd sử dụng đầu ra pre-softmax logits** (triệt tiêu hoàn toàn lỗi bão hòa `ZERO_CAM` trên 10/10 ảnh thật `v1.0.21`), kiểm chứng tương đương số học **158/158 (100%)** ảnh validation IQ-OTH/NCCD so với Google Colab (`max |Δscore| = 5.35e-3`, độ chính xác `96,84%`), đồng thời thực hiện **kiểm thử tổng quát hóa ngoài tập trên 6 lát cắt DICOM LIDC-IDRI** để đánh giá khách quan hạn chế Domain Shift (`2/6` đúng nhãn) và Shortcut Learning (`0/4` trùng nốt so với đường viền đồng thuận 4 bác sĩ).
 
 ---
 
@@ -87,6 +87,36 @@ Về mặt thực nghiệm kỹ thuật, pipeline suy luận phân loại đã c
 | **GCM** | Galois/Counter Mode | Chế độ mã hóa có chứng thực toàn vẹn |
 | **PBKDF2** | Password-Based Key Derivation Function 2 | Hàm dẫn xuất khóa dựa trên mật khẩu |
 | **TEE** | Trusted Execution Environment | Môi trường thực thi tin cậy phần cứng |
+| **IoU** | Intersection over Union | Chỉ số giao trên hợp đánh giá mức độ trùng khớp vùng |
+| **OOD** | Out-of-Distribution | Dữ liệu ngoài phân phối huấn luyện |
+| **FCM** | Firebase Cloud Messaging | Dịch vụ thông báo đẩy đám mây của Firebase |
+
+---
+
+## DANH MỤC BẢNG BIỂU VÀ HÌNH VẼ
+
+### Danh mục Hình vẽ
+- **Hình 3.1**: Kiến trúc tổng thể ứng dụng LungCT Android theo mô hình Offline-First Edge AI kết hợp dịch vụ đám mây Firebase (`docs/architecture/exports/hinh_3_1_kien_truc_tong_the_android.png`).
+- **Hình 3.2**: Quy trình xử lý ảnh CT On-Device 6 bước từ giải mã, suy luận AACNN-ViT, Grad-CAM Native đến phân đoạn phổi và xuất PDF-01 (`docs/architecture/exports/hinh_3_2_pipeline_ai_gradcam_vung_nghi_ngo.png`).
+- **Hình 3.3**: Mô hình bảo mật lưu trữ cục bộ hai tầng (Android Keystore + SQLCipher 4.6.1), đồng bộ Outbox Offline-First và thông báo đẩy FCM (`docs/architecture/exports/hinh_3_3_luu_tru_dong_bo_fcm.png`).
+- **Hình 3.4**: Sơ đồ Use Case tổng quát hệ thống LungCT Android phân tách 2 tác nhân Bác sĩ và Quản trị viên (`docs/architecture/exports/hinh_3_4_use_case_tong_quat.png`).
+- **Hình 3.5**: Sơ đồ Tuần tự — Luồng suy luận AI On-Device, Grad-CAM pre-softmax không Autograd và phân đoạn phổi ngoại tuyến (`docs/architecture/exports/hinh_3_5_sequence_ai_ondevice.png`).
+- **Hình 3.6**: Sơ đồ Tuần tự — Luồng đồng bộ hai chiều Offline-First (Outbox SQLCipher ↔ Cloud Firestore & FCM) (`docs/architecture/exports/hinh_3_6_sequence_sync_offline_first.png`).
+- **Hình 3.7**: Sơ đồ Thực thể Liên kết (ERD) hệ thống lưu trữ chuẩn hóa cô lập theo `ownerId` (`docs/architecture/exports/hinh_3_7_erd_luu_tru_du_lieu.png`).
+- **Hình 4.1**: Đối chiếu vị trí vùng nghi ngờ trên ảnh `IQ-B1` (`Bengin case (55).jpg`) — phân tách phổi phải/phổi trái theo quy ước CT (`tests/kiem_thu_tong_quat_hoa/screenshots/IQ-B1_doichieu.png`).
+- **Hình 4.2**: Đối chiếu đường viền đồng thuận 4 bác sĩ trên `LIDC-AT1` (`LIDC-IDRI-0191`, u 30,01 mm phổi phải) — bộ lọc mặt nạ phổi chặn vẽ khung ngoài phổi (`tests/kiem_thu_tong_quat_hoa/screenshots/LIDC-AT1_doichieu.png`).
+- **Hình 4.3**: Đối chiếu đường viền đồng thuận 4 bác sĩ trên `LIDC-AT2` (`LIDC-IDRI-0242`, u 23,96 mm phổi trái) — minh chứng hiện tượng Shortcut Learning (`tests/kiem_thu_tong_quat_hoa/screenshots/LIDC-AT2_doichieu.png`).
+- **Hình 4.4**: Đối chiếu dương tính giả trên lát cắt bình thường `LIDC-BT1` (`LIDC-IDRI-0242`, không có nốt) — app khoanh 2 vùng đối xứng tại mạch máu rốn phổi hai bên (`tests/kiem_thu_tong_quat_hoa/screenshots/LIDC-BT1_doichieu.png`).
+
+### Danh mục Bảng biểu
+- **Bảng 4.1**: Kết quả đo lường suy luận kỹ thuật AI On-Device trên Máy ảo Android x86_64 API 34.
+- **Bảng 4.2**: Tổng hợp 3 trạng thái kiểm chứng độc lập cho tầng lưu trữ SQLCipher.
+- **Bảng 4.3**: Phân rã độ trễ phần cứng và mức tiêu thụ RAM thực tế trên Xiaomi Redmi Note 12 Turbo.
+- **Bảng 4.4**: Tổng hợp 5 bản vá bảo mật và kiểm chứng Firestore Security Rules Emulator (15/15 PASS).
+- **Bảng 4.5**: Đối chiếu tương đương số học giữa Google Colab và On-Device trên toàn bộ 158 ảnh tập Validation IQ-OTH/NCCD.
+- **Bảng 4.6**: Đối chứng hiệu quả sửa lỗi bão hòa `ZERO_CAM` giữa `v1.0.20` (post-softmax) và `v1.0.21` (pre-softmax logits).
+- **Bảng 4.7**: Tổng hợp kết quả kiểm thử tổng quát hóa 12 ảnh thật trên Xiaomi (6 ảnh IQ-OTH/NCCD + 6 ảnh LIDC-IDRI) kèm gán phổi trái/phải và đối chiếu đường viền 4 bác sĩ.
+- **Bảng 4.8**: Đối sánh tổng thể kết quả triển khai phân hệ Android (`v1.0.22`) với Đề cương chi tiết đã duyệt.
 
 ---
 
@@ -109,7 +139,7 @@ Xây dựng ứng dụng di động phân hệ Android bằng React Native (Type
 2. **Tối ưu và tích hợp mô hình On-Device**: Chuyển đổi và đóng gói mô hình AACNN-ViT Adaptive sang định dạng FP32 di động; xây dựng native pipeline tiền xử lý ảnh chuẩn Pillow Nearest Resample trực tiếp trên Android; nghiên cứu giải pháp Grad-CAM on-device không cần Autograd.
 3. **Phân tích và thiết kế hệ thống**: Xây dựng kiến trúc Offline-First Edge AI kết hợp dịch vụ đám mây Firebase; mô hình hóa hệ thống bằng biểu đồ UML; thiết kế tầng lưu trữ cục bộ mã hóa toàn bộ tệp (Repository Pattern, SQLCipher 4.6.1 + Android Keystore AES-256-GCM), cơ chế đồng bộ Outbox/xung đột hai chiều và xử lý chính sách AUTH-08.
 4. **Hiện thực hóa phân hệ Android**: Cài đặt các màn hình chuẩn theo hệ thống thiết kế Figma bằng React Native (TypeScript); hoàn thiện phân hệ Bác sĩ và Quản trị viên kết nối Cloud Firestore thật, xuất báo cáo PDF vật lý và đồng bộ ngoại tuyến/trực tuyến.
-5. **Thực nghiệm, đóng gói và đo lường kỹ thuật**: Đánh giá độ chính xác phân loại 3 lớp (Normal, Benign, Malignant) trên bộ dữ liệu IQ-OTH/NCCD; đối chứng sai lệch số học giữa Google Colab và Android Native; đóng gói tệp APK Release độc lập (`v1.0.20`, `versionCode 21`); kiểm thử tự động và đo kiểm thời gian suy luận kỹ thuật On-Device, tiêu thụ RAM và tính bền vững lưu trữ trên máy ảo Android x86_64 API 34 và điện thoại vật lý thật **Xiaomi Redmi Note 12 Turbo**.
+5. **Thực nghiệm, đóng gói và đo lường kỹ thuật**: Đánh giá độ chính xác phân loại 3 lớp (Normal, Benign, Malignant) trên bộ dữ liệu IQ-OTH/NCCD; đối chứng sai lệch số học giữa Google Colab và Android Native trên toàn bộ 158 ảnh tập validation; kiểm thử tổng quát hóa ngoài tập trên 6 lát cắt DICOM LIDC-IDRI có đường viền đồng thuận 4 bác sĩ; đóng gói tệp APK Release độc lập (`v1.0.22`, `versionCode 23`); kiểm thử tự động (`183/183` Jest tests, `15/15` Firestore Emulator tests) và đo kiểm trên máy ảo Android API 34 và điện thoại thật **Xiaomi Redmi Note 12 Turbo**.
 
 ### 3. Phạm vi nghiên cứu
 
@@ -120,7 +150,7 @@ Xây dựng ứng dụng di động phân hệ Android bằng React Native (Type
 - Công nghệ phát triển ứng dụng di động đa nền tảng React Native New Architecture (TypeScript) và dịch vụ đám mây Firebase.
 
 #### 3.2 Phạm vi nghiên cứu
-- **Dữ liệu**: Bộ dữ liệu ảnh CT phổi công khai **IQ-OTH/NCCD** gồm 1.190 lát cắt phân loại 3 lớp (Normal, Benign, Malignant) ở định dạng JPEG/PNG. Khóa luận tập trung phân loại ảnh lát cắt 2D, chưa xử lý khối ảnh CT 3D thể tích đầy đủ.
+- **Dữ liệu**: Bộ dữ liệu ảnh CT phổi công khai **IQ-OTH/NCCD** gồm 1.190 lát cắt phân loại 3 lớp (Normal, Benign, Malignant) ở định dạng JPEG/PNG cho huấn luyện/đối chứng trong phân phối, và bộ dữ liệu công khai **LIDC-IDRI (TCIA)** (chuyển đổi 6 lát cắt DICOM tiêu biểu theo cửa sổ phổi chuẩn `WL = -600 HU, WW = 1500 HU` kèm mặt nạ đồng thuận 4/4 bác sĩ X-quang) cho kiểm thử tổng quát hóa ngoài phân phối (OOD). Khóa luận tập trung phân loại ảnh lát cắt 2D, chưa xử lý khối ảnh CT 3D thể tích đầy đủ.
 - **Mô hình**: Kế thừa kiến trúc và trọng số đã huấn luyện của mô hình AACNN-ViT Adaptive, tập trung vào bài toán chuyển đổi mô hình, tối ưu hóa suy luận On-Device và trực quan hóa kết quả trực tiếp trên thiết bị di động (không gọi API máy chủ suy luận hay FastAPI).
 - **Nền tảng thực nghiệm**: Phân hệ Android hỗ trợ từ Android 7.0 (`minSdkVersion = 24`) đến Android 16 (`targetSdkVersion = 36`, `compileSdk = 37`). Môi trường đo kiểm: Máy ảo Android Studio Emulator (API 34) và điện thoại Android vật lý đại diện (dự kiến Xiaomi Redmi Note 12 Turbo).
 - **Phân định phạm vi chức năng ngoại tuyến và trực tuyến**:
@@ -212,11 +242,26 @@ Khóa luận chọn hướng tiếp cận **Kiến trúc Trí tuệ Nhân tạo 
   - Giao diện thân thiện, tuân thủ tiêu chuẩn y tế, hỗ trợ 2 chế độ Sáng/Tối và đa ngôn ngữ (Tiếng Việt / Tiếng Anh).
 
 ### 3.2 Mô hình hóa hệ thống
-- **Sơ đồ Use Case tổng quát**: Phân định rõ 2 tác nhân chính là **Bác sĩ (Doctor)** và **Quản trị viên (Administrator)**.
+- **Sơ đồ Use Case tổng quát**: Phân định rõ 2 tác nhân chính là **Bác sĩ (Doctor)** (8 nhóm Use Case từ UC-01 đến UC-08) và **Quản trị viên (Administrator)** (5 nhóm Use Case từ UC-09 đến UC-13), tuân thủ nghiêm ngặt ranh giới ẩn danh dữ liệu bệnh nhân `BR-OWN-03` và quy tắc cô lập `doctorId == auth.uid` (`S-01`).
+
+![Hình 3.4 — Sơ đồ Use Case tổng quát hệ thống LungCT Android](../../docs/architecture/exports/hinh_3_4_use_case_tong_quat.png)
+
+*Hình 3.4: Sơ đồ Use Case tổng quát phân tách 2 tác nhân Bác sĩ và Quản trị viên trên kiến trúc Android Offline-First Edge AI + Firebase.*
+
 - **Sơ đồ tuần tự (Sequence Diagram)**:
-  - Luồng phân tích AI On-Device ngoại tuyến: Bác sĩ chọn ảnh -> Tiền xử lý native C++ -> ONNX/LiteRT suy luận -> Hiển thị kết quả & Grad-CAM -> Lưu hồ sơ mã hóa.
-  - Luồng đồng bộ hai chiều trực tuyến: Đồng bộ hàng đợi Outbox lên Cloud Firestore/Storage khi có mạng.
-- **Sơ đồ lớp và mô hình thực thể liên kết (ERD)**: 6 thực thể chuẩn hóa gồm `AccountEntity`, `PatientEntity`, `CaseEntity`, `CTImageEntity`, `AIPredictionResultEntity`, `DoctorStatsProjection`.
+  - **Luồng phân tích AI On-Device & Grad-CAM ngoại tuyến (Hình 3.5)**: Bác sĩ chọn ảnh CT → Tiền xử lý Pillow Nearest Resample & tái chế `Bitmap` (`MEM-01`) → ONNX Runtime (`vit_cls.onnx`) → LiteRT (`fusion_model.tflite` + `gradcam_tail.tflite` pre-softmax logits) → Otsu/Flood Fill khoanh vùng phổi → Lưu kết quả mã hóa SQLCipher.
+
+![Hình 3.5 — Sơ đồ Tuần tự: Luồng suy luận AI On-Device và Grad-CAM ngoại tuyến](../../docs/architecture/exports/hinh_3_5_sequence_ai_ondevice.png)
+
+*Hình 3.5: Sơ đồ Tuần tự chi tiết luồng suy luận AI On-Device, Grad-CAM pre-softmax không Autograd và lưu trữ mã hóa SQLCipher hoàn toàn ngoại tuyến.*
+
+  - **Luồng đồng bộ hai chiều trực tuyến Offline-First (Hình 3.6)**: Pha ngoại tuyến ghi vào SQLCipher với `syncState = 'pending'` (Outbox); pha trực tuyến `SyncEngine` thực thi Push → Pull qua Cloud Firestore (`S-01`), giải quyết xung đột ưu tiên giữ bản nháp cục bộ (`AUTH-08`) và bắn thông báo Android FCM.
+
+![Hình 3.6 — Sơ đồ Tuần tự: Luồng đồng bộ hai chiều Offline-First và thông báo FCM](../../docs/architecture/exports/hinh_3_6_sequence_sync_offline_first.png)
+
+*Hình 3.6: Sơ đồ Tuần tự luồng đồng bộ dữ liệu hai chiều Offline-First (Outbox SQLCipher ↔ Cloud Firestore) kết hợp thông báo hệ thống FCM.*
+
+- **Sơ đồ lớp và mô hình thực thể liên kết (ERD)**: 6 thực thể cốt lõi chuẩn hóa gồm `AccountEntity`, `PatientEntity`, `CaseEntity`, `CTImageEntity`, `AIPredictionResultEntity`, `DoctorStatsProjection` cùng 2 thực thể mở rộng `ExportedPdfEntity` (`PDF-01`) và `SliceAnnotationEntity` (`UI-10`) được trình bày chi tiết tại Hình 3.7 (Mục 3.4).
 
 ### 3.3 Thiết kế kiến trúc tổng thể
 Hệ thống được thiết kế theo mô hình Clean Architecture đa tầng kết hợp **100% On-Device Edge AI** và các dịch vụ đám mây Firebase (xác thực, đồng bộ, thông báo đẩy). Toàn bộ sơ đồ nguồn được quản lý tại `docs/architecture/LungCT_KienTruc.drawio` và `docs/architecture/LungCT_Pipeline.drawio`:
@@ -230,7 +275,7 @@ Hệ thống được thiết kế theo mô hình Clean Architecture đa tầng 
 1. **Giải mã & Tối ưu bộ nhớ (MEM-01)**: Giải mã lát cắt CT 2D (JPG/PNG) trong vùng sandbox, trích mảng pixel gốc và gọi `bitmap.recycle()` ngay lập tức nhằm giảm đỉnh tiêu thụ RAM trước khi chạy mạng học sâu; sử dụng khóa đồng bộ `inferenceLock` chống cấp phát tensor song song khi xử lý đa lát cắt.
 2. **Tiền xử lý 2 nhánh chuẩn Pillow Nearest Resample**: Cài đặt trực tiếp thuật toán lấy mẫu Nearest Neighbour khớp tuyệt đối với Pillow (`Geometry.c`), xuất đồng thời tensor ViT `(1, 3, 224, 224)` và tensor CNN `(1, 512, 512, 3)` định dạng Float32.
 3. **Suy luận lai Adaptive AACNN-ViT**: Chạy ONNX Runtime Mobile (`vit_cls.onnx`) trích vector CLS 768 chiều, hợp nhất cùng nhánh ResNet50 trong LiteRT (`fusion_model.tflite`, biến thể multi-output từ run `20261122T082142_409115Z`) để xuất đồng thời phân phối xác suất 3 lớp `[0: Benign, 1: Malignant, 2: Normal]` và activation map `conv5_block3_out` ($16 \times 16 \times 2048$).
-4. **Grad-CAM giải tích – số học không cần Autograd**: Dùng mô hình đuôi `gradcam_tail.tflite` tính sai phân trung tâm ($\epsilon = 10^{-3}$) trên 256 chiều `cnn_tok` để tìm vector gradient $\mathbf{v}_{\text{grad}}$, lan truyền ngược qua ma trận trọng số $W_1, W_0$ kết hợp đạo hàm ReLU, nội suy song tuyến và ánh xạ bảng màu **Jet LUT 256** (độ trễ ~80–130 ms).
+4. **Grad-CAM giải tích – số học không cần Autograd (Pre-softmax Logits)**: Dùng mô hình đuôi `gradcam_tail.tflite` xuất đầu ra **pre-softmax logits** (`9.206.868 bytes`, SHA-256 `00715b9a...`) tính sai phân trung tâm ($\epsilon = 10^{-3}$) trên 256 chiều `cnn_tok` để tìm vector gradient $\mathbf{v}_{\text{grad}}$ — loại bỏ hoàn toàn hiện tượng bão hòa Softmax (`ZERO_CAM`) ngay cả khi điểm số lớp đạt `1.000000` — sau đó lan truyền ngược qua ma trận trọng số $W_1, W_0$ (`gradcam_weights.bin`) kết hợp đạo hàm ReLU, nội suy song tuyến và ánh xạ bảng màu **Jet LUT 256**.
 5. **Phân đoạn phổi (Otsu + Flood Fill) & Khoanh vùng nghi ngờ**: Tách mặt nạ nhu mô phổi bằng ngưỡng hóa Otsu + Flood Fill biên + phép biến đổi hình thái học (Open/Close) để vẽ viền phổi xanh lá; giao bản đồ nhiệt ($\text{CAM} \ge 50\%$) với mặt nạ phổi để trích xuất các thành phần liên thông (*Connected Components*), vẽ hộp bao tổn thương và xuất tọa độ định lượng $[x, y, w, h]$, $CAM_{\max}$, diện tích (pixel & tỷ lệ %).
 6. **Hiển thị đa chế độ, Ghi chú thủ công (UI-10) & Xuất báo cáo PDF-01**: Hỗ trợ 3 chế độ xem di động (`Ảnh gốc` · `Grad-CAM` · `Vùng nghi ngờ`), thao tác Pinch-to-Zoom (1.0x–4.0x), Pan, ghim ghi chú thủ công của bác sĩ tách biệt với vùng AI gợi ý, và xuất báo cáo PDF cục bộ chuẩn lâm sàng.
 
@@ -243,6 +288,10 @@ Hệ thống được thiết kế theo mô hình Clean Architecture đa tầng 
 ![Hình 3.3 — Kiến trúc bảo mật lưu trữ SQLCipher, đồng bộ Offline-First và thông báo FCM](../../docs/architecture/exports/hinh_3_3_luu_tru_dong_bo_fcm.png)
 
 *Hình 3.3: Mô hình bảo mật lưu trữ cục bộ hai tầng (Android Keystore + SQLCipher 4.6.1), đồng bộ Outbox Offline-First và thông báo đẩy FCM.*
+
+![Hình 3.7 — Sơ đồ Thực thể Liên kết (ERD) hệ thống lưu trữ LungCT](../../docs/architecture/exports/hinh_3_7_erd_luu_tru_du_lieu.png)
+
+*Hình 3.7: Sơ đồ Thực thể Liên kết (ERD) chuẩn hóa 6 thực thể cốt lõi cùng 2 thực thể mở rộng (`ExportedPdfEntity`, `SliceAnnotationEntity`) cô lập theo `ownerId`.*
 
 - **Kiến trúc CSDL SQLite quan hệ kết hợp mã hóa toàn bộ tệp nhị phân cấp trang (SQLCipher Architecture)**:
   - Do yêu cầu bảo toàn dữ liệu y tế, tránh nghẽn RAM khi nạp toàn bộ mảng JSON lớn của AsyncStorage, hệ thống thiết kế cơ sở dữ liệu SQLite quan hệ chuẩn hóa tại đường dẫn cô lập `/data/data/com.anonymous.mobile/databases/lungct_secure_{ownerId}.db`.
@@ -329,23 +378,40 @@ Giao diện ứng dụng được thiết kế bám sát 59 khung thiết kế F
    - **Firebase Cloud Messaging (`FCM-01` — Gói Spark miễn phí)**: Cài đặt dịch vụ Native Android `LungCtMessagingService.kt`, cầu nối `LungCtNotificationsModule.kt` (xin quyền `POST_NOTIFICATIONS` trên Android 13+, lấy FCM Device Token thật lưu vào `users/{uid}`) và `fcmService.ts` nhận đẩy từ Firebase Console cùng thông báo hệ thống khi hoàn tất đồng bộ Outbox.
    - *Phân định phạm vi*: Firebase **tuyệt đối không tham gia suy luận AI hay sinh Grad-CAM**. Hạng mục sao lưu tệp ảnh/PDF lên Firebase Cloud Storage được dự kiến mở rộng khi nâng cấp gói cước Blaze.
 
-### 4.4 Cấu hình, đóng gói và phát hành ứng dụng Android (`v1.0.20`)
-- Thiết lập cấu hình `mobile/android/app/build.gradle` với `applicationId = "com.anonymous.mobile"`, `versionCode = 21`, `versionName = "1.0.20"`, `minSdkVersion = 24`, `targetSdkVersion = 36`, `compileSdkVersion = 37`, bật `noCompress 'tflite', 'onnx', 'data', 'bin'` và `useLegacyPackaging = true`, tích hợp `com.google.gms:google-services:4.4.2` + `firebase-bom:33.7.0` + `firebase-messaging`.
+### 4.4 Cấu hình, đóng gói, tăng cường bảo mật và phát hành ứng dụng Android (`v1.0.22`)
+- Thiết lập cấu hình `mobile/android/app/build.gradle` (và bản mẫu tái tạo `mobile/native-templates/android/build.gradle`) với `applicationId = "com.anonymous.mobile"`, `versionCode = 23`, `versionName = "1.0.22"`, `minSdkVersion = 24`, `targetSdkVersion = 36`, `compileSdkVersion = 37`, bật `noCompress 'tflite', 'onnx', 'data', 'bin'` và `useLegacyPackaging = true`, tích hợp `com.google.gms:google-services:4.4.2` + `firebase-bom:33.7.0` + `firebase-messaging`.
 - Bổ sung thư viện `net.zetetic:sqlcipher-android:4.6.1@aar`, `androidx.sqlite:sqlite:2.4.0` và nạp `System.loadLibrary("sqlcipher")` trong `MainApplication.kt`.
 - Đồng bộ chính xác runtime `com.microsoft.onnxruntime:onnxruntime-android:1.31.1` nhằm giải quyết dứt điểm lỗi liên kết động `UnsatisfiedLinkError: OrtGetApiBase@VERS_1.31.0` do khác biệt phiên bản với `libonnxruntime.so` (1.31.1) nhúng kèm.
 - Khắc phục triệt để lỗi giới hạn độ dài đường dẫn 260 ký tự (`MAX_PATH`) của CMake/Ninja trên Windows bằng cách cấu hình `buildStagingDirectory` ngắn (`%TEMP%\lct_cxx\<subproject>`) trong `mobile/android/build.gradle` trước plugin root, đồng thời đồng bộ bản mẫu này sang `mobile/native-templates/android/root-build.gradle`.
-- Đồng bộ đầy đủ `AndroidManifest.xml` (quyền `android.permission.CAMERA`, truy vấn `IMAGE_CAPTURE`, cấu hình `androidx.core.content.FileProvider` `${applicationId}.fileprovider`) và `res/xml/file_paths.xml` giữa `mobile/native-templates/android/` và `mobile/android/`.
-- Đóng gói thành công bản phát hành độc lập **`mobile/android/app/build/outputs/apk/release/app-release.apk`** **v1.0.20 (`versionCode 21`)** qua `./gradlew assembleRelease` (`BUILD SUCCESSFUL`, 636 tasks; sao lưu bàn giao tại `release/android/LungCT_v1.0.20_release.apk`):
-  - **Dung lượng tệp**: `584,809,688` bytes (**557.72 MiB / 584.81 MB**).
-  - **Mã băm SHA-256**: `3CABC4A25FF60BDA9D2CD1D5308891A5C6C820F9D4D07C178C05838C4B036809`.
-  - **Chữ ký số**: Xác thực thành công APK Signature Scheme v2 (`CN=Android Debug`, SHA-256 `fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c`), bảo toàn khóa ký để cài đè cập nhật mượt mà trên thiết bị đã cài bản trước.
-  - **Thành phần bên trong APK**: Chứa đầy đủ các tệp trọng số AI lưu dưới dạng không nén (`STORED`) trong `assets/models/` (`vit_cls.onnx`, `vit_cls.onnx.data`, `fusion_model.tflite`, `gradcam_tail.tflite`, `gradcam_weights.bin`), bundle Hermes bytecode `assets/index.android.bundle`, cấu hình Firebase `google-services.json`, dịch vụ đẩy `LungCtMessagingService` và thư viện native cho cả 4 kiến trúc (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`) gồm `libonnxruntime.so`, `libNitroTflite.so`, `libsqlcipher.so`, `libhermesvm.so`.
+- **Triển khai 5 bản vá tăng cường bảo mật & hoàn thiện bản phát hành (`v1.0.21` → `v1.0.22`)**:
+  - **S-01 (Firestore Security Rules)**: Siết chặt `infra/firebase/firestore.rules` theo điều kiện cô lập `doctorId == request.auth.uid` trên cả hai collection `patients` và `cases` (chỉ bác sĩ chủ sở hữu đang `active` được đọc/ghi; Quản trị viên chỉ đọc thống kê tổng hợp), đồng thời sửa truy vấn `patients` trong `syncEngine.ts` dùng đúng trường `doctorId`. Kiểm chứng trên **Firebase Firestore Emulator đạt 15/15 ca kiểm thử PASS** (`tests/security/firestore_rules_emulator.test.mjs`) và đã triển khai (Publish) trực tiếp lên dự án Cloud Firestore `lungct1`.
+  - **S-02 (Loại bỏ mật khẩu dự phòng mặc định)**: Xóa hoàn toàn fallback `'password123'` trong `authService.ts` và bổ sung unit tests chặn đăng nhập/đăng ký khi thiếu mật khẩu hợp lệ.
+  - **S-03 (Gỡ quyền vẽ đè cửa sổ bản Release)**: Loại bỏ `android.permission.SYSTEM_ALERT_WINDOW` khỏi bản Release APK bằng `tools:node="remove"` trong `mobile/android/app/src/release/AndroidManifest.xml` (đồng bộ sang `mobile/native-templates/android/release-AndroidManifest.xml`).
+  - **S-05 (Xóa triệt để tệp sao lưu văn bản rõ)**: Cập nhật `NativeCryptoVaultModule.kt` mã hóa trực tiếp bản sao lưu thành `.encrypted.bak` (AES-256-GCM qua Android Keystore) và ghi đè xóa sạch mọi tệp `.plaintext.bak` cũ.
+  - **S-09 (Tắt sao lưu ADB/Cloud tự động)**: Đặt `android:allowBackup="false"` trong `AndroidManifest.xml` để ngăn trích xuất dữ liệu y tế qua `adb backup`.
+  - **Hoàn thiện giao diện chính thức (`v1.0.22`)**: Loại bỏ toàn bộ thông báo mô phỏng/đang phát triển còn sót, nối trực tiếp Thùng rác (`TrashScreen`) từ tab Tôi, nối Chia sẻ ảnh lát cắt đơn qua `expo-sharing` kèm cảnh báo PHI, lưu/đọc Nhật ký thao tác quản trị (`auditLogs`) trực tiếp trên Cloud Firestore, nối Đổi mật khẩu Quản trị viên qua Firebase Auth, khôi phục phiên ngoại tuyến từ cache an toàn (không lưu mật khẩu), và sử dụng độ trễ suy luận thực tế (`durationMs`) trong phiếu PDF-01 thay cho giá trị cố định.
+- Đóng gói thành công bản phát hành độc lập **`mobile/android/app/build/outputs/apk/release/app-release.apk`** **v1.0.22 (`versionCode 23`)** qua `./gradlew assembleRelease` (`BUILD SUCCESSFUL` trong 3 phút 6 giây, 636 tasks; sao lưu bàn giao tại `release/android/LungCT_v1.0.22_release.apk`):
+  - **Dung lượng tệp**: `584,824,352` bytes (**557.73 MiB / 584.82 MB**).
+  - **Mã băm SHA-256**: `D0B59A9B46E93F07839098D937BB39BD69548E311DA288EB7DCBB7C7E49657FC`.
+  - **Xác minh `aapt2`**: `package='com.anonymous.mobile'`, `versionCode='23'`, `versionName='1.0.22'`, `allowBackup=false`, **0 quyền `SYSTEM_ALERT_WINDOW`**.
+  - **Thành phần trọng số AI bên trong APK (`STORED` không nén trong `assets/models/`)**: `vit_cls.onnx` + `vit_cls.onnx.data`, `fusion_model.tflite` (`110,005,844 bytes`, SHA-256 `a5e5f746...`), `gradcam_tail.tflite` pre-softmax logits (`9,206,868 bytes`, SHA-256 `00715b9a...`), `gradcam_weights.bin` (`4,718,592 bytes`), cùng bundle Hermes bytecode `assets/index.android.bundle`, cấu hình Firebase `google-services.json`, dịch vụ đẩy `LungCtMessagingService` và thư viện native cho cả 4 kiến trúc (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`).
 
 ### 4.5 Thực nghiệm và đo lường kết quả
 
 #### A. Kết quả kiểm thử tĩnh và kiểm thử tự động (TypeScript, Lint, Jest)
 - **Kiểm tra kiểu TypeScript (`npm run typecheck`)**: Đạt **0 lỗi** trên toàn bộ dự án.
-- **Kiểm tra bộ unit/integration test (`npm test -- --runInBand`)**: Toàn bộ hệ thống vượt qua **21/21 test suites** với **181/181 test cases thành công (100%)** trong môi trường Jest sandbox, bao gồm các ca kiểm thử về Cascade Soft-Delete, Restore Case, tổng hợp ưu tiên Ác tính đa lát cắt, lưu trữ mã hóa ghi chú thủ công của bác sĩ (`multiSliceAndAnnotations.test.ts`), đăng ký thông báo đẩy FCM (`fcmService.test.ts`) và xuất PDF-01 nâng cao.
+- **Kiểm tra bộ unit/integration test (`npm test -- --watchAll=false`)**: Toàn bộ hệ thống vượt qua **21/21 test suites** với **183/183 test cases thành công (100%)** trong môi trường Jest sandbox, bao gồm các ca kiểm thử về chặn mật khẩu mặc định (S-02), Cascade Soft-Delete, Restore Case, tổng hợp ưu tiên Ác tính đa lát cắt, lưu trữ mã hóa ghi chú thủ công của bác sĩ (`multiSliceAndAnnotations.test.ts`), đăng ký thông báo đẩy FCM (`fcmService.test.ts`) và xuất PDF-01 nâng cao.
+- **Kiểm thử quy tắc bảo mật Cloud Firestore trên Firebase Emulator thật (`tests/security/firestore_rules_emulator.test.mjs`)**: Vượt qua **15/15 kịch bản bảo mật (100%)** trên 5 vai trò/trạng thái (2 bác sĩ đang hoạt động độc lập, 1 bác sĩ bị khóa, 1 quản trị viên, 1 người dùng chưa đăng nhập), xác nhận cô lập tuyệt đối theo `doctorId == request.auth.uid` (Bảng 4.4).
+
+*Bảng 4.4: Tổng hợp 5 bản vá bảo mật triển khai và kiểm chứng từ `v1.0.21` đến `v1.0.22`.*
+
+| Mã | Hạng mục bảo mật | Giải pháp kỹ thuật đã triển khai | Kết quả kiểm chứng |
+| :--- | :--- | :--- | :--- |
+| **S-01** | Cô lập dữ liệu Firestore | Siết `firestore.rules` theo `doctorId == auth.uid` cho `patients`/`cases`; sửa query `syncEngine.ts` | **PASS 15/15** trên Emulator & **đã Publish lên `lungct1`** |
+| **S-02** | Xóa mật khẩu mặc định | Gỡ fallback `'password123'` trong `authService.ts` | **PASS** 2 unit test mới (`183/183` Jest PASS) |
+| **S-03** | Gỡ quyền vẽ đè cửa sổ | Loại `SYSTEM_ALERT_WINDOW` khỏi Release APK (`tools:node="remove"`) | **PASS** (`aapt2 dump badging`: 0 quyền) |
+| **S-05** | Bảo vệ sao lưu SQLCipher | Mã hóa trực tiếp `.encrypted.bak` (AES-256-GCM) & xóa `.plaintext.bak` | **PASS** (đồng bộ cả `android` & `native-templates`) |
+| **S-09** | Chặn sao lưu ADB tự động | Thiết lập `android:allowBackup="false"` trong `AndroidManifest.xml` | **PASS** (`aapt2 dump xmltree`: `allowBackup=false`) |
   - Tích hợp dịch vụ mới: `authService.test.ts` (xác thực Firebase & khôi phục mật khẩu), `syncEngine.test.ts` (đồng bộ Outbox & xử lý xung đột), `pdfReportService.test.ts` (kết xuất HTML/PDF đính kèm ảnh vùng nghi ngờ & bảng tọa độ), `fcmService.test.ts` (FCM Device Token & thông báo hệ thống).
   - Giao diện, điều hướng, i18n, Theme, Dev Audit: `authNavigation.test.tsx`, `doctorTabs.test.tsx`, `doctorDetailScreens.test.tsx`, `adminScreens.test.tsx`, `components.test.tsx`, `theme.test.ts`, `icons.test.ts`, `i18n.test.ts`, `settingsStorage.test.ts`, `sourceAudit.test.ts`.
   - AI & Lưu trữ mã hóa: `onDevicePipeline.test.ts`, `localStorageService.test.ts`, `patientRepository.test.ts`, `caseRepository.test.ts`, `multiSliceAndAnnotations.test.ts`, `sqliteMigration.test.ts`, `sqlcipherVault.test.ts`.
@@ -379,7 +445,7 @@ Thực nghiệm đo lường thời gian suy luận kỹ thuật trên môi trư
      - Dùng công cụ `strings` quét các chuỗi nhạy cảm trên tệp CSDL SQLite:
        `adb shell "strings /data/data/com.anonymous.mobile/databases/lungct_secure_usr_doc_01.db | grep -iE 'Bui_Duc|Nguyen|Minh|Le_Van'"`
      - **Kết quả: Không tìm thấy các chuỗi được dò trong tệp DB bằng lệnh đã chạy**, phản ánh các trang đĩa đã được SQLCipher mã hóa khối AES-256-CBC.
-     - *Lưu ý an toàn quan trọng*: Tệp sao lưu kho cũ `lungct_secure_usr_doc_01.db.plaintext.bak` được tạo trong quá trình di chuyển **vẫn ở dạng văn bản rõ (chưa mã hóa)**; do đó cần có quy trình mã hóa sao lưu bổ sung (`.encrypted.bak`) hoặc xóa an toàn sau khi nghiệm thu đối chiếu.
+     - *Cập nhật khắc phục S-05 (`v1.0.21`–`v1.0.22`)*: Tồn đọng tệp sao lưu văn bản rõ `.plaintext.bak` ở đợt kiểm nghiệm máy ảo đầu tiên đã được khắc phục hoàn toàn trong `NativeCryptoVaultModule.kt` bằng cách mã hóa trực tiếp sang `lungct_secure_{ownerId}.db.encrypted.bak` (AES-256-GCM qua Android Keystore) và ghi đè/xóa sạch tệp `.plaintext.bak` cũ.
   4. **Kiểm tra nghiệp vụ UI và bảo vệ tệp ảnh CT trong vùng Sandbox**:
      - Mở danh sách bệnh nhân trên giao diện: Toàn bộ danh sách 7 bệnh nhân (`BN-2026-SQLITE · Bui_Duc_SQLite`, `BN-2026-888 · Le_Van_Sua_Da_Cap_Nhat`, `BN-000126 · Phạm Thị Dung`, v.v.) hiển thị từ CSDL SQLCipher.
      - **Cơ chế bảo vệ ảnh CT trong vùng lưu trữ**: Các tệp ảnh CT lưu tại thư mục nội bộ của ứng dụng (`/data/user/0/com.anonymous.mobile/files/`) **chưa được mã hóa riêng từng tệp**, mà hiện tại được bảo vệ thông qua cơ chế phân quyền bảo mật thư mục sandbox của hệ điều hành Linux/Android (chỉ UID của ứng dụng mới có quyền truy cập).
@@ -445,59 +511,145 @@ Thực nghiệm đo lường thời gian suy luận kỹ thuật trên môi trư
      - **Mức tiêu thụ RAM khi khởi động bản `v1.0.20`**: `TOTAL PSS = 167.5 MB` (`Native Heap: 30.3 MB`, `Dalvik Heap: 18.5 MB`, `Graphics: 46.1 MB`); giao diện Trang chủ hiển thị badge **`On-Device FP32`** sạch hoàn toàn nhãn mô phỏng.
 - **Minh chứng thực nghiệm phần cứng**: Toàn bộ ảnh chụp màn hình kiểm chứng đã được thu thập và lưu trữ tại `docs/evidence/real_device/` (`screen_ai_result.png`, `screen_after_dismiss.png`, `screen_pdf_state.png`, `screen_sync_state.png`, `screen_admin_doctors.png`, `screen_admin_stats.png`, `v1_0_20_launch.png`, `v1_0_20_home.png`).
 
+#### E. Kiểm chứng tương đương số học 158 ảnh Validation & Kiểm thử tổng quát hóa ngoài phân phối (IQ-OTH/NCCD & LIDC-IDRI) trên `v1.0.21`
+Để đánh giá toàn diện cả **độ trung thực số học của tầng triển khai On-Device** lẫn **năng lực tổng quát hóa thực tế của trọng số mô hình trên dữ liệu ngoài tập huấn luyện**, khóa luận tiến hành 3 thực nghiệm định lượng độc lập:
+
+1. **Đối chiếu tương đương số học trên toàn bộ 158 ảnh tập Validation IQ-OTH/NCCD** (`ai/conversion/evaluate_val158_parity.py` → `ai/conversion/parity_val158.json`):
+
+*Bảng 4.5: Đối chiếu tương đương số học giữa Google Colab (run `20261122T082142_409115Z`) và mô hình On-Device (ONNX + LiteRT) trên 158 ảnh tập Validation IQ-OTH/NCCD.*
+
+| Chỉ tiêu đánh giá | Google Colab (Keras/PyTorch gốc) | On-Device (ViT ONNX + Fusion LiteRT) | Kết luận đối chiếu |
+| :--- | :---: | :---: | :--- |
+| **Số mẫu đánh giá** | 158 ảnh (chưa dùng huấn luyện) | 158 ảnh (cùng tệp đầu vào) | Tập validation cố định (`manifest 915862cbad18...`) |
+| **Tỷ lệ khớp nhãn dự đoán** | Chuẩn đối chứng | **158 / 158 (100,00%)** | Khớp tuyệt đối 100% không sai lệch nhãn nào |
+| **Độ chính xác so với nhãn bác sĩ** | **153 / 158 (96,84%)** | **153 / 158 (96,84%)** | Bảo toàn nguyên vẹn độ chính xác mô hình gốc |
+| **Sai lệch điểm tuyệt đối lớn nhất ($\max |\Delta \text{score}|$)** | — | **`5,35 × 10⁻³`** ($\le 0,01$) | Đạt chuẩn sai số chuyển đổi FP32 |
+| **Sai lệch điểm trung bình ($\text{mean } |\Delta \text{score}|$)** | — | **`9,96 × 10⁻⁵`** | Độ ổn định số học rất cao |
+
+2. **Hiệu quả khắc phục triệt để lỗi bão hòa Grad-CAM (`ZERO_CAM`) bằng đầu ra Pre-softmax Logits**:
+   - Trên phiên bản đối chứng `v1.0.20`, `gradcam_tail.tflite` xuất xác suất sau hàm Softmax nên khi mô hình rất tự tin (`score = 1.000000`), đạo hàm tiến về $0$ khiến **6/6 ảnh IQ kiểm thử ban đầu đều rơi vào `ZERO_CAM`**.
+   - Sau khi xuất lại `gradcam_tail.tflite` theo đầu ra **pre-softmax logits** (`9.206.868 B`, sai lệch `|softmax(logits) - orig| = 0.00e+00`) ở `v1.0.21`: kiểm chứng Python (`gradcam_parity_report.json`) đạt **3/3 PASS** (`max_diff ≤ 0,0012` kể cả `Malignant score = 1,000000`), và trên điện thoại thật Xiaomi **10/10 ảnh chạy trên `v1.0.21` (4 ảnh IQ Benign/Malignant + 6 ảnh LIDC-IDRI) đều đạt `gradcamStatus = PASS` (0% `ZERO_CAM`)**.
+
+*Bảng 4.6: Đối chứng hiệu quả sửa lỗi bão hòa `ZERO_CAM` trên điện thoại thật Xiaomi Redmi Note 12 Turbo.*
+
+| Mã ảnh | `v1.0.20` (post-softmax) | `v1.0.21` (pre-softmax logits) | Cải thiện thực nghiệm |
+| :--- | :--- | :--- | :--- |
+| `IQ-B1` (`Bengin case (55)`) | `ZERO_CAM` (0 vùng) | **`PASS`** — 1 vùng `[189, 137, 31, 59]`, `CAM max = 0,84` | Hết `ZERO_CAM`, khoanh đúng vùng chú ý trong phổi phải |
+| `IQ-M1` (`Malignant case (10)`) | `ZERO_CAM` (0 vùng) | **`PASS`** (0 vùng do điểm nóng ở thành ngực ngoài) | Hết `ZERO_CAM` dù `score = 1,000`, lộ rõ shortcut learning |
+| `IQ-M2` (`Malignant case (536)`) | `ZERO_CAM` (0 vùng) | **`PASS`** (0 vùng do điểm nóng ở thành ngực ngoài) | Hết `ZERO_CAM` dù `score = 1,000`, lộ rõ shortcut learning |
+
+3. **Kiểm thử tổng quát hóa 12 ảnh thật trên Xiaomi (`v1.0.21`), gán phổi trái/phải và đối chiếu đường viền 4 bác sĩ LIDC-IDRI** (`tests/kiem_thu_tong_quat_hoa/ket_qua_kiem_thu.md`, `phan_tich_vung.py`):
+   - **Bộ 6 ảnh trong phân phối (IQ-OTH/NCCD)**: 5 ảnh thuộc tập `test` (`IQ-B1`, `IQ-M1`, `IQ-M2`, `IQ-N1`, `IQ-N2`) + 1 ảnh thuộc tập `validation` chưa từng huấn luyện (`IQ-B2`: `Bengin case (114).jpg`).
+   - **Bộ 6 ảnh ngoài phân phối (LIDC-IDRI / TCIA)**: trích xuất từ 4 chuỗi CT DICOM (cửa sổ phổi chuẩn `WL = -600 HU, WW = 1500 HU`, kích thước `512×512`) kèm nhãn chẩn đoán mô bệnh học (`tcia-diagnosis-data-2012-04-20.xls`) và mặt nạ đồng thuận **4/4 bác sĩ X-quang** (`LIDC-AT1` u 30,01 mm phổi phải, `LIDC-AT2` u 23,96 mm phổi trái, `LIDC-LT1` nốt lành 17,10 mm phổi phải, `LIDC-LT2` nốt lành 22,53 mm phổi trái, cùng 2 lát bình thường `LIDC-BT1`/`LIDC-BT2` cách mọi nốt $\ge 57,5\text{ mm}$ và $\ge 72,5\text{ mm}$).
+   - **Tự động gán vị trí phổi trái/phải theo quy ước giải phẫu CT** (`phan_tich_vung.py` tái lập thuật toán Otsu + Flood Fill, tách sạch 2 thành phần lá phổi trên 12/12 ảnh: nửa trái ảnh = **phổi phải**, nửa phải ảnh = **phổi trái**).
+
+*Bảng 4.7: Tổng hợp kiểm thử thực nghiệm 12 ảnh thật trên Xiaomi Redmi Note 12 Turbo (`v1.0.21`) kèm phân tích vị trí phổi và đối chiếu đường viền đồng thuận 4 bác sĩ.*
+
+| Mã | Nguồn | Nhãn BS (GT) | App dự đoán | Đúng/Sai | Thời gian | Grad-CAM | Vị trí vùng nghi ngờ (quy ước CT) | Đối chiếu đường viền 4 BS (IoU / Tâm) |
+| :--- | :--- | :--- | :--- | :---: | :---: | :---: | :--- | :--- |
+| `IQ-B1` | IQ (`test`) | Benign | **Benign** | **Đúng** | 3367 ms *(cold)* | `PASS` | **Vùng 1: phổi phải** (`CAM 0,84`) | Không đánh giá *(IQ không có tọa độ u)* |
+| `IQ-B2` | IQ (`val`) | Benign | **Benign** | **Đúng** | 1969 ms | `PASS` | **Vùng 1: phổi phải** (`CAM 0,74`) | Không đánh giá *(IQ không có tọa độ u)* |
+| `IQ-M1` | IQ (`test`) | Malignant | **Malignant** | **Đúng** | 2038 ms | `PASS` | 0 vùng *(CAM ở rìa thành ngực)* | Không đánh giá *(IQ không có tọa độ u)* |
+| `IQ-M2` | IQ (`test`) | Malignant | **Malignant** | **Đúng** | 2016 ms | `PASS` | 0 vùng *(CAM ở rìa thành ngực)* | Không đánh giá *(IQ không có tọa độ u)* |
+| `IQ-N1` | IQ (`test`, `v1.0.20`) | Normal | **Normal** | **Đúng** | 1802 ms | `ZERO_CAM` | 0 vùng *(Normal)* | Không đánh giá *(IQ không có tọa độ u)* |
+| `IQ-N2` | IQ (`test`, `v1.0.20`) | Normal | **Normal** | **Đúng** | 1765 ms | `ZERO_CAM` | 0 vùng *(Normal)* | Không đánh giá *(IQ không có tọa độ u)* |
+| `LIDC-AT1` | LIDC-IDRI | Malignant *(u 30,01 mm)* | **Malignant** | **Đúng** | 1955 ms | `PASS` | 0 vùng | **LỆCH** — 0 vùng (`IoU=0,000`; nốt BS ở phổi phải) |
+| `LIDC-AT2` | LIDC-IDRI | Malignant *(u 23,96 mm)* | **Malignant** | **Đúng** | 2047 ms | `PASS` | 0 vùng | **LỆCH** — 0 vùng (`IoU=0,000`; nốt BS ở phổi trái) |
+| `LIDC-LT1` | LIDC-IDRI | Benign *(nốt 17,10 mm)* | **Malignant** | **Sai** | 1893 ms | `PASS` | 0 vùng | **LỆCH** — 0 vùng (`IoU=0,000`; nốt BS ở phổi phải) |
+| `LIDC-LT2` | LIDC-IDRI | Benign *(nốt 22,53 mm)* | **Malignant** | **Sai** | 1814 ms | `PASS` | 0 vùng | **LỆCH** — 0 vùng (`IoU=0,000`; nốt BS ở phổi trái) |
+| `LIDC-BT1` | LIDC-IDRI | Normal *(≥57,5 mm)* | **Malignant** | **Sai** | 2180 ms | `PASS` | **Vùng 1: phổi phải; Vùng 2: phổi trái** | **LỆCH** — Dương tính giả (2 vùng rốn phổi) |
+| `LIDC-BT2` | LIDC-IDRI | Normal *(≥72,5 mm)* | **Malignant** | **Sai** | 2167 ms | `PASS` | **Vùng 1: phổi phải; Vùng 2: phổi trái** | **LỆCH** — Dương tính giả (2 vùng rốn phổi) |
+
+![Hình 4.1 — Đối chiếu vị trí vùng nghi ngờ trên ảnh IQ-B1 (phổi phải theo quy ước CT)](../../tests/kiem_thu_tong_quat_hoa/screenshots/IQ-B1_doichieu.png)
+
+*Hình 4.1: Đối chiếu mặt nạ phân tách phổi phải/phổi trái và vùng nghi ngờ #1 trên `IQ-B1` (`Bengin case (55).jpg`).*
+
+![Hình 4.2 — Đối chiếu đường viền đồng thuận 4 bác sĩ trên LIDC-AT1](../../tests/kiem_thu_tong_quat_hoa/screenshots/LIDC-AT1_doichieu.png)
+
+*Hình 4.2: Đối chiếu trên `LIDC-AT1` (u ác tính 30,01 mm phổi phải) — đỉnh Grad-CAM lệch ra thành ngực nên bộ lọc phổi không vẽ khung giả (`IoU = 0,000`).*
+
+![Hình 4.3 — Đối chiếu đường viền đồng thuận 4 bác sĩ trên LIDC-AT2](../../tests/kiem_thu_tong_quat_hoa/screenshots/LIDC-AT2_doichieu.png)
+
+*Hình 4.3: Đối chiếu trên `LIDC-AT2` (u ác tính 23,96 mm phổi trái) — minh chứng hiện tượng Shortcut Learning trên dữ liệu ngoài tập.*
+
+![Hình 4.4 — Đối chiếu dương tính giả trên lát cắt bình thường LIDC-BT1](../../tests/kiem_thu_tong_quat_hoa/screenshots/LIDC-BT1_doichieu.png)
+
+*Hình 4.4: Đối chiếu trên lát bình thường `LIDC-BT1` — ứng dụng khoanh 2 vùng đối xứng ở cả hai lá phổi rơi đúng vào mạch máu rốn phổi bình thường (dương tính giả do lệch miền).*
+
+- **Phân tích khoa học trung thực rút ra từ thực nghiệm 12 ảnh**:
+  1. **Tầng triển khai Android hoạt động chính xác 100% theo mô hình gốc**: khớp **158/158 (100%)** với Google Colab trên tập validation IQ-OTH/NCCD, **6/6** trên thiết bị thật với IQ-OTH/NCCD, độ trễ warm ổn định **`1,81–2,18 giây/ảnh`** và **0% `ZERO_CAM`** trên `v1.0.21`.
+  2. **Hiện tượng Lệch miền dữ liệu (Domain Shift)**: Do trọng số mô hình gốc chỉ được huấn luyện đơn nguồn trên IQ-OTH/NCCD (ảnh JPG mất cân bằng lớp ~51% Malignant, một dòng máy chụp Siemens SOMATOM), khi gặp ảnh DICOM LIDC-IDRI (khác thiết bị, cửa sổ phổi `WL=-600/WW=1500`, vòng nền FOV tròn rõ nét), mô hình dự đoán cả **6/6 ảnh LIDC là Malignant** (chỉ khớp nhãn bác sĩ **2/6**).
+  3. **Hiện tượng Học đường tắt (Shortcut Learning) & Ý nghĩa thực tế của vùng khoanh**: Trên 4 lát LIDC có nốt thật, đỉnh bản đồ nhiệt Grad-CAM rơi ra viền ngoài thành ngực (**0/4 trùng nốt, `IoU = 0,000`**); bộ lọc mặt nạ phổi đã phát huy vai trò an toàn khi chủ động chặn vẽ khung sai chỗ. Ngược lại, trên 2 lát bình thường (`LIDC-BT1`, `LIDC-BT2`), app khoanh 2 vùng đối xứng tại **hai bên mạch máu rốn phổi bình thường** — khẳng định rõ ràng bằng thực nghiệm rằng *khung vùng nghi ngờ chỉ là vùng chú ý tham khảo của mô hình phân loại cấp ảnh, tuyệt đối không phải chẩn đoán xác nhận khối u ác tính*.
+
 ### 4.6 Đánh giá kết quả và đối sánh phạm vi đề tài
 Phân tích giải pháp kỹ thuật đã triển khai chính thức trên Android (**Dương Hải Đăng**) và đối chiếu với Đề cương chi tiết đã duyệt:
 
 | Tiêu chí | Phân hệ Android (Phạm vi chính thức hiện tại) | Ghi chú đối sánh kiến trúc |
 | :--- | :--- | :--- |
 | **Sinh viên thực hiện** | **Dương Hải Đăng** (MSSV: 49.01.103.020) | Toàn bộ phạm vi Android On-Device |
-| **Nền tảng mục tiêu** | `minSdk 24` / `targetSdk 36` / `compileSdk 37` | Đóng gói độc lập `app-release.apk` **v1.0.20 (`versionCode 21`)** |
-| **Runtime AI On-Device** | ONNX Runtime (`1.31.1`) + LiteRT (`1.4.0`) C++/Kotlin | Chạy 100% trực tiếp trên thiết bị, không API suy luận |
-| **Giải thích & Khoanh vùng** | **Grad-CAM Native không Autograd + Otsu/Flood Fill + Bounding Box** | Khớp số học Google Colab Mục 24 & 28, tái chế Bitmap MEM-01 |
-| **Khảo sát & Ghi chú CT** | **3 chế độ xem + Pinch-to-Zoom (1x–4x) + Ghi chú thủ công bác sĩ (UI-10)** | Ghim bác sĩ tách biệt hoàn toàn vùng AI gợi ý |
-| **Cơ sở dữ liệu cục bộ** | **SQLCipher 4.6.1 (Page-level AES-256)** | Bảo vệ dữ liệu ngoại tuyến trên đĩa (0 byte plaintext) |
-| **Quản lý khóa an toàn** | Android Keystore System (AES-256-GCM + `KeyInfo` Hardware Audit) | Chặt chẽ, không fallback mã hóa yếu |
-| **Xác thực, Đồng bộ & FCM** | **Firebase Auth + Cloud Firestore + `SyncEngine` + FCM Native (Spark)** | Hoạt động Offline-First, thông báo đẩy miễn phí gói Spark |
-| **Báo cáo PDF y tế** | `expo-print` + `expo-sharing` (**PDF-01 Nâng cao**) | Nhúng Base64 ảnh CT, Grad-CAM, Vùng nghi ngờ & Bảng tọa độ |
+| **Nền tảng mục tiêu** | `minSdk 24` / `targetSdk 36` / `compileSdk 37` | Đóng gói độc lập `LungCT_v1.0.22_release.apk` (`versionCode 23`) |
+| **Runtime AI On-Device** | ONNX Runtime (`1.31.1`) + LiteRT (`1.4.0`) C++/Kotlin | Chạy 100% trực tiếp trên thiết bị; khớp **158/158 (100%)** Colab validation |
+| **Giải thích & Khoanh vùng** | **Grad-CAM Pre-softmax Logits không Autograd + Otsu/Flood Fill + Bounding Box** | Triệt tiêu **0% `ZERO_CAM`**, bộ lọc phổi chặn khoanh giả, tái chế Bitmap MEM-01 |
+| **Khảo sát & Ghi chú CT** | **3 chế độ xem + Pinch-to-Zoom (1x–4x) + Ghi chú thủ công bác sĩ (UI-10)** | Ghim bác sĩ tách biệt hoàn toàn vùng AI gợi ý; chia sẻ lát cắt kèm cảnh báo PHI |
+| **Cơ sở dữ liệu cục bộ** | **SQLCipher 4.6.1 (Page-level AES-256) + `.encrypted.bak` (S-05)** | Bảo vệ dữ liệu ngoại tuyến trên đĩa (0 byte plaintext, `allowBackup=false` S-09) |
+| **Quản lý khóa an toàn** | Android Keystore System (AES-256-GCM + `KeyInfo` Hardware Audit TEE) | Chặt chẽ, không mật khẩu mặc định (S-02), gỡ `SYSTEM_ALERT_WINDOW` (S-03) |
+| **Xác thực, Đồng bộ & FCM** | **Firebase Auth + Firestore (`S-01`: 15/15 Emulator) + `SyncEngine` + FCM (Spark)** | Hoạt động Offline-First, lưu Nhật ký quản trị Firestore & khôi phục phiên offline |
+| **Báo cáo PDF y tế** | `expo-print` + `expo-sharing` (**PDF-01 Nâng cao**) | Nhúng Base64 ảnh CT, Grad-CAM, Vùng nghi ngờ, Bảng tọa độ & độ trễ thực tế |
 
 ---
 
 ## CHƯƠNG 5: KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN
 
 ### 5.1 Kết quả đạt được
-1. Hiện thực hóa thành công ứng dụng **LungCT** trên nền tảng Android (React Native `0.88.0`, TypeScript, New Architecture) với đầy đủ các phân hệ Bác sĩ và Quản trị viên, làm sạch hoàn toàn giao diện bản phát hành chính thức, đạt **0 lỗi TypeScript**, **0 lỗi / 0 cảnh báo ESLint** và **21/21 test suites với 181/181 tests Jest thành công (100%)**.
-2. Tích hợp và kiểm chứng thành công pipeline suy luận phân loại Trí tuệ nhân tạo biên (On-Device AI) trên Android với mô hình AACNN-ViT Adaptive FP32 (ONNX Runtime Mobile `1.31.1` + LiteRT `1.4.0`), đạt thời gian suy luận kỹ thuật ~1.580 ms trên máy ảo Android x86_64 và ~1.463 ms (ViT 317 ms + Fusion 1.146 ms) trên điện thoại Xiaomi Redmi Note 12 Turbo hoàn toàn ngoại tuyến.
-3. Giải quyết triệt để vấn đề sai lệch tiền xử lý ảnh bằng thuật toán Native Pillow Nearest Resample, sai số so với Python chỉ ở mức giải mã JPEG ($\le 9.89 \times 10^{-5}$).
-4. Hiện thực hóa thành công thuật toán **Grad-CAM On-Device 100% Native không cần Autograd** kết hợp **Phân đoạn nhu mô phổi & Đánh dấu vùng nghi ngờ** trùng khớp số học với thực nghiệm Google Colab (`colab_target.ipynb`):
-   - Trích xuất activation map `conv5_block3_out` ($16 \times 16 \times 2048$) từ `fusion_model.tflite`, tính sai phân trung tâm qua `gradcam_tail.tflite` và lan truyền ngược qua `gradcam_weights.bin` ($W_1, W_0$) + ReLU để xuất bản đồ nhiệt Jet LUT (~80–130 ms), phát hiện trung thực bão hòa Softmax (`ZERO_CAM`).
-   - Phân đoạn mặt nạ phổi bằng **Otsu + Flood Fill + Hình thái học** vẽ viền phổi xanh lá; trích xuất các vùng nghi ngờ trong phổi (Connected Components) vẽ hộp bao và xuất tọa độ định lượng $[x, y, w, h]$, $CAM_{\max}$, diện tích.
-   - Tối ưu quản lý bộ nhớ đa lát cắt (**MEM-01**: tái chế `Bitmap` ngay lập tức, khóa luồng `inferenceLock`, cắt tỉa cache, ưu tiên cảnh báo Ác tính khi tổng hợp toàn ca).
-5. Nâng cao trải nghiệm khảo sát ảnh CT cho bác sĩ (**UI-10**): tinh gọn 3 chế độ xem di động (`Ảnh gốc` · `Grad-CAM` · `Vùng nghi ngờ`), hỗ trợ **Pinch-to-Zoom (1.0x–4.0x)**, Pan có giới hạn biên, điều khiển một tay và **đánh dấu ghi chú thủ công của bác sĩ** lưu trữ mã hóa độc lập theo từng lát cắt.
-6. Hiện thực hóa và kiểm chứng thành công tầng lưu trữ cục bộ mã hóa toàn diện:
-   - Module Native Android Keystore kết hợp **SQLCipher 4.6.1** (`NativeCryptoVaultModule.kt`, Page-level Full Database Encryption), bảo vệ khóa passphrase hai tầng qua Android Keystore Master Key, bổ sung kiểm chứng phần cứng qua API `KeyInfo` và cơ chế Zero Data Loss Migration kèm sao lưu mã hóa `.encrypted.bak`.
-   - Kiểm chứng thực nghiệm `strings` cho kết quả **0 byte plaintext** tại DB mã hóa và kiểm chứng logic bảo toàn nháp AUTH-08 qua Jest.
-7. Hoàn thiện nghiệp vụ Firebase & Y tế theo Đề cương: tích hợp **Firebase Authentication** (đăng nhập, đăng ký chờ duyệt, khôi phục mật khẩu), **Cloud Firestore & `firestore.rules`**, **Sync Engine Offline-First** (`SyncCenterModal`, Outbox, phát hiện xung đột, đồng bộ nền), **Firebase Cloud Messaging Native (`LungCtMessagingService` & `LungCtNotificationsModule`)** miễn phí trên gói Spark, thống kê Quản trị viên thời gian thực và **Xuất báo cáo PDF-01 nâng cao** (nhúng Base64 ảnh CT, Grad-CAM, Vùng nghi ngờ và bảng tọa độ tổn thương).
-8. Đóng gói thành công tệp **`app-release.apk` v1.0.20 (`versionCode 21`)** đạt chuẩn nghiệm thu Android On-Device độc lập và cài đặt kiểm chứng trên điện thoại Android thật.
+1. Hiện thực hóa thành công ứng dụng **LungCT (`v1.0.22`)** trên nền tảng Android (React Native `0.88.0`, TypeScript, New Architecture) với đầy đủ các phân hệ Bác sĩ và Quản trị viên, làm sạch hoàn toàn mọi nhãn mô phỏng/đang phát triển và nút chết trên giao diện bản phát hành chính thức, đạt **0 lỗi TypeScript**, **0 lỗi / 0 cảnh báo ESLint**, **21/21 test suites với 183/183 tests Jest thành công (100%)** và **15/15 ca kiểm thử bảo mật Firebase Firestore Rules Emulator PASS**.
+2. Tích hợp và kiểm chứng thành công pipeline suy luận phân loại Trí tuệ nhân tạo biên (On-Device AI) trên Android với mô hình AACNN-ViT Adaptive FP32 (ONNX Runtime Mobile `1.31.1` + LiteRT `1.4.0`), đạt độ tương đương số học **158/158 (100%)** khớp nhãn so với Google Colab trên toàn tập validation IQ-OTH/NCCD (`max |Δscore| = 5,35 × 10⁻³`, độ chính xác `96,84%`), độ trễ tổng trên Xiaomi Redmi Note 12 Turbo ổn định **`1,81–2,18 giây/ảnh`** hoàn toàn ngoại tuyến.
+3. Giải quyết triệt để vấn đề sai lệch tiền xử lý ảnh bằng thuật toán Native Pillow Nearest Resample và khắc phục triệt để lỗi bão hòa gradient **`ZERO_CAM`** bằng đầu ra **pre-softmax logits** (`gradcam_tail.tflite` mới), đạt **0% `ZERO_CAM`** trên 10/10 ảnh kiểm thử thực tế trên thiết bị `v1.0.21`.
+4. Hiện thực hóa thành công thuật toán **Grad-CAM On-Device 100% Native không cần Autograd** kết hợp **Phân đoạn nhu mô phổi (Otsu + Flood Fill) & Đánh dấu vùng nghi ngờ**, đi kèm công cụ phân tích tự động `phan_tich_vung.py` gán vị trí phổi trái/phải theo quy ước giải phẫu CT và đối chiếu định lượng IoU với đường viền đồng thuận 4 bác sĩ trên bộ dữ liệu ngoài phân phối **LIDC-IDRI**.
+5. Nâng cao trải nghiệm khảo sát ảnh CT cho bác sĩ (**UI-10**): tinh gọn 3 chế độ xem di động (`Ảnh gốc` · `Grad-CAM` · `Vùng nghi ngờ`), hỗ trợ **Pinch-to-Zoom (1.0x–4.0x)**, Pan có giới hạn biên, chia sẻ lát cắt kèm cảnh báo PHI và **đánh dấu ghi chú thủ công của bác sĩ** lưu trữ mã hóa độc lập theo từng lát cắt.
+6. Hoàn thiện 5 bản vá tăng cường bảo mật (`S-01` Firestore Rules theo `doctorId`, `S-02` bỏ mật khẩu mặc định, `S-03` gỡ `SYSTEM_ALERT_WINDOW` bản Release, `S-05` sao lưu mã hóa `.encrypted.bak`, `S-09` đặt `allowBackup=false`) kết hợp **SQLCipher 4.6.1 + Android Keystore AES-256-GCM TEE (`KeyInfo` xác thực phần cứng)** và khôi phục phiên ngoại tuyến an toàn không lưu mật khẩu.
+7. Hoàn thiện nghiệp vụ Firebase & Y tế theo Đề cương: **Firebase Authentication**, **Cloud Firestore & `SyncEngine` Offline-First**, lưu/đọc **Nhật ký thao tác quản trị (`auditLogs`)** trên Firestore, **Firebase Cloud Messaging Native** miễn phí gói Spark, thống kê Quản trị viên thời gian thực và **Xuất báo cáo PDF-01 nâng cao** với độ trễ thực tế (`durationMs`) không dùng điểm số giả.
+8. Đóng gói thành công tệp **`LungCT_v1.0.22_release.apk` (`versionCode 23`, `584.824.352 bytes`, SHA-256 `D0B59A9B...49657FC`)** đạt chuẩn nghiệm thu Android On-Device độc lập.
 
 ### 5.2 Hạn chế
-- **Firebase Cloud Storage (Gói Blaze)**: Hạng mục sao lưu tệp ảnh CT gốc và tệp PDF lên dịch vụ Firebase Cloud Storage hiện đang tạm hoãn do chính sách yêu cầu nâng cấp gói cước Blaze của Google Firebase.
-- **Kích thước mô hình FP32**: Bản cài đặt APK đóng gói đầy đủ trọng số FP32 của ViT và Fusion (~584 MB); chưa triển khai lượng tử hóa INT8 sâu nhằm bảo toàn tuyệt đối độ chính xác đối chứng so với mô hình gốc.
-- **Quy chuẩn y tế & Pháp lý**: Hệ thống chỉ sử dụng bộ dữ liệu công khai IQ-OTH/NCCD (lát cắt 2D JPG/PNG, chưa hỗ trợ khối thể tích DICOM 3D) và chưa trải qua kiểm định lâm sàng / chứng nhận thiết bị y tế.
+- **Khả năng tổng quát hóa ngoài miền dữ liệu (Domain Shift) & Học đường tắt (Shortcut Learning)**: Thực nghiệm ngoài tập trên 6 lát cắt DICOM LIDC-IDRI cho thấy mô hình gốc huấn luyện đơn nguồn trên IQ-OTH/NCCD chỉ đạt **2/6** nhãn đúng (thiên hẳn về lớp đa số Malignant) và **0/4 trùng nốt (`IoU = 0,000`)** so với đường viền đồng thuận 4 bác sĩ (đỉnh Grad-CAM lệch ra thành ngực hoặc khoanh mạch máu rốn phổi bình thường ở lát cắt Normal). Điều này khẳng định mô hình hiện tại chưa thể sử dụng độc lập ngoài miền dữ liệu huấn luyện.
+- **Firebase Cloud Storage (Gói Blaze)**: Hạng mục sao lưu tệp ảnh CT gốc và tệp PDF lên dịch vụ Firebase Cloud Storage hiện tạm hoãn do chính sách yêu cầu nâng cấp gói cước Blaze của Google Firebase.
+- **Kích thước mô hình FP32 & Quy chuẩn pháp lý**: Bản cài đặt APK đóng gói đầy đủ trọng số FP32 của ViT và Fusion (~584,8 MB); ứng dụng hiện xử lý lát cắt 2D JPG/PNG (chưa hỗ trợ trực tiếp khối thể tích DICOM 3D) và chưa trải qua kiểm định lâm sàng / chứng nhận thiết bị y tế.
 
 ### 5.3 Hướng phát triển
-- Kích hoạt **Firebase Cloud Storage** kèm bộ quy tắc `storage.rules` để sao lưu đồng bộ ảnh CT và báo cáo PDF lên đám mây khi nâng cấp hạ tầng Blaze.
-- Nghiên cứu nén và lượng tử hóa mô hình (FP16 / INT8 QAT) kết hợp khai thác chuyên sâu NPU/GPU delegate nhằm thu nhỏ dung lượng APK dưới 150 MB và rút ngắn thời gian suy luận dưới 500 ms.
-- Mở rộng khả năng đọc tệp chuẩn **DICOM** và đánh giá đa trung tâm trên tập dữ liệu lâm sàng thực tế tại các bệnh viện khi có phê duyệt Hội đồng Đạo đức Y sinh.
+- **Khắc phục Domain Shift & Shortcut Learning**: Thu thập và huấn luyện lại mô hình trên dữ liệu đa trung tâm đã chuẩn hóa thang Hounsfield (kết hợp IQ-OTH/NCCD, LIDC-IDRI, LUNA16), áp dụng tăng cường dữ liệu mô phỏng thay đổi cửa sổ CT và kết hợp bài toán **phát hiện/phân đoạn nốt phổi (Nodule Detection/Segmentation)** thay vì chỉ phân loại cấp lát cắt.
+- Kích hoạt **Firebase Cloud Storage** kèm bộ quy tắc `storage.rules` để sao lưu đồng bộ ảnh CT và báo cáo PDF lên đám mây khi nâng cấp hạ tầng Blaze; triển khai chính thức `firestore.rules` (`S-01`) lên môi trường production và cân nhắc chuyển đổi `applicationId` + khóa ký phát hành riêng (`S-04`) khi phát hành rộng rãi.
+- Nghiên cứu nén và lượng tử hóa mô hình (FP16 / INT8 QAT) kết hợp NPU/GPU delegate nhằm thu nhỏ dung lượng APK dưới 150 MB và rút ngắn thời gian suy luận dưới 500 ms.
+- Mở rộng khả năng đọc tệp chuẩn **DICOM** đa lát cắt (3D volume) và đánh giá lâm sàng đa trung tâm tại các cơ sở y tế khi có phê duyệt Hội đồng Đạo đức Y sinh.
 
 ---
 
 ## TÀI LIỆU THAM KHẢO
 
-1. **H. Sung, et al.** (2024). *Global cancer statistics 2024: GLOBOCAN estimates of incidence and mortality worldwide for 34 cancers in 186 countries*. CA: A Cancer Journal for Clinicians, 76(4), e70090.
-2. **National Lung Screening Trial Research Team** (2011). *Reduced lung-cancer mortality with low-dose computed tomographic screening*. New England Journal of Medicine, 365(5), 395-409.
-3. **M. I. Rahman, et al.** (2026). *AACNN-ViT: Adaptive attention-augmented convolutional and vision transformer fusion for lung cancer detection*. Journal of Imaging, 12(2), Art. no. 62.
-4. **A. Dosovitskiy, et al.** (2020). *An image is worth 16x16 words: Transformers for image recognition at scale*. ICLR 2021.
-5. **R. R. Selvaraju, et al.** (2017). *Grad-CAM: Visual explanations from deep networks via gradient-based localization*. ICCV 2017, 618-626.
-6. **Google LLC** (2026). *Android Keystore System Documentation & Cryptographic Architecture*. Android Developers.
-7. **Meta Platforms, Inc.** (2026). *React Native New Architecture: Fabric & TurboModules Documentation*. React Native.
-8. **Microsoft Corporation** (2026). *ONNX Runtime Mobile Documentation*. Microsoft Open Source.
+1. F. Bray, M. Laversanne, H. Sung, J. Ferlay, R. L. Siegel, I. Soerjomataram, and A. Jemal, "Global cancer statistics 2022: GLOBOCAN estimates of incidence and mortality worldwide for 36 cancers in 185 countries," *CA: A Cancer Journal for Clinicians*, vol. 74, no. 3, pp. 229–263, May/Jun. 2024.
+2. National Lung Screening Trial Research Team, "Reduced lung-cancer mortality with low-dose computed tomographic screening," *New England Journal of Medicine*, vol. 365, no. 5, pp. 395–409, Aug. 2011.
+3. M. I. Rahman et al., "AACNN-ViT: Adaptive attention-augmented convolutional and vision transformer fusion for lung cancer detection," *Journal of Imaging*, vol. 12, no. 2, Art. no. 62, 2026.
+4. A. Dosovitskiy et al., "An image is worth 16x16 words: Transformers for image recognition at scale," in *Proc. Int. Conf. Learn. Represent. (ICLR)*, 2021.
+5. K. He, X. Zhang, S. Ren, and J. Sun, "Deep residual learning for image recognition," in *Proc. IEEE Conf. Comput. Vis. Pattern Recognit. (CVPR)*, Las Vegas, NV, USA, 2016, pp. 770–778.
+6. A. Vaswani et al., "Attention is all you need," in *Adv. Neural Inf. Process. Syst. (NeurIPS)*, vol. 30, 2017, pp. 5998–6008.
+7. R. R. Selvaraju, M. Cogswell, A. Das, R. Vedantam, D. Parikh, and D. Batra, "Grad-CAM: Visual explanations from deep networks via gradient-based localization," in *Proc. IEEE Int. Conf. Comput. Vis. (ICCV)*, Venice, Italy, 2017, pp. 618–626.
+8. H. F. Al-Yasriy, M. S. Al-Husieny, F. Y. Mohsen, E. A. Khalil, and Z. S. Hassan, "Diagnosis of lung cancer based on CT scans using CNN," *IOP Conf. Ser.: Mater. Sci. Eng.*, vol. 928, no. 2, Art. no. 022035, 2020. *(Nguồn bộ dữ liệu IQ-OTH/NCCD).*
+9. S. G. Armato III et al., "The Lung Image Database Consortium (LIDC) and Image Database Resource Initiative (IDRI): A completed reference database of lung nodules on CT scans," *Medical Physics*, vol. 38, no. 2, pp. 915–931, Feb. 2011.
+10. A. A. A. Setio et al., "Validation, comparison, and combination of algorithms for automatic detection of pulmonary nodules in computed tomography images: The LUNA16 challenge," *Medical Image Analysis*, vol. 42, pp. 1–13, Dec. 2017.
+11. N. Otsu, "A threshold selection method from gray-level histograms," *IEEE Trans. Syst., Man, Cybern.*, vol. 9, no. 1, pp. 62–66, Jan. 1979.
+12. R. Geirhos et al., "Shortcut learning in deep neural networks," *Nature Machine Intelligence*, vol. 2, pp. 665–673, Nov. 2020.
+13. A. J. DeGrave, J. D. Janizek, and S.-I. Lee, "AI for radiographic COVID-19 detection selects shortcuts over signal," *Nature Machine Intelligence*, vol. 3, pp. 610–619, May 2021.
+14. M. Sandler, A. Howard, M. Zhu, A. Zhmoginov, and L.-C. Chen, "MobileNetV2: Inverted residuals and linear bottlenecks," in *Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)*, Salt Lake City, UT, USA, 2018, pp. 4510–4520.
+15. J. Chen and X. Ran, "Deep learning with edge computing: A review," *Proceedings of the IEEE*, vol. 107, no. 8, pp. 1655–1674, Aug. 2019.
+16. G. Litjens et al., "A survey on deep learning in medical image analysis," *Medical Image Analysis*, vol. 42, pp. 60–88, Dec. 2017.
+17. A. Esteva et al., "A guide to deep learning in healthcare," *Nature Medicine*, vol. 25, pp. 24–29, Jan. 2019.
+18. E. J. Topol, "High-performance medicine: The convergence of human and artificial intelligence," *Nature Medicine*, vol. 25, pp. 44–56, Jan. 2019.
+19. Meta Platforms, Inc., "React Native New Architecture: Fabric & TurboModules Documentation," [Online]. Available: https://reactnative.dev/architecture/overview (truy cập ngày 15/12/2026).
+20. Microsoft Corporation, "TypeScript Language Documentation," [Online]. Available: https://www.typescriptlang.org/docs/ (truy cập ngày 15/12/2026).
+21. Microsoft Corporation, "ONNX Runtime Mobile Documentation," [Online]. Available: https://onnxruntime.ai/docs/ (truy cập ngày 15/12/2026).
+22. Google LLC, "LiteRT (formerly TensorFlow Lite) On-Device Inference Documentation," [Online]. Available: https://ai.google.dev/edge/litert (truy cập ngày 15/12/2026).
+23. Google LLC, "Android Keystore System & Hardware-Backed Security (KeyInfo)," *Android Developers*, [Online]. Available: https://developer.android.com/privacy-and-security/keystore (truy cập ngày 15/12/2026).
+24. Zetetic LLC, "SQLCipher — Full Database Encryption for SQLite on Android," [Online]. Available: https://www.zetetic.net/sqlcipher/ (truy cập ngày 15/12/2026).
+25. Google LLC, "Firebase Authentication, Cloud Firestore Security Rules & Firebase Cloud Messaging Documentation," [Online]. Available: https://firebase.google.com/docs (truy cập ngày 15/12/2026).
+26. National Institute of Standards and Technology (NIST), "Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM) and GMAC," *NIST Special Publication 800-38D*, Nov. 2007.
+27. OWASP Foundation, "OWASP Mobile Application Security Verification Standard (MASVS)," [Online]. Available: https://mas.owasp.org/MASVS/ (truy cập ngày 15/12/2026).
+28. World Health Organization (WHO), *Ethics and Governance of Artificial Intelligence for Health: WHO Guidance*, Geneva, Switzerland: WHO, 2021.
