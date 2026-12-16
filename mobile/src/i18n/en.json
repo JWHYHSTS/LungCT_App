@@ -572,7 +572,7 @@
     "pdf_lang_vi": "Tiếng Việt",
     "pdf_lang_en": "English",
     "pdf_attach_gradcam": "Attach Grad-CAM heatmaps for each slice",
-    "pdf_attach_suspicious_overlay": "Attach lung contour & suspicious regions overlay",
+    "pdf_attach_suspicious_overlay": "Attach lung contour & high-influence regions (Grad-CAM)",
     "pdf_persisted_tag": "Saved securely on device",
     "pdf_empty_history": "No reports generated for this case yet. Tap \"Generate New PDF Report\" above.",
     "pdf_template_label": "Template Version",

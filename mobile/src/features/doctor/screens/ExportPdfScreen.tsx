@@ -250,6 +250,7 @@ export const ExportPdfScreen: React.FC<ExportPdfScreenProps> = ({ caseId, onBack
         title: t('doctor_detail.pdf_success_title', 'Xuất PDF thành công'),
         body: t('doctor_detail.pdf_success_body', {
           fileName: generated.fileName,
+          size: generated.fileSize,
           lang: langLabel,
           defaultValue: `Đã biên dịch thành công tệp "${generated.fileName}" (${generated.fileSize}). Tệp đã được lưu an toàn vào bộ nhớ máy, sẵn sàng để xem hoặc chia sẻ.`,
         }),
@@ -399,7 +400,7 @@ export const ExportPdfScreen: React.FC<ExportPdfScreenProps> = ({ caseId, onBack
               onValueChange={setIncludeSuspiciousOverlay}
               label={t(
                 'doctor_detail.pdf_attach_suspicious_overlay',
-                'Đính kèm ảnh viền phổi & vùng nghi ngờ đã khoanh',
+                'Đính kèm ảnh viền phổi & vùng ảnh hưởng cao (Grad-CAM)',
               )}
             />
           </View>

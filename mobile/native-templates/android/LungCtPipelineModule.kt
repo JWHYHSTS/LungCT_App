@@ -702,7 +702,7 @@ class LungCtPipelineModule(private val reactContext: ReactApplicationContext) :
     tongCam: Float
   ): Pair<Boolean, String> {
     if (nhan == "Normal") {
-      return Pair(false, "Dự đoán Normal: không vẽ vùng nghi ngờ.")
+      return Pair(false, "Dự đoán Normal: không vẽ vùng ảnh hưởng cao.")
     }
     if (diem < 0.80f) {
       val pct = (diem * 100).toInt()
@@ -714,7 +714,7 @@ class LungCtPipelineModule(private val reactContext: ReactApplicationContext) :
     if (trangThaiMask != "OK") {
       return Pair(false, "Không tách được vùng phổi ($trangThaiMask): không vẽ.")
     }
-    return Pair(true, "Vẽ vùng nghi ngờ trong phổi.")
+    return Pair(true, "Vẽ vùng ảnh hưởng cao trong phổi (Grad-CAM).")
   }
 
   private fun renderOverlays(

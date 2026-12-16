@@ -86,7 +86,7 @@ describe('PDF-01: PdfReportService Unit Tests', () => {
     expect(html).toContain('slice_45.png');
     expect(html).toContain('gradcam_45.png');
     expect(html).toContain('suspicious_45.png');
-    expect(html).toContain('Vùng nghi ngờ đã khoanh');
+    expect(html).toContain('Vùng ảnh hưởng cao');
     expect(html).toContain('[x=174, y=272, w=72, h=54]');
     expect(html).toContain('0.88');
     expect(html).toContain('2494 px (0.95%)');

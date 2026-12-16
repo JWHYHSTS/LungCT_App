@@ -650,7 +650,7 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
     { key: 'orig', label: t('doctor_detail.ai_mode_orig', 'Ảnh gốc') },
     { key: 'cam', label: t('doctor_detail.ai_mode_cam', 'Grad-CAM') },
     ...(currentSuspiciousOverlayUri || currentSuspiciousCount > 0
-      ? [{ key: 'boxes', label: 'Vùng nghi ngờ' }]
+      ? [{ key: 'boxes', label: 'Vùng ảnh hưởng cao' }]
       : []),
   ];
 
@@ -1025,7 +1025,7 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
                   }}
                 >
                   <AppText variant="caption" color={colors.text.inverse} style={{ fontWeight: 'bold' }}>
-                    {`${currentSuspiciousCount} vùng nghi ngờ`}
+                    {`${currentSuspiciousCount} vùng ảnh hưởng cao`}
                   </AppText>
                 </View>
               )}
@@ -1082,7 +1082,7 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
           >
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.xs }}>
               <AppText variant="titleS" style={{ color: colors.text.primary }}>
-                Vùng nghi ngờ đã khoanh
+                Vùng ảnh hưởng cao (Grad-CAM)
               </AppText>
               <View
                 style={{
@@ -1129,7 +1129,7 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
 
             <View style={{ marginTop: spacing.xs, paddingTop: spacing.xs, borderTopWidth: 1, borderTopColor: colors.border.default }}>
               <AppText variant="caption" color={colors.text.secondary} style={{ fontStyle: 'italic', fontSize: 11 }}>
-                * Vùng đánh dấu là nơi mô hình chú ý nhiều nhất khi đưa ra dự đoán (Grad-CAM ≥ 50%), chỉ mang tính tham khảo; không phải vị trí khối u đã được bác sĩ xác nhận lâm sàng.
+                * Grad-CAM (≥ 50%) chỉ cho biết vùng ảnh mà mô hình dựa vào nhiều nhất khi đưa ra dự đoán để bác sĩ tự kiểm tra xem mô hình có nhìn vào vùng hợp lý hay không — không dùng để xác định vị trí tổn thương.
               </AppText>
             </View>
           </View>
