@@ -13,16 +13,19 @@ import {
   TopBar,
 } from '../../../ui/components';
 import { Icon } from '../../../ui/icons';
-import {
-  type AdminAuditLog,
-  type AdminDoctorAccount,
-} from '../../../mocks/adminMocks';
+import { type AdminAuditLog, type AdminDoctorAccount } from '../../../mocks/adminMocks';
 import {
   approveDoctorInFirestore,
   getDoctorAccountById,
   lockDoctorInFirestore,
   unlockDoctorInFirestore,
 } from '../../../services/firebase/adminService';
+import {
+  AccountDeletionRequestRecord,
+  approveDeletionRequestByAdmin,
+  getMyLatestDeletionRequest,
+  rejectDeletionRequestByAdmin,
+} from '../../../services/firebase/accountDeletionService';
 import { useAuth } from '../../auth/context/AuthContext';
 
 export interface AdminAccountDetailScreenProps {
@@ -51,6 +54,9 @@ export const AdminAccountDetailScreen: React.FC<AdminAccountDetailScreenProps> =
 
   const [account, setAccount] = useState<AdminDoctorAccount | undefined>(undefined);
   const [auditLogs, setAuditLogs] = useState<AdminAuditLog[]>([]);
+  const [deletionRequest, setDeletionRequest] = useState<AccountDeletionRequestRecord | null>(null);
+  const [showApproveDeletionDialog, setShowApproveDeletionDialog] = useState(false);
+  const [showRejectDeletionDialog, setShowRejectDeletionDialog] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   const [showApproveDialog, setShowApproveDialog] = useState(false);
@@ -65,10 +71,16 @@ export const AdminAccountDetailScreen: React.FC<AdminAccountDetailScreenProps> =
     // Tải dữ liệu thật và nhật ký quản trị từ Cloud Firestore
     let isMounted = true;
     getDoctorAccountById(accountId)
-      .then((docData) => {
+      .then(async (docData) => {
         if (isMounted && docData) {
           setAccount(docData);
           setAuditLogs(docData.auditLogs || []);
+        }
+        try {
+          const req = await getMyLatestDeletionRequest(accountId);
+          if (isMounted) setDeletionRequest(req);
+        } catch {
+          // Bỏ qua nếu chưa có yêu cầu xóa
         }
       })
       .finally(() => {
@@ -124,7 +136,10 @@ export const AdminAccountDetailScreen: React.FC<AdminAccountDetailScreenProps> =
     } catch (err) {
       console.error('[AdminAccountDetail] approve error:', err);
       setActionError(
-        t('admin.action_error_body', 'Không thể cập nhật trạng thái tài khoản trên Cloud Firestore. Vui lòng thử lại.'),
+        t(
+          'admin.action_error_body',
+          'Không thể cập nhật trạng thái tài khoản trên Cloud Firestore. Vui lòng thử lại.',
+        ),
       );
     } finally {
       setIsSubmitting(false);
@@ -142,7 +157,10 @@ export const AdminAccountDetailScreen: React.FC<AdminAccountDetailScreenProps> =
     } catch (err) {
       console.error('[AdminAccountDetail] unlock error:', err);
       setActionError(
-        t('admin.action_error_body', 'Không thể cập nhật trạng thái tài khoản trên Cloud Firestore. Vui lòng thử lại.'),
+        t(
+          'admin.action_error_body',
+          'Không thể cập nhật trạng thái tài khoản trên Cloud Firestore. Vui lòng thử lại.',
+        ),
       );
     } finally {
       setIsSubmitting(false);
@@ -179,7 +197,10 @@ export const AdminAccountDetailScreen: React.FC<AdminAccountDetailScreenProps> =
     } catch (err) {
       console.error('[AdminAccountDetail] lock error:', err);
       setActionError(
-        t('admin.action_error_body', 'Không thể cập nhật trạng thái tài khoản trên Cloud Firestore. Vui lòng thử lại.'),
+        t(
+          'admin.action_error_body',
+          'Không thể cập nhật trạng thái tài khoản trên Cloud Firestore. Vui lòng thử lại.',
+        ),
       );
     } finally {
       setShowLockDialog(false);
@@ -314,6 +335,78 @@ export const AdminAccountDetailScreen: React.FC<AdminAccountDetailScreenProps> =
           </AppText>
         </View>
 
+        {/* Yêu cầu xóa tài khoản của bác sĩ (nếu có) */}
+        {deletionRequest && (
+          <View
+            style={[
+              styles.auditItem,
+              {
+                backgroundColor: colors.bg.surface,
+                borderColor:
+                  deletionRequest.status === 'PENDING_REVIEW'
+                    ? colors.status.warning.border
+                    : colors.border.default,
+                borderRadius: radius.lg,
+                padding: spacing.md,
+                marginBottom: spacing.md,
+              },
+            ]}
+          >
+            <View style={styles.metaRow}>
+              <AppText variant="titleS">
+                {t('account_deletion.admin_card_title', 'Yêu cầu xóa tài khoản')}
+              </AppText>
+              <StatusBadge
+                label={
+                  deletionRequest.status === 'PENDING_REVIEW'
+                    ? t('account_deletion.status_pending', 'Đang chờ xử lý')
+                    : deletionRequest.status === 'APPROVED_LOCKED'
+                      ? t('account_deletion.status_approved', 'Đã duyệt & khóa')
+                      : deletionRequest.status === 'REJECTED'
+                        ? t('account_deletion.status_rejected', 'Đã từ chối')
+                        : t('account_deletion.status_cancelled', 'Đã hủy')
+                }
+                tone={
+                  deletionRequest.status === 'PENDING_REVIEW'
+                    ? 'warning'
+                    : deletionRequest.status === 'APPROVED_LOCKED'
+                      ? 'danger'
+                      : 'neutral'
+                }
+              />
+            </View>
+            <AppText variant="caption" color={colors.text.secondary} style={{ marginTop: 4 }}>
+              {t('account_deletion.requested_at_label', 'Thời điểm gửi')}:{' '}
+              {deletionRequest.requestedAt.substring(0, 19).replace('T', ' ')}
+            </AppText>
+            {deletionRequest.reason ? (
+              <AppText variant="bodyS" color={colors.text.primary} style={{ marginTop: 4 }}>
+                {t('account_deletion.reason_label', 'Lý do')}: {deletionRequest.reason}
+              </AppText>
+            ) : null}
+            {deletionRequest.status === 'PENDING_REVIEW' && (
+              <View style={{ flexDirection: 'row', gap: 8, marginTop: spacing.sm }}>
+                <Button
+                  label={t('account_deletion.admin_approve_btn', 'Duyệt & khóa')}
+                  variant="danger"
+                  size="M"
+                  disabled={!isOnline || isSubmitting}
+                  onPress={() => setShowApproveDeletionDialog(true)}
+                  style={{ flex: 1 }}
+                />
+                <Button
+                  label={t('account_deletion.admin_reject_btn', 'Từ chối')}
+                  variant="secondary"
+                  size="M"
+                  disabled={!isOnline || isSubmitting}
+                  onPress={() => setShowRejectDeletionDialog(true)}
+                  style={{ flex: 1 }}
+                />
+              </View>
+            )}
+          </View>
+        )}
+
         {/* Nhật ký thao tác quản trị */}
         <View style={styles.sectionHeader}>
           <AppText variant="titleS">
@@ -398,6 +491,82 @@ export const AdminAccountDetailScreen: React.FC<AdminAccountDetailScreenProps> =
           )}
         </View>
       </ScrollView>
+
+      {/* Dialog duyệt / từ chối yêu cầu xóa tài khoản */}
+      <Dialog
+        visible={showApproveDeletionDialog}
+        type="destructive"
+        title={t('account_deletion.admin_approve_title', 'Duyệt yêu cầu xóa tài khoản?')}
+        body={t(
+          'account_deletion.admin_approve_body',
+          'Hệ thống sẽ đánh dấu yêu cầu đã duyệt và khóa quyền truy cập của tài khoản bác sĩ này (ghi nhật ký quản trị). Để xóa vĩnh viễn tài khoản Firebase Auth (gói Spark), quản trị viên thực hiện thêm bước xóa UID trong Firebase Console sau khi hoàn tất rà soát hồ sơ y tế.',
+        )}
+        confirmLabel={t('account_deletion.admin_approve_btn', 'Duyệt & khóa')}
+        cancelLabel={t('common.cancel', 'Hủy')}
+        onConfirm={async () => {
+          setShowApproveDeletionDialog(false);
+          if (!deletionRequest || !account) return;
+          setIsSubmitting(true);
+          try {
+            const { auditEntry } = await approveDeletionRequestByAdmin(
+              deletionRequest.requestId,
+              account.id,
+              'Đã duyệt yêu cầu xóa và khóa quyền truy cập; chờ hoàn tất xóa Auth trên Firebase Console.',
+            );
+            setDeletionRequest({
+              ...deletionRequest,
+              status: 'APPROVED_LOCKED',
+              updatedAt: new Date().toISOString(),
+            });
+            setAccount({
+              ...account,
+              status: 'locked',
+              lockReason: auditEntry.reason,
+            });
+            setAuditLogs((prev) => [auditEntry, ...prev]);
+          } catch (err: unknown) {
+            setActionError(err instanceof Error ? err.message : 'Lỗi xử lý yêu cầu xóa.');
+          } finally {
+            setIsSubmitting(false);
+          }
+        }}
+        onCancel={() => setShowApproveDeletionDialog(false)}
+      />
+
+      <Dialog
+        visible={showRejectDeletionDialog}
+        type="default"
+        title={t('account_deletion.admin_reject_title', 'Từ chối yêu cầu xóa tài khoản?')}
+        body={t(
+          'account_deletion.admin_reject_body',
+          'Yêu cầu xóa sẽ được chuyển sang trạng thái Đã từ chối và tài khoản bác sĩ tiếp tục giữ nguyên trạng thái hiện tại.',
+        )}
+        confirmLabel={t('account_deletion.admin_reject_btn', 'Từ chối')}
+        cancelLabel={t('common.cancel', 'Hủy')}
+        onConfirm={async () => {
+          setShowRejectDeletionDialog(false);
+          if (!deletionRequest || !account) return;
+          setIsSubmitting(true);
+          try {
+            const { auditEntry } = await rejectDeletionRequestByAdmin(
+              deletionRequest.requestId,
+              account.id,
+              'Quản trị viên chưa chấp thuận xóa tài khoản tại thời điểm hiện tại.',
+            );
+            setDeletionRequest({
+              ...deletionRequest,
+              status: 'REJECTED',
+              updatedAt: new Date().toISOString(),
+            });
+            setAuditLogs((prev) => [auditEntry, ...prev]);
+          } catch (err: unknown) {
+            setActionError(err instanceof Error ? err.message : 'Lỗi từ chối yêu cầu xóa.');
+          } finally {
+            setIsSubmitting(false);
+          }
+        }}
+        onCancel={() => setShowRejectDeletionDialog(false)}
+      />
 
       {/* Dialog xác nhận duyệt */}
       <Dialog
