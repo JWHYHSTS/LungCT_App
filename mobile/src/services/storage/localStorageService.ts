@@ -24,6 +24,7 @@ import {
   CreatePatientInput,
   UpdatePatientInput,
   CreateCaseInput,
+  SaveAIFeedbackInput,
 } from './storageInterface';
 import {
   PatientEntity,
@@ -33,6 +34,8 @@ import {
   DoctorStatsProjection,
   ExportedPdfEntity,
   SliceAnnotationEntity,
+  DeletedTombstoneEntity,
+  AIFeedbackEntity,
 } from './types';
 import { CryptoVault } from './cryptoVault';
 import { deletePhysicalFile } from './fileUtil';
@@ -52,6 +55,8 @@ export class EncryptedLocalStorageService implements ILocalStorageAdapter {
       predictions: `${prefix}/predictions`,
       reports: `${prefix}/reports`,
       annotations: `${prefix}/annotations`,
+      tombstones: `${prefix}/tombstones`,
+      feedbacks: `${prefix}/feedbacks`,
     };
   }
 
@@ -535,6 +540,41 @@ export class EncryptedLocalStorageService implements ILocalStorageAdapter {
     return true;
   }
 
+  /**
+   * Xóa vĩnh viễn bệnh nhân (Hard Delete Patient):
+   * - Xóa vĩnh viễn toàn bộ ca bệnh con (kèm ảnh CT, Grad-CAM, PDF, ghi chú, SQLite & tombstone từng ca)
+   * - Xóa bệnh nhân khỏi bảng patients và SQLite secure_patients
+   * - Ghi tombstone cho bệnh nhân để đồng bộ xóa lên Firestore và ngăn hồi sinh sau sync Pull
+   */
+  public async hardDeletePatient(ownerId: string, patientId: string): Promise<boolean> {
+    const keys = this.getKeys(ownerId);
+    const patients = await this.readEncryptedTable<PatientEntity>(ownerId, keys.patients);
+    const targetIndex = patients.findIndex((item) => item.patientId === patientId);
+    if (targetIndex === -1) return false;
+
+    const allCases = await this.readEncryptedTable<CaseEntity>(ownerId, keys.cases);
+    const childCases = allCases.filter((c) => c.patientId === patientId);
+    for (const childCase of childCases) {
+      await this.hardDeleteCase(ownerId, childCase.caseId);
+    }
+
+    patients.splice(targetIndex, 1);
+    await this.writeEncryptedTable(ownerId, keys.patients, patients);
+
+    try {
+      await CryptoVault.executeSecureSqlAsync(
+        ownerId,
+        'DELETE FROM secure_patients WHERE patient_id = ? AND owner_id = ?',
+        [patientId, ownerId],
+      );
+    } catch {
+      // Bỏ qua nếu môi trường test không mở SQLite native
+    }
+
+    await this.recordTombstone(ownerId, 'patient', patientId);
+    return true;
+  }
+
   // ==========================================
   // CA BỆNH (CASES)
   // ==========================================
@@ -675,9 +715,43 @@ export class EncryptedLocalStorageService implements ILocalStorageAdapter {
       }
     }
 
-    // 2. Lấy danh sách kết quả AI của các ảnh bị xóa và loại bỏ
-    const preds = await this.readEncryptedTable<AIPredictionResultEntity>(ownerId, keys.predictions);
+    // 2. Lấy danh sách kết quả AI của các ảnh bị xóa, xóa file Grad-CAM/Overlay vật lý và loại bỏ bản ghi
+    const preds = await this.readEncryptedTable<AIPredictionResultEntity>(
+      ownerId,
+      keys.predictions,
+    );
+    const predsToDelete = preds.filter((p) => deletedImageIds.has(p.imageId));
     const remainingPreds = preds.filter((p) => !deletedImageIds.has(p.imageId));
+
+    for (const pred of predsToDelete) {
+      for (const uri of [
+        pred.camRef,
+        pred.lungMaskUri,
+        pred.suspiciousOverlayUri,
+        pred.triPanelUri,
+      ]) {
+        if (uri) {
+          try {
+            await deletePhysicalFile(uri);
+          } catch (err) {
+            console.warn(`[localStorageService] Lỗi xóa file Grad-CAM/overlay ${uri}:`, err);
+          }
+        }
+      }
+    }
+
+    // 2b. Xóa các ghi chú thủ công trên từng lát cắt của các ảnh bị xóa
+    const annotations = await this.readEncryptedTable<SliceAnnotationEntity>(
+      ownerId,
+      keys.annotations,
+    );
+    const remainingAnnotations = annotations.filter((ann) => !deletedImageIds.has(ann.imageId));
+
+    // 2c. Xóa các phản hồi kết quả AI thuộc ca bệnh hoặc các ảnh bị xóa
+    const feedbacks = await this.readEncryptedTable<AIFeedbackEntity>(ownerId, keys.feedbacks);
+    const remainingFeedbacks = feedbacks.filter(
+      (fb) => fb.caseId !== caseId && !deletedImageIds.has(fb.imageId),
+    );
 
     // 3. Lấy danh sách báo cáo PDF đã xuất cho ca này và xóa file vật lý
     const reports = await this.readEncryptedTable<ExportedPdfEntity>(ownerId, keys.reports);
@@ -702,12 +776,36 @@ export class EncryptedLocalStorageService implements ILocalStorageAdapter {
     await this.writeEncryptedTable(ownerId, keys.images, remainingImages);
     await this.writeEncryptedTable(ownerId, keys.predictions, remainingPreds);
     await this.writeEncryptedTable(ownerId, keys.reports, remainingReports);
+    await this.writeEncryptedTable(ownerId, keys.annotations, remainingAnnotations);
+    await this.writeEncryptedTable(ownerId, keys.feedbacks, remainingFeedbacks);
+
+    // 6. Xóa bản ghi tương ứng trong SQLite Native Engine (nếu đã mở)
+    try {
+      await CryptoVault.executeSecureSqlAsync(
+        ownerId,
+        'DELETE FROM secure_cases WHERE case_id = ? AND owner_id = ?',
+        [caseId, ownerId],
+      );
+      for (const imgId of deletedImageIds) {
+        await CryptoVault.executeSecureSqlAsync(
+          ownerId,
+          'DELETE FROM secure_predictions WHERE image_id = ? AND owner_id = ?',
+          [imgId, ownerId],
+        );
+      }
+    } catch {
+      // Bỏ qua nếu môi trường test không mở SQLite native
+    }
+
+    // 7. Ghi nhận tombstone để đồng bộ xóa lên Firestore và ngăn hồi sinh sau sync Pull
+    await this.recordTombstone(ownerId, 'case', caseId);
 
     return true;
   }
 
   /**
-   * CHÍNH SÁCH 4A: Khôi phục ca bệnh từ Thùng rác về trạng thái hoạt động ban đầu
+   * CHÍNH SÁCH 4A: Khôi phục ca bệnh từ Thùng rác về trạng thái hoạt động ban đầu.
+   * Nếu bệnh nhân cha đang ở trạng thái TRASHED, tự động khôi phục bệnh nhân cha để tránh ca bệnh mồ côi.
    */
   public async restoreCase(ownerId: string, caseId: string): Promise<boolean> {
     const keys = this.getKeys(ownerId);
@@ -715,13 +813,27 @@ export class EncryptedLocalStorageService implements ILocalStorageAdapter {
     const c = cases.find((item) => item.caseId === caseId);
     if (!c) return false;
 
+    const nowIso = new Date().toISOString();
     c.status = c.completedAt ? 'COMPLETED' : 'DRAFT';
     delete c.trashedAt;
-    c.updatedAt = new Date().toISOString();
+    c.updatedAt = nowIso;
     c.syncState = 'pending';
     c.revision += 1;
 
     await this.writeEncryptedTable(ownerId, keys.cases, cases);
+
+    // Đảm bảo tính toàn vẹn quan hệ: nếu bệnh nhân cha đang nằm trong thùng rác thì khôi phục bệnh nhân cha
+    const patients = await this.getPatients(ownerId, true);
+    const parentPatient = patients.find((p) => p.patientId === c.patientId);
+    if (parentPatient && parentPatient.status === 'TRASHED') {
+      parentPatient.status = 'ACTIVE';
+      delete parentPatient.trashedAt;
+      parentPatient.updatedAt = nowIso;
+      parentPatient.syncState = 'pending';
+      parentPatient.revision += 1;
+      await this.writeEncryptedTable(ownerId, keys.patients, patients);
+    }
+
     return true;
   }
 
@@ -757,7 +869,10 @@ export class EncryptedLocalStorageService implements ILocalStorageAdapter {
     }
 
     // Đánh dấu kết quả AI của ảnh này sang SUPERSEDED
-    const preds = await this.readEncryptedTable<AIPredictionResultEntity>(ownerId, keys.predictions);
+    const preds = await this.readEncryptedTable<AIPredictionResultEntity>(
+      ownerId,
+      keys.predictions,
+    );
     let predsChanged = false;
     preds.forEach((p) => {
       if (p.imageId === imageId && p.state === 'CURRENT') {
@@ -864,10 +979,7 @@ export class EncryptedLocalStorageService implements ILocalStorageAdapter {
     return all.filter((r) => r.caseId === caseId && !r.isTrashed);
   }
 
-  public async deleteExportedPdf(
-    ownerId: string,
-    pdfId: string,
-  ): Promise<void> {
+  public async deleteExportedPdf(ownerId: string, pdfId: string): Promise<void> {
     const keys = this.getKeys(ownerId);
     const all = await this.readEncryptedTable<ExportedPdfEntity>(ownerId, keys.reports);
     const target = all.find((r) => r.id === pdfId);
@@ -911,16 +1023,140 @@ export class EncryptedLocalStorageService implements ILocalStorageAdapter {
     return annotation;
   }
 
-  public async deleteSliceAnnotation(
-    ownerId: string,
-    annotationId: string,
-  ): Promise<boolean> {
+  public async deleteSliceAnnotation(ownerId: string, annotationId: string): Promise<boolean> {
     const keys = this.getKeys(ownerId);
     const all = await this.readEncryptedTable<SliceAnnotationEntity>(ownerId, keys.annotations);
     const remaining = all.filter((item) => item.id !== annotationId);
     if (remaining.length === all.length) return false;
     await this.writeEncryptedTable(ownerId, keys.annotations, remaining);
     return true;
+  }
+
+  // ==========================================
+  // PHẢN HỒI KẾT QUẢ AI TỪNG LÁT CẮT (CN6)
+  // ==========================================
+
+  public async getAIFeedbackForResult(
+    ownerId: string,
+    imageId: string,
+    resultId: string,
+  ): Promise<AIFeedbackEntity | null> {
+    const keys = this.getKeys(ownerId);
+    const all = await this.readEncryptedTable<AIFeedbackEntity>(ownerId, keys.feedbacks);
+    return (
+      all.find(
+        (fb) => fb.ownerId === ownerId && fb.imageId === imageId && fb.resultId === resultId,
+      ) || null
+    );
+  }
+
+  public async getAIFeedbacksByCaseId(
+    ownerId: string,
+    caseId: string,
+  ): Promise<AIFeedbackEntity[]> {
+    const keys = this.getKeys(ownerId);
+    const all = await this.readEncryptedTable<AIFeedbackEntity>(ownerId, keys.feedbacks);
+    return all.filter((fb) => fb.ownerId === ownerId && fb.caseId === caseId);
+  }
+
+  public async getAllAIFeedbacksForOwner(ownerId: string): Promise<AIFeedbackEntity[]> {
+    const keys = this.getKeys(ownerId);
+    const all = await this.readEncryptedTable<AIFeedbackEntity>(ownerId, keys.feedbacks);
+    return all.filter((fb) => fb.ownerId === ownerId);
+  }
+
+  public async saveAIFeedback(
+    ownerId: string,
+    input: SaveAIFeedbackInput,
+  ): Promise<AIFeedbackEntity> {
+    const keys = this.getKeys(ownerId);
+    const all = await this.readEncryptedTable<AIFeedbackEntity>(ownerId, keys.feedbacks);
+    const nowIso = new Date().toISOString();
+    const trimmedComment = input.comment?.trim() || undefined;
+
+    const existingIdx = all.findIndex(
+      (fb) =>
+        fb.ownerId === ownerId && fb.imageId === input.imageId && fb.resultId === input.resultId,
+    );
+
+    if (existingIdx >= 0) {
+      const updated: AIFeedbackEntity = {
+        ...all[existingIdx],
+        classificationFeedback: input.classificationFeedback,
+        gradcamFeedback: input.gradcamFeedback,
+        comment: trimmedComment,
+        syncState: 'pending',
+        updatedAt: nowIso,
+      };
+      all[existingIdx] = updated;
+      await this.writeEncryptedTable(ownerId, keys.feedbacks, all);
+      return updated;
+    }
+
+    const created: AIFeedbackEntity = {
+      feedbackId: `fb_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+      ownerId,
+      caseId: input.caseId,
+      imageId: input.imageId,
+      imageVersion: input.imageVersion,
+      resultId: input.resultId,
+      modelVersion: input.modelVersion,
+      classificationFeedback: input.classificationFeedback,
+      gradcamFeedback: input.gradcamFeedback,
+      comment: trimmedComment,
+      syncState: 'pending',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+
+    all.unshift(created);
+    await this.writeEncryptedTable(ownerId, keys.feedbacks, all);
+    return created;
+  }
+
+  public async getPendingFeedbackSyncItems(ownerId: string): Promise<AIFeedbackEntity[]> {
+    const all = await this.getAllAIFeedbacksForOwner(ownerId);
+    return all.filter((fb) => fb.syncState === 'pending');
+  }
+
+  public async markFeedbackSynced(ownerId: string, feedbackId: string): Promise<boolean> {
+    const keys = this.getKeys(ownerId);
+    const all = await this.readEncryptedTable<AIFeedbackEntity>(ownerId, keys.feedbacks);
+    const target = all.find((fb) => fb.feedbackId === feedbackId && fb.ownerId === ownerId);
+    if (!target) return false;
+    target.syncState = 'synced';
+    await this.writeEncryptedTable(ownerId, keys.feedbacks, all);
+    return true;
+  }
+
+  public async upsertFeedbackFromCloud(
+    ownerId: string,
+    remoteFeedback: AIFeedbackEntity,
+  ): Promise<'inserted' | 'updated' | 'skipped'> {
+    const keys = this.getKeys(ownerId);
+    const all = await this.readEncryptedTable<AIFeedbackEntity>(ownerId, keys.feedbacks);
+    const idx = all.findIndex(
+      (fb) =>
+        fb.feedbackId === remoteFeedback.feedbackId ||
+        (fb.imageId === remoteFeedback.imageId && fb.resultId === remoteFeedback.resultId),
+    );
+
+    if (idx === -1) {
+      all.unshift({ ...remoteFeedback, ownerId, syncState: 'synced' });
+      await this.writeEncryptedTable(ownerId, keys.feedbacks, all);
+      return 'inserted';
+    }
+
+    const local = all[idx];
+    if (local.syncState === 'pending') {
+      return 'skipped';
+    }
+    if (new Date(remoteFeedback.updatedAt).getTime() > new Date(local.updatedAt).getTime()) {
+      all[idx] = { ...remoteFeedback, ownerId, syncState: 'synced' };
+      await this.writeEncryptedTable(ownerId, keys.feedbacks, all);
+      return 'updated';
+    }
+    return 'skipped';
   }
 
   // ==========================================
@@ -1055,10 +1291,68 @@ export class EncryptedLocalStorageService implements ILocalStorageAdapter {
     return false;
   }
 
+  private async recordTombstone(
+    ownerId: string,
+    entityType: 'patient' | 'case',
+    entityId: string,
+  ): Promise<void> {
+    const keys = this.getKeys(ownerId);
+    const all = await this.readEncryptedTable<DeletedTombstoneEntity>(ownerId, keys.tombstones);
+    const existingIdx = all.findIndex(
+      (item) => item.entityType === entityType && item.entityId === entityId,
+    );
+    const entry: DeletedTombstoneEntity = {
+      entityType,
+      entityId,
+      ownerId,
+      deletedAt: new Date().toISOString(),
+      syncedToCloud: false,
+    };
+    if (existingIdx >= 0) {
+      all[existingIdx] = entry;
+    } else {
+      all.push(entry);
+    }
+    await this.writeEncryptedTable(ownerId, keys.tombstones, all);
+  }
+
+  public async getPendingTombstones(ownerId: string): Promise<DeletedTombstoneEntity[]> {
+    const keys = this.getKeys(ownerId);
+    const all = await this.readEncryptedTable<DeletedTombstoneEntity>(ownerId, keys.tombstones);
+    return all.filter((item) => !item.syncedToCloud);
+  }
+
+  public async markTombstoneSynced(
+    ownerId: string,
+    entityType: 'patient' | 'case',
+    entityId: string,
+  ): Promise<boolean> {
+    const keys = this.getKeys(ownerId);
+    const all = await this.readEncryptedTable<DeletedTombstoneEntity>(ownerId, keys.tombstones);
+    const target = all.find((item) => item.entityType === entityType && item.entityId === entityId);
+    if (!target) return false;
+    target.syncedToCloud = true;
+    await this.writeEncryptedTable(ownerId, keys.tombstones, all);
+    return true;
+  }
+
+  public async isTombstoned(
+    ownerId: string,
+    entityType: 'patient' | 'case',
+    entityId: string,
+  ): Promise<boolean> {
+    const keys = this.getKeys(ownerId);
+    const all = await this.readEncryptedTable<DeletedTombstoneEntity>(ownerId, keys.tombstones);
+    return all.some((item) => item.entityType === entityType && item.entityId === entityId);
+  }
+
   public async upsertPatientFromCloud(
     ownerId: string,
     remotePatient: PatientEntity,
   ): Promise<'inserted' | 'updated' | 'skipped' | 'conflict'> {
+    if (await this.isTombstoned(ownerId, 'patient', remotePatient.patientId)) {
+      return 'skipped';
+    }
     const keys = this.getKeys(ownerId);
     const patients = await this.getPatients(ownerId, true);
     const idx = patients.findIndex((p) => p.patientId === remotePatient.patientId);
@@ -1098,6 +1392,9 @@ export class EncryptedLocalStorageService implements ILocalStorageAdapter {
     ownerId: string,
     remoteCase: CaseEntity,
   ): Promise<'inserted' | 'updated' | 'skipped' | 'conflict'> {
+    if (await this.isTombstoned(ownerId, 'case', remoteCase.caseId)) {
+      return 'skipped';
+    }
     const keys = this.getKeys(ownerId);
     const cases = await this.getCases(ownerId, undefined, true);
     const idx = cases.findIndex((c) => c.caseId === remoteCase.caseId);

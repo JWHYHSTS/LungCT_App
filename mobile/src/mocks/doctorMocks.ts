@@ -24,6 +24,7 @@ export interface MockPatient {
   hasDraftCase: boolean;
   syncStatus: 'synced' | 'pending' | 'conflict';
   isTrashed?: boolean;
+  trashedAt?: string;
   isMock: true;
 }
 
@@ -57,6 +58,11 @@ export interface MockCTImage {
   durationMs?: number;
   mockWatermark?: string;
   failReason?: string;
+  resultId?: string;
+  imageVersion?: number;
+  modelVersion?: string;
+  hasFeedback?: boolean;
+  feedbackStatus?: 'AGREE' | 'DISAGREE' | 'INSUFFICIENT_INFO';
 }
 
 export interface MockCase {
@@ -76,6 +82,7 @@ export interface MockCase {
   notesSavedAt?: string;
   images: MockCTImage[];
   isTrashed?: boolean;
+  trashedAt?: string;
   isMock: boolean;
 }
 

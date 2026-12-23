@@ -15,7 +15,22 @@ import {
   DoctorStatsProjection,
   ExportedPdfEntity,
   SliceAnnotationEntity,
+  DeletedTombstoneEntity,
+  AIFeedbackEntity,
+  ClassificationFeedbackStatus,
+  GradCamFeedbackStatus,
 } from './types';
+
+export interface SaveAIFeedbackInput {
+  caseId: string;
+  imageId: string;
+  imageVersion: number;
+  resultId: string;
+  modelVersion: string;
+  classificationFeedback: ClassificationFeedbackStatus;
+  gradcamFeedback?: GradCamFeedbackStatus;
+  comment?: string;
+}
 
 export interface CreatePatientInput {
   patientId?: string;
@@ -75,6 +90,7 @@ export interface ILocalStorageAdapter {
   ): Promise<PatientEntity>;
   trashPatient(ownerId: string, patientId: string): Promise<boolean>;
   restorePatient(ownerId: string, patientId: string): Promise<boolean>;
+  hardDeletePatient(ownerId: string, patientId: string): Promise<boolean>;
 
   // === CA BỆNH (CASES) ===
   getCases(ownerId: string, patientId?: string, includeTrashed?: boolean): Promise<CaseEntity[]>;
@@ -110,8 +126,27 @@ export interface ILocalStorageAdapter {
 
   // === GHI CHÚ THỦ CÔNG CỦA BÁC SĨ TRÊN LÁT CẮT CT (UI-10) ===
   getSliceAnnotations(ownerId: string, imageId: string): Promise<SliceAnnotationEntity[]>;
-  saveSliceAnnotation(ownerId: string, annotation: SliceAnnotationEntity): Promise<SliceAnnotationEntity>;
+  saveSliceAnnotation(
+    ownerId: string,
+    annotation: SliceAnnotationEntity,
+  ): Promise<SliceAnnotationEntity>;
   deleteSliceAnnotation(ownerId: string, annotationId: string): Promise<boolean>;
+
+  // === PHẢN HỒI KẾT QUẢ AI TỪNG LÁT CẮT (CN6) ===
+  getAIFeedbackForResult(
+    ownerId: string,
+    imageId: string,
+    resultId: string,
+  ): Promise<AIFeedbackEntity | null>;
+  getAIFeedbacksByCaseId(ownerId: string, caseId: string): Promise<AIFeedbackEntity[]>;
+  getAllAIFeedbacksForOwner(ownerId: string): Promise<AIFeedbackEntity[]>;
+  saveAIFeedback(ownerId: string, input: SaveAIFeedbackInput): Promise<AIFeedbackEntity>;
+  getPendingFeedbackSyncItems(ownerId: string): Promise<AIFeedbackEntity[]>;
+  markFeedbackSynced(ownerId: string, feedbackId: string): Promise<boolean>;
+  upsertFeedbackFromCloud(
+    ownerId: string,
+    remoteFeedback: AIFeedbackEntity,
+  ): Promise<'inserted' | 'updated' | 'skipped'>;
 
   // === THỐNG KÊ (PROJECTION) ===
   getDoctorStats(ownerId: string, period?: '7d' | '30d' | 'all'): Promise<DoctorStatsProjection>;
@@ -132,6 +167,13 @@ export interface ILocalStorageAdapter {
     ownerId: string,
     remoteCase: CaseEntity,
   ): Promise<'inserted' | 'updated' | 'skipped' | 'conflict'>;
+  getPendingTombstones(ownerId: string): Promise<DeletedTombstoneEntity[]>;
+  markTombstoneSynced(
+    ownerId: string,
+    entityType: 'patient' | 'case',
+    entityId: string,
+  ): Promise<boolean>;
+  isTombstoned(ownerId: string, entityType: 'patient' | 'case', entityId: string): Promise<boolean>;
 
   // === BẢO MẬT & XỬ LÝ TÀI KHOẢN BỊ KHÓA (AUTH-08) ===
   /**

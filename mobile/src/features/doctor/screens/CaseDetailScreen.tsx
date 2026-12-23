@@ -1,5 +1,12 @@
-import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import React, { useRef, useState } from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../../ui/theme';
 import {
@@ -12,16 +19,32 @@ import {
   EmptyState,
   IconButton,
   ImageTile,
+  ProgressBar,
   StatusBadge,
   TextField,
   TopBar,
 } from '../../../ui/components';
 import { Icon } from '../../../ui/icons';
-import { findCaseById, subscribeDoctorStore, addImageToCase, type MockCase } from '../../../mocks';
+import { findCaseById, subscribeDoctorStore, type MockCase } from '../../../mocks';
 import { CaseRepository, subscribeCaseRepository } from '../../../services/storage';
+import { deletePhysicalFile } from '../../../services/storage/fileUtil';
 import { useAuth } from '../../../features/auth';
-import { pickImageFromDevice, takePhotoWithCamera } from '../../../services/ai/onDevicePipeline';
+import {
+  InvalidPickedImageItem,
+  pickImageFromDevice,
+  pickMultipleImagesFromDevice,
+  runNativePipelineFromFilePath,
+  takePhotoWithCamera,
+} from '../../../services/ai/onDevicePipeline';
+import {
+  AnnotatedMultiPickItem,
+  annotatePickedImagesForDuplicates,
+  BatchQueueProgress,
+  BatchSliceTarget,
+  runSequentialBatchAnalysis,
+} from '../../../services/ai/batchAnalysisQueue';
 import { SyncCenterModal } from '../components/SyncCenterModal';
+import { MultiImagePreviewModal } from '../components/MultiImagePreviewModal';
 
 export interface CaseDetailScreenProps {
   caseId: string;
@@ -121,6 +144,17 @@ export const CaseDetailScreen: React.FC<CaseDetailScreenProps> = ({
   const [showTrashConfirmDialog, setShowTrashConfirmDialog] = useState(false);
   const [imageToDelete, setImageToDelete] = useState<{ id: string; index: number } | null>(null);
 
+  // CN3: Chọn nhiều ảnh & xem trước
+  const [multiPreviewVisible, setMultiPreviewVisible] = useState(false);
+  const [multiPreviewItems, setMultiPreviewItems] = useState<AnnotatedMultiPickItem[]>([]);
+  const [multiInvalidItems, setMultiInvalidItems] = useState<InvalidPickedImageItem[]>([]);
+  const [isSavingMulti, setIsSavingMulti] = useState(false);
+
+  // CN3: Hàng đợi phân tích AI tuần tự trên thiết bị
+  const batchStopRequestedRef = useRef(false);
+  const [batchProgress, setBatchProgress] = useState<BatchQueueProgress | null>(null);
+  const [batchFailedIds, setBatchFailedIds] = useState<string[]>([]);
+
   const [noticeDialog, setNoticeDialog] = useState<{
     visible: boolean;
     title: string;
@@ -160,8 +194,19 @@ export const CaseDetailScreen: React.FC<CaseDetailScreenProps> = ({
 
   // Điều kiện hoàn tất ca (BR-CASE-01)
   const isImageEmpty = currentCase.images.length === 0;
-  const isRunning = currentCase.images.some((img) => img.status === 'running');
+  const isBatchRunning = Boolean(batchProgress?.isRunning);
+  const isRunning = isBatchRunning || currentCase.images.some((img) => img.status === 'running');
   const canComplete = !isImageEmpty && !isRunning && currentCase.status === 'DRAFT' && !isTrashed;
+
+  const analyzedSliceCount = currentCase.images.filter(
+    (img) => img.status === 'pass' || img.status === 'passNoCam',
+  ).length;
+  const failedSliceCount = currentCase.images.filter(
+    (img) => img.status === 'fail' || batchFailedIds.includes(img.id),
+  ).length;
+  const pendingSliceCount = currentCase.images.filter(
+    (img) => img.status === 'pending' && !batchFailedIds.includes(img.id),
+  ).length;
 
   const completeDisabledReason = isImageEmpty
     ? t('doctor_detail.case_complete_disabled_reason')
@@ -217,55 +262,34 @@ export const CaseDetailScreen: React.FC<CaseDetailScreenProps> = ({
         return;
       }
 
-      // Đính kèm ảnh thực tế vào kho lưu trữ mã hóa SQLite
-      let savedEntity: any = null;
-      try {
-        savedEntity = await CaseRepository.attachCTImage(ownerId, currentCase.id, {
-          source: source === 'camera' ? 'CAMERA' : 'LIBRARY',
-          mimeType: 'image/jpeg',
-          localFileRef: picked.filePath || picked.uri,
-          originalFileName: picked.name,
-          byteSize: picked.size ? Math.round(picked.size) : undefined,
-        });
-      } catch (attachErr) {
-        console.warn('[CaseDetailScreen] Lỗi đính kèm ảnh vào repository:', attachErr);
-      }
-
-      const added = addImageToCase(currentCase.id, source, 'pending', {
-        uri: picked.uri,
-        filePath: picked.filePath,
+      // Đính kèm ảnh thực tế vào kho lưu trữ mã hóa SQLite (không dùng mock fallback giả)
+      await CaseRepository.attachCTImage(ownerId, currentCase.id, {
+        source: source === 'camera' ? 'CAMERA' : 'LIBRARY',
+        mimeType: 'image/jpeg',
+        localFileRef: picked.filePath || picked.uri,
         originalFileName: picked.name,
+        byteSize: picked.size ? Math.round(picked.size) : undefined,
       });
 
-      // Nạp lại trực tiếp từ SQLite để cập nhật ngay danh sách ảnh lát cắt trên UI
-      try {
-        const refreshed = await CaseRepository.getCaseById(ownerId, currentCase.id);
-        if (refreshed) {
-          setCurrentCase(refreshed);
-        }
-      } catch (e) {
-        console.warn('[CaseDetailScreen] Lỗi tải lại ca sau khi thêm ảnh:', e);
+      const refreshed = await CaseRepository.getCaseById(ownerId, currentCase.id);
+      if (refreshed) {
+        setCurrentCase(refreshed);
       }
 
-      if (added || savedEntity) {
-        setNoticeDialog({
-          visible: true,
-          title:
-            source === 'camera'
-              ? t('doctor_detail.case_photo_taken_title', 'Đã chụp ảnh CT thành công')
-              : t('doctor_detail.case_file_loaded_title', 'Đã nạp tệp ảnh thực tế'),
-          body: t('doctor_detail.case_image_loaded_body', {
-            name: picked.name ?? 'CT_Slice.jpg',
-            defaultValue: `Đã nạp tệp: ${picked.name ?? 'CT_Slice.jpg'}.\nẢnh đã được lưu an toàn trong thư mục ứng dụng và sẵn sàng để phân tích On-Device AI.`,
-          }),
-        });
-      }
+      setNoticeDialog({
+        visible: true,
+        title:
+          source === 'camera'
+            ? t('doctor_detail.case_photo_taken_title', 'Đã chụp ảnh CT thành công')
+            : t('doctor_detail.case_file_loaded_title', 'Đã nạp tệp ảnh thực tế'),
+        body: t('doctor_detail.case_image_loaded_body', {
+          name: picked.name ?? 'CT_Slice.jpg',
+          defaultValue: `Đã nạp tệp: ${picked.name ?? 'CT_Slice.jpg'}.\nẢnh đã được lưu an toàn trong thư mục ứng dụng và sẵn sàng để phân tích On-Device AI.`,
+        }),
+      });
       return;
     } catch (err: unknown) {
-      console.warn(
-        `[CaseDetailScreen] Lỗi ${source === 'camera' ? 'máy ảnh' : 'chọn ảnh'}:`,
-        err,
-      );
+      console.warn(`[CaseDetailScreen] Lỗi ${source === 'camera' ? 'máy ảnh' : 'chọn ảnh'}:`, err);
       setNoticeDialog({
         visible: true,
         title: t('doctor_detail.case_image_load_error_title', 'Không thể nạp ảnh CT'),
@@ -278,6 +302,213 @@ export const CaseDetailScreen: React.FC<CaseDetailScreenProps> = ({
               ),
       });
     }
+  };
+
+  // CN3.1: Chọn nhiều ảnh CT từ thư viện, kiểm tra định dạng/kích thước/trùng lặp và mở xem trước
+  const handlePickMultipleImages = async () => {
+    setShowAddImageSheet(false);
+    try {
+      const result = await pickMultipleImagesFromDevice();
+      if (result.canceled) return;
+
+      if (result.validImages.length === 0 && result.invalidImages.length > 0) {
+        setNoticeDialog({
+          visible: true,
+          title: t('multi_image.all_invalid_title', 'Không có ảnh hợp lệ'),
+          body: result.invalidImages.map((inv) => `• ${inv.name}: ${inv.reason}`).join('\n'),
+        });
+        return;
+      }
+
+      if (result.validImages.length === 0) return;
+
+      const { hashes, nameSizes } = await CaseRepository.getExistingImageFingerprints(
+        ownerId,
+        currentCase.id,
+      );
+      const annotated = annotatePickedImagesForDuplicates(result.validImages, hashes, nameSizes);
+      setMultiPreviewItems(annotated);
+      setMultiInvalidItems(result.invalidImages);
+      setMultiPreviewVisible(true);
+    } catch (err: unknown) {
+      setNoticeDialog({
+        visible: true,
+        title: t('doctor_detail.case_image_load_error_title', 'Không thể nạp ảnh CT'),
+        body:
+          err instanceof Error
+            ? err.message
+            : 'Không thể mở trình chọn nhiều ảnh. Vui lòng thử lại.',
+      });
+    }
+  };
+
+  const handleToggleMultiItem = (index: number) => {
+    setMultiPreviewItems((prev) =>
+      prev.map((item, idx) => (idx === index ? { ...item, selected: !item.selected } : item)),
+    );
+  };
+
+  const handleCancelMultiPreview = async () => {
+    const filesToClean = multiPreviewItems.map((it) => it.filePath);
+    setMultiPreviewVisible(false);
+    setMultiPreviewItems([]);
+    setMultiInvalidItems([]);
+    for (const f of filesToClean) {
+      try {
+        await deletePhysicalFile(f);
+      } catch {
+        // ignore
+      }
+    }
+  };
+
+  const handleConfirmAddMultipleImages = async () => {
+    const selected = multiPreviewItems.filter((it) => it.selected);
+    const unselected = multiPreviewItems.filter((it) => !it.selected);
+    if (selected.length === 0) return;
+
+    setIsSavingMulti(true);
+    try {
+      let addedCount = 0;
+      for (const item of selected) {
+        await CaseRepository.attachCTImage(ownerId, currentCase.id, {
+          source: 'LIBRARY',
+          mimeType: item.mimeType,
+          localFileRef: item.filePath,
+          originalFileName: item.name,
+          byteSize: Math.round(item.size),
+          width: item.width,
+          height: item.height,
+          sha256: item.sha256,
+        });
+        addedCount += 1;
+      }
+
+      // Xóa các tệp tạm bị người dùng bỏ chọn để tránh rác bộ nhớ
+      for (const item of unselected) {
+        try {
+          await deletePhysicalFile(item.filePath);
+        } catch {
+          // ignore
+        }
+      }
+
+      const refreshed = await CaseRepository.getCaseById(ownerId, currentCase.id);
+      if (refreshed) setCurrentCase(refreshed);
+
+      setMultiPreviewVisible(false);
+      setMultiPreviewItems([]);
+      setMultiInvalidItems([]);
+
+      const skippedMsg =
+        multiInvalidItems.length > 0
+          ? `\n(${multiInvalidItems.length} tệp không hợp lệ đã bị loại bỏ trước đó.)`
+          : '';
+      setNoticeDialog({
+        visible: true,
+        title: t('multi_image.added_success_title', 'Đã thêm ảnh CT vào ca bệnh'),
+        body: t('multi_image.added_success_body', {
+          count: addedCount,
+          defaultValue: `Đã lưu an toàn ${addedCount} ảnh CT mới vào ca ${currentCase.caseCode}.${skippedMsg}`,
+        }),
+      });
+    } catch (err: unknown) {
+      setNoticeDialog({
+        visible: true,
+        title: t('doctor_detail.case_image_load_error_title', 'Không thể nạp ảnh CT'),
+        body: err instanceof Error ? err.message : 'Lỗi khi lưu danh sách ảnh vào kho mã hóa.',
+      });
+    } finally {
+      setIsSavingMulti(false);
+    }
+  };
+
+  // CN3.2: Chạy phân tích hàng loạt TUẦN TỰ trên thiết bị (On-Device AI)
+  const handleStartBatchAnalysis = async (mode: 'pending' | 'all' | 'failed') => {
+    if (isBatchRunning || isTrashed || isCompleted) return;
+
+    const targetImages = currentCase.images.filter((img) => {
+      if (mode === 'pending') return img.status === 'pending' || batchFailedIds.includes(img.id);
+      if (mode === 'failed') return img.status === 'fail' || batchFailedIds.includes(img.id);
+      return true;
+    });
+
+    if (targetImages.length === 0) {
+      setNoticeDialog({
+        visible: true,
+        title: t('multi_image.batch_title', 'Phân tích hàng loạt On-Device'),
+        body: t(
+          'multi_image.batch_nothing_to_run',
+          'Không có ảnh phù hợp trong danh sách cần phân tích.',
+        ),
+      });
+      return;
+    }
+
+    batchStopRequestedRef.current = false;
+    const targets: BatchSliceTarget[] = targetImages.map((img, idx) => ({
+      imageId: img.id,
+      sliceIndex: img.index || idx + 1,
+      filePath: img.filePath,
+      uri: img.uri,
+    }));
+
+    const finalProgress = await runSequentialBatchAnalysis({
+      targets,
+      shouldStop: () => batchStopRequestedRef.current,
+      onProgress: (p) => setBatchProgress(p),
+      analyzeOne: async (target) => {
+        const pathToRun = target.filePath || target.uri;
+        if (!pathToRun) {
+          throw new Error('Không tìm thấy đường dẫn tệp ảnh trên thiết bị.');
+        }
+        const res = await runNativePipelineFromFilePath(pathToRun);
+        const labelUpper =
+          res.predictedClass === 'Benign'
+            ? 'BENIGN'
+            : res.predictedClass === 'Malignant'
+              ? 'MALIGNANT'
+              : 'NORMAL';
+
+        await CaseRepository.saveAIResult(ownerId, target.imageId, {
+          scores: [res.probabilities.Benign, res.probabilities.Malignant, res.probabilities.Normal],
+          label: labelUpper,
+          durationMs: Math.round(res.latency.totalInferenceMs),
+          modelVersion: res.modelVersion,
+          mode: 'REAL',
+          gradcamUri: res.gradcamUri,
+          gradcamStatus: res.gradcamStatus,
+          lungMaskUri: res.lungMaskUri,
+          suspiciousOverlayUri: res.suspiciousOverlayUri,
+          triPanelUri: res.triPanelUri,
+          suspiciousRegions: res.suspiciousRegions,
+          suspiciousCount: res.suspiciousCount,
+          lungHotRatio: res.lungHotRatio,
+          decisionReason: res.decisionReason,
+        });
+
+        const refreshed = await CaseRepository.getCaseById(ownerId, currentCase.id);
+        if (refreshed) setCurrentCase(refreshed);
+      },
+    });
+
+    setBatchFailedIds(finalProgress.failedImageIds);
+    const refreshedFinal = await CaseRepository.getCaseById(ownerId, currentCase.id);
+    if (refreshedFinal) setCurrentCase(refreshedFinal);
+
+    const stopNote = finalProgress.stoppedByUser
+      ? '\n(Hàng đợi đã được dừng an toàn theo yêu cầu; các kết quả đã hoàn thành vẫn được giữ nguyên.)'
+      : '';
+    setNoticeDialog({
+      visible: true,
+      title: t('multi_image.batch_done_title', 'Hoàn tất phiên phân tích hàng loạt'),
+      body: `Thành công: ${finalProgress.succeeded}/${finalProgress.total} ảnh · Thất bại: ${finalProgress.failed} · Chưa xử lý: ${finalProgress.pending}.${stopNote}\nLưu ý: Kết quả được lưu riêng biệt cho từng lát cắt CT và chỉ mang tính hỗ trợ tham khảo.`,
+    });
+  };
+
+  const handleRequestStopBatch = () => {
+    batchStopRequestedRef.current = true;
+    setBatchProgress((prev) => (prev ? { ...prev, isStopping: true } : prev));
   };
 
   // Hoàn tất ca bệnh
@@ -458,12 +689,130 @@ export const CaseDetailScreen: React.FC<CaseDetailScreenProps> = ({
           />
         </View>
 
+        {/* Thanh phân tích hàng loạt On-Device AI (CN3.2) */}
+        {currentCase.images.length > 0 && !isTrashed && (
+          <View
+            style={[
+              styles.headerCard,
+              {
+                backgroundColor: colors.bg.surface,
+                borderColor: colors.border.default,
+                borderRadius: radius.md,
+                padding: spacing.md,
+                marginTop: spacing.md,
+              },
+            ]}
+          >
+            <View style={styles.cardRow}>
+              <AppText variant="titleS" style={{ color: colors.text.primary }}>
+                {t('multi_image.batch_title', 'Phân tích hàng loạt On-Device')}
+              </AppText>
+              <StatusBadge
+                label={`${analyzedSliceCount}/${currentCase.images.length} ${t('common.image_unit', 'ảnh')}`}
+                tone={analyzedSliceCount === currentCase.images.length ? 'success' : 'neutral'}
+              />
+            </View>
+
+            <AppText variant="caption" color={colors.text.secondary} style={{ marginTop: 4 }}>
+              {t('multi_image.batch_stats_line', {
+                succeeded: analyzedSliceCount,
+                failed: failedSliceCount,
+                pending: pendingSliceCount,
+                defaultValue: `Thành công: ${analyzedSliceCount} · Thất bại: ${failedSliceCount} · Chưa xử lý: ${pendingSliceCount} (Xử lý tuần tự từng lát cắt, không tự suy ra chẩn đoán toàn bệnh nhân).`,
+              })}
+            </AppText>
+
+            {isBatchRunning && batchProgress && (
+              <View style={{ marginTop: spacing.sm }}>
+                <View style={styles.cardMetaRow}>
+                  <AppText variant="labelM" style={{ color: colors.text.link }}>
+                    {batchProgress.isStopping
+                      ? t('multi_image.batch_stopping', 'Đang dừng an toàn sau ảnh hiện tại...')
+                      : t('multi_image.batch_progress', {
+                          current: Math.min(batchProgress.processed + 1, batchProgress.total),
+                          total: batchProgress.total,
+                          defaultValue: `Đang phân tích ${Math.min(batchProgress.processed + 1, batchProgress.total)}/${batchProgress.total} ảnh...`,
+                        })}
+                  </AppText>
+                  <AppText variant="caption" color={colors.text.secondary}>
+                    {Math.round((batchProgress.processed / Math.max(batchProgress.total, 1)) * 100)}
+                    %
+                  </AppText>
+                </View>
+                <View style={{ marginTop: 6 }}>
+                  <ProgressBar
+                    progress={batchProgress.processed / Math.max(batchProgress.total, 1)}
+                  />
+                </View>
+                <View style={{ marginTop: spacing.sm }}>
+                  <Button
+                    label={t('multi_image.batch_stop_btn', 'Dừng hàng đợi an toàn')}
+                    variant="danger"
+                    size="M"
+                    disabled={batchProgress.isStopping}
+                    onPress={handleRequestStopBatch}
+                  />
+                </View>
+              </View>
+            )}
+
+            {!isBatchRunning && !isCompleted && (
+              <View
+                style={{ flexDirection: 'row', gap: 8, marginTop: spacing.sm, flexWrap: 'wrap' }}
+              >
+                {pendingSliceCount > 0 ? (
+                  <Button
+                    label={t('multi_image.batch_run_pending', {
+                      count: pendingSliceCount,
+                      defaultValue: `Phân tích ảnh chưa xử lý (${pendingSliceCount})`,
+                    })}
+                    variant="primary"
+                    size="M"
+                    leadingIcon="on-device"
+                    onPress={() => handleStartBatchAnalysis('pending')}
+                    style={{ flex: 1 }}
+                  />
+                ) : (
+                  <Button
+                    label={t('multi_image.batch_run_all', {
+                      count: currentCase.images.length,
+                      defaultValue: `Phân tích tất cả ảnh (${currentCase.images.length})`,
+                    })}
+                    variant="secondary"
+                    size="M"
+                    leadingIcon="on-device"
+                    onPress={() => handleStartBatchAnalysis('all')}
+                    style={{ flex: 1 }}
+                  />
+                )}
+
+                {failedSliceCount > 0 && (
+                  <Button
+                    label={t('multi_image.batch_retry_failed', {
+                      count: failedSliceCount,
+                      defaultValue: `Thử lại ảnh lỗi (${failedSliceCount})`,
+                    })}
+                    variant="tertiary"
+                    size="M"
+                    leadingIcon="retry"
+                    onPress={() => handleStartBatchAnalysis('failed')}
+                  />
+                )}
+              </View>
+            )}
+          </View>
+        )}
+
         {/* Danh sách ảnh lát cắt */}
         <View style={[styles.sectionHeader, { marginTop: spacing.md }]}>
           <AppText variant="titleS" style={{ flexShrink: 0 }}>
             {t('doctor_detail.case_grid_title', { count: currentCase.images.length })}
           </AppText>
-          <AppText variant="caption" color={colors.text.secondary} style={{ flex: 1, textAlign: 'right' }}>
+          <AppText
+            variant="caption"
+            color={colors.text.secondary}
+            style={{ flex: 1, textAlign: 'right' }}
+          >
             {t('doctor_detail.case_grid_hint')}
           </AppText>
         </View>
@@ -503,6 +852,25 @@ export const CaseDetailScreen: React.FC<CaseDetailScreenProps> = ({
                   onPress={() => onNavigateToImageResult(currentCase.id, idx + 1)}
                   style={styles.imageTile}
                 />
+                {img.hasFeedback && (
+                  <View
+                    style={[
+                      styles.feedbackBadge,
+                      {
+                        backgroundColor: colors.status.success.fg,
+                        borderRadius: radius.sm,
+                      },
+                    ]}
+                  >
+                    <AppText
+                      variant="caption"
+                      color={colors.text.inverse}
+                      style={{ fontSize: 10, fontWeight: '700' }}
+                    >
+                      {t('ai_feedback.status_evaluated', 'Đã đánh giá')}
+                    </AppText>
+                  </View>
+                )}
                 {!isCompleted && !isTrashed && (
                   <TouchableOpacity
                     style={styles.deleteBadge}
@@ -520,8 +888,13 @@ export const CaseDetailScreen: React.FC<CaseDetailScreenProps> = ({
 
         {/* Nhận xét của Bác sĩ */}
         <View style={[styles.sectionHeader, { marginTop: spacing.lg }]}>
-          <AppText variant="titleS" style={{ flexShrink: 0 }}>{t('doctor_detail.case_notes_section_title')}</AppText>
-          <AppText variant="caption" style={{ color: colors.text.link, flex: 1, textAlign: 'right' }}>
+          <AppText variant="titleS" style={{ flexShrink: 0 }}>
+            {t('doctor_detail.case_notes_section_title')}
+          </AppText>
+          <AppText
+            variant="caption"
+            style={{ color: colors.text.link, flex: 1, textAlign: 'right' }}
+          >
             {notesSaveStatus}
           </AppText>
         </View>
@@ -587,6 +960,12 @@ export const CaseDetailScreen: React.FC<CaseDetailScreenProps> = ({
       >
         <View style={styles.bottomSheetActions}>
           <Button
+            label={t('multi_image.pick_multiple_btn', 'Chọn nhiều ảnh CT từ thư viện')}
+            variant="primary"
+            leadingIcon="ct-stack"
+            onPress={handlePickMultipleImages}
+          />
+          <Button
             label={t('doctor_detail.case_source_gallery')}
             variant="secondary"
             leadingIcon="image-upload"
@@ -600,6 +979,16 @@ export const CaseDetailScreen: React.FC<CaseDetailScreenProps> = ({
           />
         </View>
       </BottomSheet>
+
+      <MultiImagePreviewModal
+        visible={multiPreviewVisible}
+        items={multiPreviewItems}
+        invalidItems={multiInvalidItems}
+        isSaving={isSavingMulti}
+        onToggleItem={handleToggleMultiItem}
+        onCancel={handleCancelMultiPreview}
+        onConfirm={handleConfirmAddMultipleImages}
+      />
 
       {/* Modal tổng kết hoàn tất ca (SCR-C05 / MSG-12) */}
       <Dialog
@@ -756,6 +1145,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     zIndex: 10,
     elevation: 3,
+  },
+  feedbackBadge: {
+    position: 'absolute',
+    top: 6,
+    left: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    zIndex: 9,
+    elevation: 2,
   },
   emptyImagesBox: {
     borderWidth: 1,

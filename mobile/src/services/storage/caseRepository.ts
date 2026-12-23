@@ -21,7 +21,9 @@ import {
   AIPredictionResultEntity,
   ExportedPdfEntity,
   SliceAnnotationEntity,
+  AIFeedbackEntity,
 } from './types';
+import type { SaveAIFeedbackInput } from './storageInterface';
 import {
   MockCase,
   getMockCases,
@@ -64,6 +66,7 @@ export function entityToMockCase(
   patient?: PatientEntity | null,
   ctImages?: CTImageEntity[],
   predictions?: AIPredictionResultEntity[],
+  feedbacks?: AIFeedbackEntity[],
 ): MockCase {
   // Lấy thêm thông tin ảnh nếu có sẵn từ mock store (để hiển thị lát cắt trong phiên)
   const mockExisting = findMockCaseById(entity.caseId);
@@ -77,11 +80,25 @@ export function entityToMockCase(
       });
     }
 
+    const fbMap = new Map<string, AIFeedbackEntity>();
+    if (feedbacks) {
+      feedbacks.forEach((fb) => {
+        fbMap.set(`${fb.imageId}::${fb.resultId}`, fb);
+      });
+    }
+
     images = ctImages.map((img, idx) => {
       const pred = predMap.get(img.imageId);
-      const uriStr = img.localFileRef.startsWith('/') ? `file://${img.localFileRef}` : img.localFileRef;
+      const fb = pred ? fbMap.get(`${img.imageId}::${pred.resultId}`) : undefined;
+      const uriStr = img.localFileRef.startsWith('/')
+        ? `file://${img.localFileRef}`
+        : img.localFileRef;
       const aiClass = pred
-        ? (pred.label === 'BENIGN' ? 'Benign' : pred.label === 'MALIGNANT' ? 'Malignant' : 'Normal')
+        ? pred.label === 'BENIGN'
+          ? 'Benign'
+          : pred.label === 'MALIGNANT'
+            ? 'Malignant'
+            : 'Normal'
         : undefined;
 
       return {
@@ -90,7 +107,11 @@ export function entityToMockCase(
         sliceNumber: 30 + (idx + 1),
         source: img.source === 'CAMERA' ? 'camera' : 'gallery',
         status: pred
-          ? (pred.explanationStatus === 'PASS' || pred.camRef ? 'pass' : pred.explanationStatus === 'ZERO_CAM' ? 'pass' : 'passNoCam')
+          ? pred.explanationStatus === 'PASS' || pred.camRef
+            ? 'pass'
+            : pred.explanationStatus === 'ZERO_CAM'
+              ? 'pass'
+              : 'passNoCam'
           : 'pending',
         uri: uriStr,
         filePath: img.localFileRef,
@@ -113,11 +134,22 @@ export function entityToMockCase(
         suspiciousCount: pred?.suspiciousCount,
         lungHotRatio: pred?.lungHotRatio,
         decisionReason: pred?.decisionReason,
-        suspiciousRegions: pred?.suspiciousRegionsJson ? (() => {
-          try { return JSON.parse(pred.suspiciousRegionsJson!); } catch { return undefined; }
-        })() : undefined,
+        suspiciousRegions: pred?.suspiciousRegionsJson
+          ? (() => {
+              try {
+                return JSON.parse(pred.suspiciousRegionsJson!);
+              } catch {
+                return undefined;
+              }
+            })()
+          : undefined,
         durationMs: pred?.durationMs,
         mockWatermark: undefined,
+        resultId: pred?.resultId,
+        imageVersion: img.imageVersion,
+        modelVersion: pred?.modelVersion,
+        hasFeedback: Boolean(fb),
+        feedbackStatus: fb?.classificationFeedback,
       };
     });
   }
@@ -184,6 +216,7 @@ export function entityToMockCase(
       : mockExisting?.notesSavedAt,
     images,
     isTrashed: entity.status === 'TRASHED',
+    trashedAt: entity.trashedAt,
     isMock: entity.ownerId === 'usr-doc-01',
   };
 }
@@ -247,12 +280,13 @@ export class CaseRepository {
     patients.forEach((p) => patientMap.set(p.patientId, p));
 
     const predictions = await localStorageService.getAllPredictionsForOwner(ownerId);
+    const feedbacks = await localStorageService.getAllAIFeedbacksForOwner(ownerId);
 
     const casesWithImages: MockCase[] = [];
     for (const entity of entities) {
       const patient = patientMap.get(entity.patientId);
       const ctImages = await localStorageService.getImagesByCaseId(ownerId, entity.caseId);
-      casesWithImages.push(entityToMockCase(entity, patient, ctImages, predictions));
+      casesWithImages.push(entityToMockCase(entity, patient, ctImages, predictions, feedbacks));
     }
     return casesWithImages;
   }
@@ -272,7 +306,8 @@ export class CaseRepository {
     const patient = await localStorageService.getPatientById(ownerId, entity.patientId);
     const ctImages = await localStorageService.getImagesByCaseId(ownerId, caseId);
     const predictions = await localStorageService.getAllPredictionsForOwner(ownerId);
-    return entityToMockCase(entity, patient, ctImages, predictions);
+    const feedbacks = await localStorageService.getAIFeedbacksByCaseId(ownerId, caseId);
+    return entityToMockCase(entity, patient, ctImages, predictions, feedbacks);
   }
 
   /**
@@ -303,7 +338,8 @@ export class CaseRepository {
   }
 
   /**
-   * Cập nhật ghi chú / nhận xét của bác sĩ cho ca bệnh
+   * Cập nhật ghi chú / nhận xét của bác sĩ cho ca bệnh.
+   * Không báo thành công giả nếu thao tác ghi vào kho mã hóa thật thất bại.
    */
   public static async updateCaseNotes(
     ownerId: string,
@@ -312,17 +348,26 @@ export class CaseRepository {
   ): Promise<boolean> {
     await this.ensureReady(ownerId);
 
-    try {
-      await localStorageService.updateCaseNotes(ownerId, caseId, {
-        doctorComment: notes,
-        clinicalNote: notes,
-      });
-    } catch {
-      // Nếu entity chưa có trong storage thì bỏ qua lỗi ghi trực tiếp
+    const existing = await localStorageService.getCaseById(ownerId, caseId);
+    if (!existing) {
+      if (ownerId === 'usr-doc-01' && findMockCaseById(caseId)) {
+        updateMockCaseNotes(caseId, notes);
+        notifyCaseListeners();
+        return true;
+      }
+      throw new Error('Không tìm thấy ca bệnh trong kho lưu trữ mã hóa.');
     }
 
-    // Luôn cập nhật mock store để UI phản ánh tức thời
-    updateMockCaseNotes(caseId, notes);
+    await localStorageService.updateCaseNotes(ownerId, caseId, {
+      doctorComment: notes,
+      clinicalNote: notes,
+    });
+
+    try {
+      updateMockCaseNotes(caseId, notes);
+    } catch {
+      // Bỏ qua đồng bộ phụ mock RAM
+    }
 
     notifyCaseListeners();
     return true;
@@ -379,6 +424,26 @@ export class CaseRepository {
     return { success: true };
   }
 
+  public static async getExistingImageFingerprints(
+    ownerId: string,
+    caseId: string,
+  ): Promise<{ hashes: Set<string>; nameSizes: Set<string> }> {
+    await this.ensureReady(ownerId);
+    const existing = await localStorageService.getImagesByCaseId(ownerId, caseId);
+    const hashes = new Set<string>();
+    const nameSizes = new Set<string>();
+    const emptySha = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
+    existing.forEach((img) => {
+      if (img.sha256 && img.sha256 !== emptySha) {
+        hashes.add(img.sha256.toLowerCase());
+      }
+      if (img.originalFileName && img.byteSize > 0) {
+        nameSizes.add(`${img.originalFileName.trim().toLowerCase()}::${Math.round(img.byteSize)}`);
+      }
+    });
+    return { hashes, nameSizes };
+  }
+
   /**
    * Đính kèm ảnh CT vào ca bệnh trong vùng lưu trữ an toàn của ứng dụng
    */
@@ -393,6 +458,7 @@ export class CaseRepository {
       byteSize?: number;
       width?: number;
       height?: number;
+      sha256?: string;
     },
   ): Promise<CTImageEntity> {
     await this.ensureReady(ownerId);
@@ -410,7 +476,8 @@ export class CaseRepository {
       width: imageData.width || 512,
       height: imageData.height || 512,
       byteSize: imageData.byteSize || 1024,
-      sha256: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+      sha256:
+        imageData.sha256 || 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
       localFileRef: imageData.localFileRef,
       originalFileName: imageData.originalFileName,
       state: 'ACTIVE',
@@ -459,7 +526,9 @@ export class CaseRepository {
       lungMaskUri: result.lungMaskUri,
       suspiciousOverlayUri: result.suspiciousOverlayUri,
       triPanelUri: result.triPanelUri,
-      suspiciousRegionsJson: result.suspiciousRegions ? JSON.stringify(result.suspiciousRegions) : undefined,
+      suspiciousRegionsJson: result.suspiciousRegions
+        ? JSON.stringify(result.suspiciousRegions)
+        : undefined,
       suspiciousCount: result.suspiciousCount,
       lungHotRatio: result.lungHotRatio,
       decisionReason: result.decisionReason,
@@ -478,76 +547,128 @@ export class CaseRepository {
   }
 
   /**
-   * Xóa mềm ca bệnh (chuyển vào thùng rác)
+   * Xóa mềm ca bệnh (chuyển vào thùng rác).
+   * Trả về kết quả thực từ kho lưu trữ mã hóa, không báo thành công giả theo mock store.
    */
   public static async trashCase(ownerId: string, caseId: string): Promise<boolean> {
     await this.ensureReady(ownerId);
 
-    try {
-      await localStorageService.trashCase(ownerId, caseId);
-    } catch (err) {
-      console.warn('[CaseRepository] Lỗi xóa mềm trong storage:', err);
+    const storageSuccess = await localStorageService.trashCase(ownerId, caseId);
+    if (!storageSuccess) {
+      return false;
     }
 
-    const mockSuccess = trashMockCase(caseId);
+    try {
+      trashMockCase(caseId);
+    } catch {
+      // ignore RAM mirror
+    }
     notifyCaseListeners();
-    return mockSuccess;
+    return true;
   }
 
   /**
-   * CHÍNH SÁCH 4A: Khôi phục ca bệnh từ thùng rác
+   * CHÍNH SÁCH 4A: Khôi phục ca bệnh từ thùng rác.
+   * Tự động khôi phục bệnh nhân cha nếu bệnh nhân cha đang trong thùng rác.
    */
   public static async restoreCase(ownerId: string, caseId: string): Promise<boolean> {
     await this.ensureReady(ownerId);
 
-    try {
-      await localStorageService.restoreCase(ownerId, caseId);
-    } catch (err) {
-      console.warn('[CaseRepository] Lỗi khôi phục ca trong storage:', err);
+    const storageSuccess = await localStorageService.restoreCase(ownerId, caseId);
+    if (!storageSuccess) {
+      return false;
     }
 
-    const mockSuccess = restoreMockCase(caseId);
+    try {
+      restoreMockCase(caseId);
+    } catch {
+      // ignore RAM mirror
+    }
     notifyCaseListeners();
-    return mockSuccess;
+    return true;
+  }
+
+  /**
+   * Khôi phục nhiều ca bệnh cùng lúc từ thùng rác.
+   */
+  public static async restoreMultipleCases(
+    ownerId: string,
+    caseIds: string[],
+  ): Promise<{ restoredCount: number; failedIds: string[] }> {
+    await this.ensureReady(ownerId);
+    let restoredCount = 0;
+    const failedIds: string[] = [];
+
+    for (const caseId of caseIds) {
+      try {
+        const ok = await localStorageService.restoreCase(ownerId, caseId);
+        if (ok) {
+          restoredCount += 1;
+          try {
+            restoreMockCase(caseId);
+          } catch {
+            // ignore
+          }
+        } else {
+          failedIds.push(caseId);
+        }
+      } catch {
+        failedIds.push(caseId);
+      }
+    }
+
+    if (restoredCount > 0) {
+      notifyCaseListeners();
+    }
+    return { restoredCount, failedIds };
   }
 
   /**
    * Xóa vĩnh viễn ca bệnh (Hard Delete):
-   * Xóa hồ sơ, giải phóng toàn bộ file vật lý (ảnh CT, báo cáo PDF) và bản ghi AI liên quan.
+   * Xóa hồ sơ, giải phóng toàn bộ file vật lý (ảnh CT, Grad-CAM, báo cáo PDF), ghi chú lát cắt,
+   * xóa bản ghi SQLite và tạo tombstone đồng bộ xóa lên đám mây.
    */
   public static async hardDeleteCase(ownerId: string, caseId: string): Promise<boolean> {
     await this.ensureReady(ownerId);
 
-    let storageSuccess = false;
-    try {
-      storageSuccess = await localStorageService.hardDeleteCase(ownerId, caseId);
-    } catch (err) {
-      console.warn('[CaseRepository] Lỗi xóa vĩnh viễn ca trong storage:', err);
+    const storageSuccess = await localStorageService.hardDeleteCase(ownerId, caseId);
+    if (!storageSuccess) {
+      return false;
     }
 
-    const mockSuccess = hardDeleteMockCase(caseId);
+    try {
+      hardDeleteMockCase(caseId);
+    } catch {
+      // ignore RAM mirror
+    }
     notifyCaseListeners();
-    return storageSuccess || mockSuccess;
+    return true;
   }
 
   /**
-   * Dọn sạch toàn bộ thùng rác (Empty Trash):
+   * Dọn sạch toàn bộ thùng rác ca bệnh (Empty Case Trash):
    * Xóa vĩnh viễn tất cả ca bệnh đang ở trạng thái TRASHED.
    */
-  public static async emptyTrash(ownerId: string): Promise<{ casesCount: number }> {
+  public static async emptyTrash(
+    ownerId: string,
+  ): Promise<{ casesCount: number; failedIds: string[] }> {
     await this.ensureReady(ownerId);
     const trashedCases = await localStorageService.getCases(ownerId, undefined, true);
     const targets = trashedCases.filter((c) => c.status === 'TRASHED');
 
     let deletedCount = 0;
+    const failedIds: string[] = [];
     for (const c of targets) {
       try {
         const ok = await localStorageService.hardDeleteCase(ownerId, c.caseId);
         if (ok) {
           deletedCount += 1;
+        } else {
+          failedIds.push(c.caseId);
         }
       } catch (err) {
         console.warn(`[CaseRepository] Lỗi dọn thùng rác ca ${c.caseId}:`, err);
+        failedIds.push(c.caseId);
       }
       try {
         hardDeleteMockCase(c.caseId);
@@ -556,8 +677,10 @@ export class CaseRepository {
       }
     }
 
-    notifyCaseListeners();
-    return { casesCount: deletedCount };
+    if (deletedCount > 0) {
+      notifyCaseListeners();
+    }
+    return { casesCount: deletedCount, failedIds };
   }
 
   /**
@@ -631,10 +754,7 @@ export class CaseRepository {
     return await localStorageService.getExportedPdfsByCaseId(ownerId, caseId);
   }
 
-  public static async deleteExportedPdf(
-    ownerId: string,
-    pdfId: string,
-  ): Promise<void> {
+  public static async deleteExportedPdf(ownerId: string, pdfId: string): Promise<void> {
     await this.ensureReady(ownerId);
     await localStorageService.deleteExportedPdf(ownerId, pdfId);
   }
@@ -676,5 +796,41 @@ export class CaseRepository {
   ): Promise<boolean> {
     await this.ensureReady(ownerId);
     return await localStorageService.deleteSliceAnnotation(ownerId, annotationId);
+  }
+
+  /**
+   * CN6: Quản lý phản hồi kết quả AI độc lập cho từng lát cắt & phiên bản kết quả AI.
+   */
+  public static async getAIFeedbackForResult(
+    ownerId: string,
+    imageId: string,
+    resultId: string,
+  ): Promise<AIFeedbackEntity | null> {
+    await this.ensureReady(ownerId);
+    return await localStorageService.getAIFeedbackForResult(ownerId, imageId, resultId);
+  }
+
+  public static async getAIFeedbacksByCaseId(
+    ownerId: string,
+    caseId: string,
+  ): Promise<AIFeedbackEntity[]> {
+    await this.ensureReady(ownerId);
+    return await localStorageService.getAIFeedbacksByCaseId(ownerId, caseId);
+  }
+
+  public static async saveAIFeedback(
+    ownerId: string,
+    input: SaveAIFeedbackInput,
+  ): Promise<AIFeedbackEntity> {
+    await this.ensureReady(ownerId);
+    if (!ownerId) {
+      throw new Error('Thiếu mã định danh người dùng để lưu phản hồi AI.');
+    }
+    if (!input.caseId || !input.imageId || !input.resultId) {
+      throw new Error('Thiếu liên kết ca bệnh / ảnh CT / kết quả AI hợp lệ.');
+    }
+    const saved = await localStorageService.saveAIFeedback(ownerId, input);
+    notifyCaseListeners();
+    return saved;
   }
 }

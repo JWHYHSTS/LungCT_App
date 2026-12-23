@@ -3,6 +3,8 @@ export type SyncStatusState = 'idle' | 'syncing' | 'success' | 'error' | 'offlin
 export interface PendingSyncStats {
   pendingPatients: number;
   pendingCases: number;
+  pendingDeletes?: number;
+  pendingFeedbacks?: number;
   totalPending: number;
 }
 
@@ -12,6 +14,9 @@ export interface SyncSummary {
   pushedCases: number;
   pulledPatients: number;
   pulledCases: number;
+  pushedFeedbacks?: number;
+  pulledFeedbacks?: number;
+  deletedRemoteCount?: number;
   conflicts: number;
   errors: string[];
   syncedAt: string;
@@ -21,4 +26,3 @@ export interface SyncStatusSnapshot {
   status: SyncStatusState;
   lastSummary: SyncSummary | null;
 }
-

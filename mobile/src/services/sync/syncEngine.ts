@@ -1,25 +1,15 @@
-import {
-  collection,
-  doc,
-  getDocs,
-  query,
-  setDoc,
-  where,
-} from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDocs, query, setDoc, where } from 'firebase/firestore';
 import { firestore } from '../firebase/firebaseConfig';
 import { localStorageService } from '../storage';
 import { notifyPatientListeners } from '../storage/patientRepository';
 import { notifyCaseListeners } from '../storage/caseRepository';
 import type {
+  AIFeedbackEntity,
   AIPredictionResultEntity,
   CaseEntity,
   PatientEntity,
 } from '../storage/types';
-import type {
-  PendingSyncStats,
-  SyncStatusSnapshot,
-  SyncSummary,
-} from './types';
+import type { PendingSyncStats, SyncStatusSnapshot, SyncSummary } from './types';
 
 type SyncListener = (snapshot: SyncStatusSnapshot) => void;
 
@@ -78,10 +68,21 @@ export class SyncEngine {
     try {
       await localStorageService.initialize();
       const { patients, cases } = await localStorageService.getPendingSyncItems(ownerId);
+      const pendingTombstones =
+        typeof localStorageService.getPendingTombstones === 'function'
+          ? await localStorageService.getPendingTombstones(ownerId)
+          : [];
+      const pendingFeedbacks =
+        typeof localStorageService.getPendingFeedbackSyncItems === 'function'
+          ? await localStorageService.getPendingFeedbackSyncItems(ownerId)
+          : [];
       return {
         pendingPatients: patients.length,
         pendingCases: cases.length,
-        totalPending: patients.length + cases.length,
+        pendingDeletes: pendingTombstones.length,
+        pendingFeedbacks: pendingFeedbacks.length,
+        totalPending:
+          patients.length + cases.length + pendingTombstones.length + pendingFeedbacks.length,
       };
     } catch (err) {
       console.warn('[SyncEngine] Không thể đọc thống kê hàng đợi:', err);
@@ -146,6 +147,9 @@ export class SyncEngine {
       pushedCases: 0,
       pulledPatients: 0,
       pulledCases: 0,
+      pushedFeedbacks: 0,
+      pulledFeedbacks: 0,
+      deletedRemoteCount: 0,
       conflicts: 0,
       errors: [],
       syncedAt: nowIso,
@@ -153,6 +157,38 @@ export class SyncEngine {
 
     try {
       await localStorageService.initialize();
+
+      // 0. PUSH PERMANENT DELETES (TOMBSTONES)
+      // Đồng bộ lệnh xóa vĩnh viễn lên Firestore trước khi kéo dữ liệu để hồ sơ đã xóa không bao giờ hồi sinh.
+      if (typeof localStorageService.getPendingTombstones === 'function') {
+        const tombstones = await localStorageService.getPendingTombstones(ownerId);
+        for (const tomb of tombstones) {
+          const collectionName = tomb.entityType === 'patient' ? 'patients' : 'cases';
+          try {
+            await deleteDoc(doc(firestore, collectionName, tomb.entityId));
+            await localStorageService.markTombstoneSynced(ownerId, tomb.entityType, tomb.entityId);
+            summary.deletedRemoteCount = (summary.deletedRemoteCount || 0) + 1;
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : String(err);
+            // Nếu tài liệu chưa từng tồn tại trên Firestore (chưa từng sync lên cloud) thì coi như đã đồng bộ xóa
+            if (
+              msg.toLowerCase().includes('not-found') ||
+              msg.toLowerCase().includes('no document to delete')
+            ) {
+              await localStorageService.markTombstoneSynced(
+                ownerId,
+                tomb.entityType,
+                tomb.entityId,
+              );
+            } else {
+              summary.errors.push(
+                `Lỗi đồng bộ xóa vĩnh viễn ${collectionName}/${tomb.entityId}: ${msg}`,
+              );
+            }
+          }
+        }
+      }
+
       const pending = await localStorageService.getPendingSyncItems(ownerId);
       const allPredictions = await localStorageService.getAllPredictionsForOwner(ownerId);
 
@@ -201,9 +237,8 @@ export class SyncEngine {
             .map((img) =>
               allPredictions.find((p) => p.imageId === img.imageId && p.state === 'CURRENT'),
             )
-            .filter(
-              (p): p is AIPredictionResultEntity =>
-                Boolean(p && p.classificationStatus === 'PASS'),
+            .filter((p): p is AIPredictionResultEntity =>
+              Boolean(p && p.classificationStatus === 'PASS'),
             );
 
           const labelCounts = { benign: 0, malignant: 0, normal: 0 };
@@ -304,10 +339,7 @@ export class SyncEngine {
 
       // 4. PULL CASES
       try {
-        const casesQuery = query(
-          collection(firestore, 'cases'),
-          where('doctorId', '==', ownerId),
-        );
+        const casesQuery = query(collection(firestore, 'cases'), where('doctorId', '==', ownerId));
         const caseSnaps = await getDocs(casesQuery);
         for (const docSnap of caseSnaps.docs) {
           const d = docSnap.data();
@@ -320,11 +352,7 @@ export class SyncEngine {
             clinicalNote: d.clinicalNote ?? undefined,
             doctorComment: d.doctorComment ?? undefined,
             status:
-              d.status === 'COMPLETED'
-                ? 'COMPLETED'
-                : d.status === 'TRASHED'
-                  ? 'TRASHED'
-                  : 'DRAFT',
+              d.status === 'COMPLETED' ? 'COMPLETED' : d.status === 'TRASHED' ? 'TRASHED' : 'DRAFT',
             completionVersion: d.completionVersion ?? undefined,
             completedAt: d.completedAt ?? undefined,
             isPartial: Boolean(d.isPartial),
@@ -346,6 +374,78 @@ export class SyncEngine {
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         summary.errors.push(`Lỗi tải danh sách ca bệnh từ đám mây: ${msg}`);
+      }
+
+      // 5. PUSH & PULL AI FEEDBACK (CN6 - Không gửi ảnh CT, cô lập tuyệt đối theo doctorId)
+      if (typeof localStorageService.getPendingFeedbackSyncItems === 'function') {
+        const pendingFeedbacks = await localStorageService.getPendingFeedbackSyncItems(ownerId);
+        for (const fb of pendingFeedbacks) {
+          try {
+            const fbDocRef = doc(firestore, 'aiFeedback', fb.feedbackId);
+            await setDoc(
+              fbDocRef,
+              {
+                feedbackId: fb.feedbackId,
+                ownerId,
+                doctorId: ownerId,
+                caseId: fb.caseId,
+                imageId: fb.imageId,
+                imageVersion: fb.imageVersion,
+                resultId: fb.resultId,
+                modelVersion: fb.modelVersion,
+                classificationFeedback: fb.classificationFeedback,
+                gradcamFeedback: fb.gradcamFeedback ?? null,
+                comment: fb.comment ?? null,
+                createdAt: fb.createdAt,
+                updatedAt: fb.updatedAt,
+                syncedAt: nowIso,
+              },
+              { merge: true },
+            );
+            await localStorageService.markFeedbackSynced(ownerId, fb.feedbackId);
+            summary.pushedFeedbacks = (summary.pushedFeedbacks || 0) + 1;
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : String(err);
+            summary.errors.push(`Lỗi đẩy phản hồi AI ${fb.feedbackId}: ${msg}`);
+          }
+        }
+
+        try {
+          const fbQuery = query(
+            collection(firestore, 'aiFeedback'),
+            where('doctorId', '==', ownerId),
+          );
+          const fbSnaps = await getDocs(fbQuery);
+          const fbDocs = fbSnaps?.docs ?? [];
+          for (const docSnap of fbDocs) {
+            const d = docSnap.data();
+            const remoteFb: AIFeedbackEntity = {
+              feedbackId: d.feedbackId || docSnap.id,
+              ownerId,
+              caseId: d.caseId || '',
+              imageId: d.imageId || '',
+              imageVersion: typeof d.imageVersion === 'number' ? d.imageVersion : 1,
+              resultId: d.resultId || '',
+              modelVersion: d.modelVersion || 'Adaptive-AACNN-ViT-FP32-v1',
+              classificationFeedback: d.classificationFeedback || 'INSUFFICIENT_INFO',
+              gradcamFeedback: d.gradcamFeedback ?? undefined,
+              comment: d.comment ?? undefined,
+              syncState: 'synced',
+              createdAt: d.createdAt || nowIso,
+              updatedAt: d.updatedAt || nowIso,
+            };
+            const fbOutcome = await localStorageService.upsertFeedbackFromCloud(ownerId, remoteFb);
+            if (fbOutcome === 'inserted' || fbOutcome === 'updated') {
+              summary.pulledFeedbacks = (summary.pulledFeedbacks || 0) + 1;
+            }
+          }
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          // Nếu rules trên cloud chưa kịp bật collection aiFeedback thì ghi nhận lỗi minh bạch
+          if (!msg.includes('Cannot read properties of undefined')) {
+            summary.errors.push(`Lỗi tải phản hồi AI từ đám mây: ${msg}`);
+          }
+        }
       }
 
       if (summary.errors.length > 0) {
@@ -371,4 +471,3 @@ export class SyncEngine {
     }
   }
 }
-

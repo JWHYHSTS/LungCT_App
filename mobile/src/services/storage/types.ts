@@ -174,3 +174,38 @@ export interface SliceAnnotationEntity {
   createdAt: string;
 }
 
+/**
+ * Bản ghi đánh dấu xóa vĩnh viễn (Tombstone) để đồng bộ xóa lên Firestore
+ * và ngăn hồ sơ đã xóa vĩnh viễn tự xuất hiện trở lại khi đồng bộ Pull.
+ */
+export interface DeletedTombstoneEntity {
+  entityType: 'patient' | 'case';
+  entityId: string;
+  ownerId: string;
+  deletedAt: string;
+  syncedToCloud: boolean;
+}
+
+export type ClassificationFeedbackStatus = 'AGREE' | 'DISAGREE' | 'INSUFFICIENT_INFO';
+export type GradCamFeedbackStatus = 'HELPFUL' | 'NOT_HELPFUL' | 'UNABLE_TO_EVALUATE';
+
+/**
+ * Phản hồi đánh giá kết quả AI cho từng lát cắt CT (CN6).
+ * Lưu độc lập hoàn toàn với kết quả AI gốc và ghi chú thủ công của bác sĩ;
+ * gắn chặt theo đúng (imageId, imageVersion, resultId, modelVersion).
+ */
+export interface AIFeedbackEntity {
+  feedbackId: string;
+  ownerId: string;
+  caseId: string;
+  imageId: string;
+  imageVersion: number;
+  resultId: string;
+  modelVersion: string;
+  classificationFeedback: ClassificationFeedbackStatus;
+  gradcamFeedback?: GradCamFeedbackStatus;
+  comment?: string;
+  syncState: SyncState;
+  createdAt: string;
+  updatedAt: string;
+}

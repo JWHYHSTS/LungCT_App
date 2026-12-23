@@ -17,10 +17,16 @@ import {
   ScoreCard,
   Segmented,
   Slider,
+  StatusBadge,
   TextField,
   TopBar,
 } from '../../../ui/components';
-import { findCaseById, subscribeDoctorStore, type MockCase, type MockCTImage } from '../../../mocks';
+import {
+  findCaseById,
+  subscribeDoctorStore,
+  type MockCase,
+  type MockCTImage,
+} from '../../../mocks';
 import {
   runNativePipelineFromFilePath,
   getAvailableTestImages,
@@ -39,7 +45,12 @@ import {
   ANNOTATION_PIN_WHITE,
 } from '../../../ui/theme/heatmap';
 import { CaseRepository, subscribeCaseRepository } from '../../../services/storage';
-import type { SliceAnnotationEntity } from '../../../services/storage/types';
+import type {
+  AIFeedbackEntity,
+  ClassificationFeedbackStatus,
+  GradCamFeedbackStatus,
+  SliceAnnotationEntity,
+} from '../../../services/storage/types';
 import { useAuth } from '../../../features/auth';
 
 export interface AIImageResultScreenProps {
@@ -75,7 +86,9 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
 
   const [currentCase, setCurrentCase] = useState<MockCase | undefined>(() => findCaseById(caseId));
   const [localImages, setLocalImages] = useState<MockCTImage[]>(currentCase?.images ?? []);
-  const [analyzedResults, setAnalyzedResults] = useState<Record<string, PipelinePredictionResult>>({});
+  const [analyzedResults, setAnalyzedResults] = useState<Record<string, PipelinePredictionResult>>(
+    {},
+  );
   const [currentIndex, setCurrentIndex] = useState<number>(initialImageIndex);
 
   // Trạng thái phóng to / kéo ảnh & ghi chú thủ công của bác sĩ (UI-10)
@@ -88,6 +101,16 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
     yRatio: number;
   } | null>(null);
   const [annotationNoteInput, setAnnotationNoteInput] = useState('');
+
+  // CN6: Trạng thái phản hồi kết quả AI độc lập cho từng lát cắt & phiên bản kết quả AI
+  const [existingFeedback, setExistingFeedback] = useState<AIFeedbackEntity | null>(null);
+  const [fbClassification, setFbClassification] = useState<ClassificationFeedbackStatus | null>(
+    null,
+  );
+  const [fbGradcam, setFbGradcam] = useState<GradCamFeedbackStatus | undefined>(undefined);
+  const [fbComment, setFbComment] = useState('');
+  const [isSavingFeedback, setIsSavingFeedback] = useState(false);
+  const [fbNotice, setFbNotice] = useState<{ type: 'info' | 'error'; text: string } | null>(null);
 
   React.useEffect(() => {
     let isMounted = true;
@@ -132,10 +155,13 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
   }, []);
 
   // Nạp danh sách ghi chú thủ công của bác sĩ cho lát cắt hiện hành (UI-10)
-  const resolvedActiveImageId =
+  const resolvedActiveImage =
     localImages.length > 0
-      ? localImages[Math.max(0, Math.min(currentIndex - 1, localImages.length - 1))]?.id || ''
-      : '';
+      ? localImages[Math.max(0, Math.min(currentIndex - 1, localImages.length - 1))]
+      : undefined;
+  const resolvedActiveImageId = resolvedActiveImage?.id || '';
+  const resolvedActiveResultId = resolvedActiveImage?.resultId || '';
+
   useEffect(() => {
     if (!resolvedActiveImageId) {
       return;
@@ -156,7 +182,54 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
     };
   }, [ownerId, resolvedActiveImageId]);
 
-  const applyResultToLocalImages = (targetId: string, result: PipelinePredictionResult) => {
+  // Nạp phản hồi kết quả AI đúng theo (imageId, resultId) hiện hành (CN6)
+  useEffect(() => {
+    let active = true;
+    const loadFeedback = async () => {
+      if (!ownerId || !resolvedActiveImageId || !resolvedActiveResultId) {
+        if (active) {
+          setExistingFeedback(null);
+          setFbClassification(null);
+          setFbGradcam(undefined);
+          setFbComment('');
+          setFbNotice(null);
+        }
+        return;
+      }
+      try {
+        const fb = await CaseRepository.getAIFeedbackForResult(
+          ownerId,
+          resolvedActiveImageId,
+          resolvedActiveResultId,
+        );
+        if (active) {
+          setExistingFeedback(fb);
+          setFbClassification(fb ? fb.classificationFeedback : null);
+          setFbGradcam(fb ? fb.gradcamFeedback : undefined);
+          setFbComment(fb?.comment || '');
+          setFbNotice(null);
+        }
+      } catch {
+        if (active) {
+          setExistingFeedback(null);
+          setFbClassification(null);
+          setFbGradcam(undefined);
+          setFbComment('');
+        }
+      }
+    };
+    loadFeedback();
+    return () => {
+      active = false;
+    };
+  }, [ownerId, resolvedActiveImageId, resolvedActiveResultId]);
+
+  const applyResultToLocalImages = (
+    targetId: string,
+    result: PipelinePredictionResult,
+    savedResultId?: string,
+    savedModelVersion?: string,
+  ) => {
     setAnalyzedResults((prev) => ({ ...prev, [targetId]: result }));
     setLocalImages((prev) =>
       prev.map((img) =>
@@ -178,6 +251,10 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
               lungHotRatio: result.lungHotRatio,
               decisionReason: result.decisionReason,
               suspiciousRegions: result.suspiciousRegions,
+              resultId: savedResultId ?? img.resultId,
+              modelVersion: savedModelVersion ?? img.modelVersion ?? 'Adaptive-AACNN-ViT-FP32-v1',
+              hasFeedback:
+                savedResultId && savedResultId !== img.resultId ? false : img.hasFeedback,
               scores: {
                 benign: result.probabilities.Benign,
                 malignant: result.probabilities.Malignant,
@@ -237,9 +314,10 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
 
       const result = await runNativePipelineFromFilePath(picked.uri);
       setOnDeviceResult(result);
-      applyResultToLocalImages(activeImage.id, result);
 
       // Lưu kết quả dự đoán vào CaseRepository
+      let savedResultId: string | undefined;
+      let savedModelVersion: string | undefined;
       try {
         const mappedLabel =
           result.predictedClass.toLowerCase() === 'benign'
@@ -248,7 +326,7 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
               ? 'MALIGNANT'
               : 'NORMAL';
 
-        await CaseRepository.saveAIResult(ownerId, activeImage.id, {
+        const savedPred = await CaseRepository.saveAIResult(ownerId, activeImage.id, {
           scores: [
             result.probabilities.Benign,
             result.probabilities.Malignant,
@@ -268,9 +346,12 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
           lungHotRatio: result.lungHotRatio,
           decisionReason: result.decisionReason,
         });
+        savedResultId = savedPred.resultId;
+        savedModelVersion = savedPred.modelVersion;
       } catch (saveErr) {
         console.warn('[AIImageResultScreen] Lỗi lưu kết quả AI tệp picked:', saveErr);
       }
+      applyResultToLocalImages(activeImage.id, result, savedResultId, savedModelVersion);
 
       setNoticeDialog({
         visible: true,
@@ -292,7 +373,12 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
       setNoticeDialog({
         visible: true,
         title: t('doctor_detail.ai_error_title', 'Lỗi phân tích tệp CT (MSG-10)'),
-        body: err?.message || t('doctor_detail.ai_error_device_file_msg', 'Không thể giải mã hoặc suy luận tệp ảnh đã chọn.'),
+        body:
+          err?.message ||
+          t(
+            'doctor_detail.ai_error_device_file_msg',
+            'Không thể giải mã hoặc suy luận tệp ảnh đã chọn.',
+          ),
       });
     } finally {
       setIsAnalyzing(false);
@@ -309,9 +395,10 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
     try {
       const result = await runNativePipelineFromFilePath(file.path);
       setOnDeviceResult(result);
-      applyResultToLocalImages(activeImage.id, result);
 
       // Lưu kết quả dự đoán vào CaseRepository
+      let savedResultId: string | undefined;
+      let savedModelVersion: string | undefined;
       try {
         const mappedLabel =
           result.predictedClass.toLowerCase() === 'benign'
@@ -320,7 +407,7 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
               ? 'MALIGNANT'
               : 'NORMAL';
 
-        await CaseRepository.saveAIResult(ownerId, activeImage.id, {
+        const savedPred = await CaseRepository.saveAIResult(ownerId, activeImage.id, {
           scores: [
             result.probabilities.Benign,
             result.probabilities.Malignant,
@@ -340,9 +427,12 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
           lungHotRatio: result.lungHotRatio,
           decisionReason: result.decisionReason,
         });
+        savedResultId = savedPred.resultId;
+        savedModelVersion = savedPred.modelVersion;
       } catch (saveErr) {
         console.warn('[AIImageResultScreen] Lỗi lưu kết quả AI tệp select:', saveErr);
       }
+      applyResultToLocalImages(activeImage.id, result, savedResultId, savedModelVersion);
 
       setNoticeDialog({
         visible: true,
@@ -364,7 +454,12 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
       setNoticeDialog({
         visible: true,
         title: t('doctor_detail.ai_error_title', 'Lỗi phân tích tệp CT (MSG-10)'),
-        body: err?.message || t('doctor_detail.ai_error_device_file_msg', 'Không thể giải mã hoặc suy luận tệp ảnh đã chọn.'),
+        body:
+          err?.message ||
+          t(
+            'doctor_detail.ai_error_device_file_msg',
+            'Không thể giải mã hoặc suy luận tệp ảnh đã chọn.',
+          ),
       });
     } finally {
       setIsAnalyzing(false);
@@ -377,7 +472,10 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
       setNoticeDialog({
         visible: true,
         title: t('doctor_detail.ai_busy_title', 'Hệ thống đang bận'),
-        body: t('doctor_detail.ai_busy_body', 'Tiến trình suy luận AI Edge FP32 đang được thực thi. Vui lòng không bấm liên tiếp.'),
+        body: t(
+          'doctor_detail.ai_busy_body',
+          'Tiến trình suy luận AI Edge FP32 đang được thực thi. Vui lòng không bấm liên tiếp.',
+        ),
       });
       return;
     }
@@ -398,7 +496,8 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
 
       // Ưu tiên tệp ảnh thực tế gắn liền với lát cắt nếu có
       let targetPath: string | undefined = activeImage.filePath || activeImage.uri;
-      let targetName: string = activeImage.originalFileName || `Lát cắt #${activeImage.sliceNumber}`;
+      let targetName: string =
+        activeImage.originalFileName || `Lát cắt #${activeImage.sliceNumber}`;
 
       const files = await getAvailableTestImages();
       let needsFallback =
@@ -440,9 +539,7 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
       }
 
       setSelectedFileLabel(targetName);
-      setSelectedImageUri(
-        targetPath.startsWith('/') ? `file://${targetPath}` : targetPath,
-      );
+      setSelectedImageUri(targetPath.startsWith('/') ? `file://${targetPath}` : targetPath);
 
       // eslint-disable-next-line react-hooks/purity
       const startRunTimestamp = Date.now();
@@ -451,9 +548,10 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
       const finishRunTimestamp = Date.now();
       const totalFlowDurationMs = Math.max(0, finishRunTimestamp - startRunTimestamp);
       setOnDeviceResult(result);
-      applyResultToLocalImages(activeImage.id, result);
 
       // Lưu kết quả dự đoán vào kho lưu trữ mã hóa cục bộ
+      let savedResultId: string | undefined;
+      let savedModelVersion: string | undefined;
       try {
         const mappedLabel =
           result.predictedClass.toLowerCase() === 'benign'
@@ -462,7 +560,7 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
               ? 'MALIGNANT'
               : 'NORMAL';
 
-        await CaseRepository.saveAIResult(ownerId, activeImage.id, {
+        const savedPred = await CaseRepository.saveAIResult(ownerId, activeImage.id, {
           scores: [
             result.probabilities.Benign,
             result.probabilities.Malignant,
@@ -482,9 +580,12 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
           lungHotRatio: result.lungHotRatio,
           decisionReason: result.decisionReason,
         });
+        savedResultId = savedPred.resultId;
+        savedModelVersion = savedPred.modelVersion;
       } catch (saveErr) {
         console.warn('[AIImageResultScreen] Lỗi ghi kết quả AI vào kho lưu trữ:', saveErr);
       }
+      applyResultToLocalImages(activeImage.id, result, savedResultId, savedModelVersion);
 
       setNoticeDialog({
         visible: true,
@@ -504,7 +605,12 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
       setNoticeDialog({
         visible: true,
         title: t('doctor_detail.ai_error_title', 'Lỗi phân tích AI (MSG-10)'),
-        body: err?.message || t('doctor_detail.ai_error_default_msg', 'Không thể thực hiện suy luận on-device cho lát cắt này.'),
+        body:
+          err?.message ||
+          t(
+            'doctor_detail.ai_error_default_msg',
+            'Không thể thực hiện suy luận on-device cho lát cắt này.',
+          ),
       });
     } finally {
       setIsAnalyzing(false);
@@ -593,9 +699,14 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
     : Boolean(activeImage.hasGradCam || activeImage.gradcamUri);
   const currentGradcamUri = onDeviceResult?.gradcamUri || activeImage.gradcamUri;
   const currentLungMaskUri = onDeviceResult?.lungMaskUri || activeImage.lungMaskUri;
-  const currentSuspiciousOverlayUri = onDeviceResult?.suspiciousOverlayUri || activeImage.suspiciousOverlayUri;
-  const currentSuspiciousRegions = onDeviceResult?.suspiciousRegions || activeImage.suspiciousRegions || [];
-  const currentSuspiciousCount = onDeviceResult?.suspiciousCount ?? activeImage.suspiciousCount ?? currentSuspiciousRegions.length;
+  const currentSuspiciousOverlayUri =
+    onDeviceResult?.suspiciousOverlayUri || activeImage.suspiciousOverlayUri;
+  const currentSuspiciousRegions =
+    onDeviceResult?.suspiciousRegions || activeImage.suspiciousRegions || [];
+  const currentSuspiciousCount =
+    onDeviceResult?.suspiciousCount ??
+    activeImage.suspiciousCount ??
+    currentSuspiciousRegions.length;
   const currentDecisionReason = onDeviceResult?.decisionReason || activeImage.decisionReason;
 
   const activeImageId = activeImage.id;
@@ -634,8 +745,83 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
 
   const isZeroCam =
     onDeviceResult?.gradcamStatus === 'ZERO_CAM' || activeImage.gradcamStatus === 'ZERO_CAM';
-  const isPending =
-    !onDeviceResult && (!activeImage.scores || activeImage.status === 'pending');
+
+  const canEvaluateFeedback = Boolean(
+    !isFail &&
+    (onDeviceResult || (!selectedImageUri && activeImage.scores)) &&
+    activeImage.resultId &&
+    ownerId,
+  );
+  const canEvaluateGradcamFeedback = Boolean(hasCam && !isFail && !isZeroCam);
+
+  const handleSaveAIFeedback = async () => {
+    if (!fbClassification) {
+      setFbNotice({
+        type: 'error',
+        text: t(
+          'ai_feedback.select_classification_required',
+          'Vui lòng chọn trạng thái phản hồi kết quả phân loại trước khi lưu.',
+        ),
+      });
+      return;
+    }
+    if (!activeImage.resultId) {
+      setFbNotice({
+        type: 'error',
+        text: t(
+          'ai_feedback.missing_result_id',
+          'Chưa có mã kết quả AI hợp lệ cho lát cắt này. Hãy chạy phân tích AI trước.',
+        ),
+      });
+      return;
+    }
+
+    setIsSavingFeedback(true);
+    setFbNotice(null);
+    try {
+      const saved = await CaseRepository.saveAIFeedback(ownerId, {
+        caseId: currentCase.id,
+        imageId: activeImage.id,
+        imageVersion: activeImage.imageVersion || 1,
+        resultId: activeImage.resultId,
+        modelVersion: activeImage.modelVersion || 'Adaptive-AACNN-ViT-FP32-v1',
+        classificationFeedback: fbClassification,
+        gradcamFeedback: canEvaluateGradcamFeedback ? fbGradcam : undefined,
+        comment: fbComment.trim() || undefined,
+      });
+      setExistingFeedback(saved);
+      setLocalImages((prev) =>
+        prev.map((img) =>
+          img.id === activeImage.id
+            ? {
+                ...img,
+                hasFeedback: true,
+                feedbackStatus: saved.classificationFeedback,
+              }
+            : img,
+        ),
+      );
+      setFbNotice({
+        type: 'info',
+        text: existingFeedback
+          ? t('ai_feedback.updated_success', 'Đã cập nhật phản hồi kết quả AI cho lát cắt này.')
+          : t('ai_feedback.saved_success', 'Đã lưu phản hồi kết quả AI vào kho mã hóa cục bộ.'),
+      });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setFbNotice({
+        type: 'error',
+        text: t('ai_feedback.save_failed', {
+          error: msg,
+          defaultValue: `Không thể lưu phản hồi kết quả AI: ${msg}`,
+        }),
+      });
+    } finally {
+      setIsSavingFeedback(false);
+    }
+  };
+
+  const isPending = !onDeviceResult && (!activeImage.scores || activeImage.status === 'pending');
   const isNoCam =
     !isPending &&
     !isFail &&
@@ -735,7 +921,10 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
           <View style={{ alignItems: 'center' }}>
             <AppText variant="titleS">
               {selectedFileLabel
-                ? t('doctor_detail.ai_file_prefix', { name: selectedFileLabel, defaultValue: `Tệp: ${selectedFileLabel}` })
+                ? t('doctor_detail.ai_file_prefix', {
+                    name: selectedFileLabel,
+                    defaultValue: `Tệp: ${selectedFileLabel}`,
+                  })
                 : t('doctor_detail.ai_slice_info', {
                     current: activeIndex,
                     total: localImages.length,
@@ -773,14 +962,22 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
             heatmapSource={currentGradcamUri ? { uri: currentGradcamUri } : undefined}
             showHeatmap={showHeatmapLayer}
             heatmapOpacity={camOpacity / 100}
-            secondaryOverlaySource={viewMode === 'boxes' && currentLungMaskUri ? { uri: currentLungMaskUri } : undefined}
-            overlaySource={viewMode === 'boxes' && currentSuspiciousOverlayUri ? { uri: currentSuspiciousOverlayUri } : undefined}
+            secondaryOverlaySource={
+              viewMode === 'boxes' && currentLungMaskUri ? { uri: currentLungMaskUri } : undefined
+            }
+            overlaySource={
+              viewMode === 'boxes' && currentSuspiciousOverlayUri
+                ? { uri: currentSuspiciousOverlayUri }
+                : undefined
+            }
             size={340}
             annotations={sliceAnnotations}
             annotationMode={annotationMode}
             selectedAnnotationId={selectedAnnotationId}
             onInteractionChange={setIsCanvasInteracting}
-            onSelectAnnotation={(id) => setSelectedAnnotationId((prev) => (prev === id ? null : id))}
+            onSelectAnnotation={(id) =>
+              setSelectedAnnotationId((prev) => (prev === id ? null : id))
+            }
             onAddAnnotationPoint={(xRatio, yRatio) => {
               setPendingAnnotationPoint({ xRatio, yRatio });
               setAnnotationNoteInput('');
@@ -872,11 +1069,7 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
         {/* Chuyển đổi Ảnh gốc / Grad-CAM / Vùng nghi ngờ */}
         {!isFail && (hasCam || currentSuspiciousCount > 0) && (
           <View style={{ marginVertical: spacing.sm }}>
-            <Segmented
-              items={segmentedItems}
-              selectedKey={viewMode}
-              onSelect={setViewMode}
-            />
+            <Segmented items={segmentedItems} selectedKey={viewMode} onSelect={setViewMode} />
           </View>
         )}
 
@@ -904,8 +1097,14 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
             </AppText>
             <AppText variant="caption" color={colors.text.secondary}>
               {annotationMode
-                ? t('doctor_detail.annotation_active_hint', 'Chạm trực tiếp vào vùng tổn thương cần đánh dấu trên ảnh.')
-                : t('doctor_detail.annotation_idle_hint', 'Chụm 2 ngón hoặc dùng nút +/− để zoom · Chạm đúp để đặt lại.')}
+                ? t(
+                    'doctor_detail.annotation_active_hint',
+                    'Chạm trực tiếp vào vùng tổn thương cần đánh dấu trên ảnh.',
+                  )
+                : t(
+                    'doctor_detail.annotation_idle_hint',
+                    'Chụm 2 ngón hoặc dùng nút +/− để zoom · Chạm đúp để đặt lại.',
+                  )}
             </AppText>
           </View>
           <TouchableOpacity
@@ -939,15 +1138,33 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
               },
             ]}
           >
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.xs }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: spacing.xs,
+              }}
+            >
               <AppText variant="titleS" color={colors.text.primary}>
                 {t('doctor_detail.annotation_list_title', {
                   count: sliceAnnotations.length,
                   defaultValue: `Ghi chú thủ công của bác sĩ (${sliceAnnotations.length})`,
                 })}
               </AppText>
-              <View style={{ backgroundColor: ANNOTATION_PIN_ACTIVE, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 }}>
-                <AppText variant="caption" color={ANNOTATION_PIN_WHITE} style={{ fontWeight: '700' }}>
+              <View
+                style={{
+                  backgroundColor: ANNOTATION_PIN_ACTIVE,
+                  paddingHorizontal: 8,
+                  paddingVertical: 2,
+                  borderRadius: 6,
+                }}
+              >
+                <AppText
+                  variant="caption"
+                  color={ANNOTATION_PIN_WHITE}
+                  style={{ fontWeight: '700' }}
+                >
                   BÁC SĨ
                 </AppText>
               </View>
@@ -972,7 +1189,9 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
                 >
                   <TouchableOpacity
                     style={{ flex: 1 }}
-                    onPress={() => setSelectedAnnotationId((prev) => (prev === ann.id ? null : ann.id))}
+                    onPress={() =>
+                      setSelectedAnnotationId((prev) => (prev === ann.id ? null : ann.id))
+                    }
                   >
                     <AppText variant="labelM" color={colors.text.primary}>
                       {`Điểm #${idx + 1} (${Math.round(ann.xRatio * 100)}%, ${Math.round(ann.yRatio * 100)}%): ${ann.note}`}
@@ -982,7 +1201,11 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
                     onPress={() => handleDeleteManualAnnotation(ann.id)}
                     style={{ paddingHorizontal: 8, paddingVertical: 4 }}
                   >
-                    <AppText variant="caption" color={colors.status.danger.fg} style={{ fontWeight: '700' }}>
+                    <AppText
+                      variant="caption"
+                      color={colors.status.danger.fg}
+                      style={{ fontWeight: '700' }}
+                    >
                       {t('common.delete', 'Xóa')}
                     </AppText>
                   </TouchableOpacity>
@@ -999,32 +1222,48 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
-                backgroundColor: currentSuspiciousCount > 0
-                  ? (activeImage.aiClass === 'Benign' ? 'rgba(255, 140, 0, 0.12)' : 'rgba(230, 25, 25, 0.12)')
-                  : 'rgba(16, 185, 129, 0.12)',
+                backgroundColor:
+                  currentSuspiciousCount > 0
+                    ? activeImage.aiClass === 'Benign'
+                      ? 'rgba(255, 140, 0, 0.12)'
+                      : 'rgba(230, 25, 25, 0.12)'
+                    : 'rgba(16, 185, 129, 0.12)',
                 paddingVertical: 10,
                 paddingHorizontal: 12,
                 borderRadius: radius.md,
                 borderLeftWidth: 4,
-                borderLeftColor: currentSuspiciousCount > 0
-                  ? (activeImage.aiClass === 'Benign' ? SUSPICIOUS_COLOR_BENIGN : SUSPICIOUS_COLOR_MALIGNANT)
-                  : SUSPICIOUS_COLOR_NORMAL,
+                borderLeftColor:
+                  currentSuspiciousCount > 0
+                    ? activeImage.aiClass === 'Benign'
+                      ? SUSPICIOUS_COLOR_BENIGN
+                      : SUSPICIOUS_COLOR_MALIGNANT
+                    : SUSPICIOUS_COLOR_NORMAL,
               }}
             >
-              <AppText variant="labelM" style={{ flex: 1, color: colors.text.primary, fontSize: 13 }}>
+              <AppText
+                variant="labelM"
+                style={{ flex: 1, color: colors.text.primary, fontSize: 13 }}
+              >
                 {currentDecisionReason}
               </AppText>
               {currentSuspiciousCount > 0 && (
                 <View
                   style={{
-                    backgroundColor: activeImage.aiClass === 'Benign' ? SUSPICIOUS_COLOR_BENIGN : SUSPICIOUS_COLOR_MALIGNANT,
+                    backgroundColor:
+                      activeImage.aiClass === 'Benign'
+                        ? SUSPICIOUS_COLOR_BENIGN
+                        : SUSPICIOUS_COLOR_MALIGNANT,
                     paddingHorizontal: 8,
                     paddingVertical: 3,
                     borderRadius: 10,
                     marginLeft: spacing.xs,
                   }}
                 >
-                  <AppText variant="caption" color={colors.text.inverse} style={{ fontWeight: 'bold' }}>
+                  <AppText
+                    variant="caption"
+                    color={colors.text.inverse}
+                    style={{ fontWeight: 'bold' }}
+                  >
                     {`${currentSuspiciousCount} vùng ảnh hưởng cao`}
                   </AppText>
                 </View>
@@ -1080,19 +1319,33 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
               },
             ]}
           >
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.xs }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: spacing.xs,
+              }}
+            >
               <AppText variant="titleS" style={{ color: colors.text.primary }}>
                 Vùng ảnh hưởng cao (Grad-CAM)
               </AppText>
               <View
                 style={{
-                  backgroundColor: activeImage.aiClass === 'Benign' ? SUSPICIOUS_COLOR_BENIGN : SUSPICIOUS_COLOR_MALIGNANT,
+                  backgroundColor:
+                    activeImage.aiClass === 'Benign'
+                      ? SUSPICIOUS_COLOR_BENIGN
+                      : SUSPICIOUS_COLOR_MALIGNANT,
                   paddingHorizontal: 8,
                   paddingVertical: 2,
                   borderRadius: 6,
                 }}
               >
-                <AppText variant="caption" color={colors.text.inverse} style={{ fontWeight: 'bold' }}>
+                <AppText
+                  variant="caption"
+                  color={colors.text.inverse}
+                  style={{ fontWeight: 'bold' }}
+                >
                   {activeImage.aiClass === 'Benign' ? 'BENIGN (CAM)' : 'MALIGNANT (ĐỎ)'}
                 </AppText>
               </View>
@@ -1107,11 +1360,20 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
                   borderTopColor: colors.border.default,
                 }}
               >
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                  }}
+                >
                   <AppText
                     variant="labelM"
                     style={{
-                      color: activeImage.aiClass === 'Benign' ? SUSPICIOUS_COLOR_BENIGN : SUSPICIOUS_COLOR_MALIGNANT,
+                      color:
+                        activeImage.aiClass === 'Benign'
+                          ? SUSPICIOUS_COLOR_BENIGN
+                          : SUSPICIOUS_COLOR_MALIGNANT,
                       fontWeight: 'bold',
                     }}
                   >
@@ -1127,9 +1389,22 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
               </View>
             ))}
 
-            <View style={{ marginTop: spacing.xs, paddingTop: spacing.xs, borderTopWidth: 1, borderTopColor: colors.border.default }}>
-              <AppText variant="caption" color={colors.text.secondary} style={{ fontStyle: 'italic', fontSize: 11 }}>
-                * Grad-CAM (≥ 50%) chỉ cho biết vùng ảnh mà mô hình dựa vào nhiều nhất khi đưa ra dự đoán để bác sĩ tự kiểm tra xem mô hình có nhìn vào vùng hợp lý hay không — không dùng để xác định vị trí tổn thương.
+            <View
+              style={{
+                marginTop: spacing.xs,
+                paddingTop: spacing.xs,
+                borderTopWidth: 1,
+                borderTopColor: colors.border.default,
+              }}
+            >
+              <AppText
+                variant="caption"
+                color={colors.text.secondary}
+                style={{ fontStyle: 'italic', fontSize: 11 }}
+              >
+                * Grad-CAM (≥ 50%) chỉ cho biết vùng ảnh mà mô hình dựa vào nhiều nhất khi đưa ra dự
+                đoán để bác sĩ tự kiểm tra xem mô hình có nhìn vào vùng hợp lý hay không — không
+                dùng để xác định vị trí tổn thương.
               </AppText>
             </View>
           </View>
@@ -1191,6 +1466,210 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
           </View>
         ) : null}
 
+        {/* CN6: Phản hồi kết quả AI trực tiếp trên từng lát cắt CT (không tạo màn hình độc lập) */}
+        {canEvaluateFeedback && (
+          <View
+            style={[
+              styles.metaCard,
+              {
+                backgroundColor: colors.bg.surface,
+                borderColor: existingFeedback ? colors.status.success.fg : colors.border.default,
+                borderRadius: radius.md,
+                padding: spacing.md,
+                marginVertical: spacing.sm,
+              },
+            ]}
+          >
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: spacing.xs,
+              }}
+            >
+              <AppText variant="titleS" color={colors.text.primary}>
+                {t('ai_feedback.section_title', 'Phản hồi kết quả AI')}
+              </AppText>
+              <StatusBadge
+                label={
+                  existingFeedback
+                    ? t('ai_feedback.status_evaluated', 'Đã đánh giá')
+                    : t('ai_feedback.status_not_evaluated', 'Chưa đánh giá')
+                }
+                tone={existingFeedback ? 'success' : 'neutral'}
+                icon={existingFeedback ? 'success' : 'pending'}
+              />
+            </View>
+
+            <AppText
+              variant="caption"
+              color={colors.text.secondary}
+              style={{ marginBottom: spacing.sm }}
+            >
+              {t(
+                'ai_feedback.section_subtitle',
+                'Đánh giá tùy chọn cho lát cắt hiện tại. Không bắt buộc để hoàn tất ca bệnh và không ghi đè kết quả AI gốc.',
+              )}
+            </AppText>
+
+            {/* 6.1 Phản hồi kết quả phân loại */}
+            <AppText variant="labelM" color={colors.text.primary} style={{ marginBottom: 6 }}>
+              {t('ai_feedback.classification_label', '1. Đánh giá kết quả phân loại')}
+            </AppText>
+            <View style={{ gap: 6, marginBottom: spacing.sm }}>
+              {[
+                {
+                  key: 'AGREE' as const,
+                  label: t('ai_feedback.cls_agree', 'Đồng ý với dự đoán'),
+                },
+                {
+                  key: 'DISAGREE' as const,
+                  label: t('ai_feedback.cls_disagree', 'Không đồng ý với dự đoán'),
+                },
+                {
+                  key: 'INSUFFICIENT_INFO' as const,
+                  label: t('ai_feedback.cls_insufficient', 'Chưa đủ thông tin để đánh giá'),
+                },
+              ].map((opt) => {
+                const selected = fbClassification === opt.key;
+                return (
+                  <TouchableOpacity
+                    key={opt.key}
+                    onPress={() => {
+                      setFbClassification(opt.key);
+                      setFbNotice(null);
+                    }}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    style={{
+                      paddingVertical: 10,
+                      paddingHorizontal: 12,
+                      borderRadius: radius.sm,
+                      borderWidth: 1,
+                      borderColor: selected ? colors.brand.primary : colors.border.default,
+                      backgroundColor: selected ? colors.bg.brandSubtle : colors.bg.app,
+                    }}
+                  >
+                    <AppText
+                      variant={selected ? 'labelM' : 'bodyS'}
+                      color={selected ? colors.brand.primary : colors.text.primary}
+                    >
+                      {opt.label}
+                    </AppText>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            {/* 6.2 Phản hồi Grad-CAM (tùy chọn, chỉ hiển thị khi lát cắt có Grad-CAM hợp lệ) */}
+            {canEvaluateGradcamFeedback && (
+              <View style={{ marginBottom: spacing.sm }}>
+                <AppText variant="labelM" color={colors.text.primary} style={{ marginBottom: 6 }}>
+                  {t(
+                    'ai_feedback.gradcam_label',
+                    '2. Đánh giá bản đồ nhiệt Grad-CAM (không bắt buộc)',
+                  )}
+                </AppText>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                  {[
+                    {
+                      key: 'HELPFUL' as const,
+                      label: t('ai_feedback.cam_helpful', 'Hữu ích khi xem xét ảnh'),
+                    },
+                    {
+                      key: 'NOT_HELPFUL' as const,
+                      label: t('ai_feedback.cam_not_helpful', 'Chưa hữu ích'),
+                    },
+                    {
+                      key: 'UNABLE_TO_EVALUATE' as const,
+                      label: t('ai_feedback.cam_unable', 'Chưa đánh giá được'),
+                    },
+                  ].map((opt) => {
+                    const selected = fbGradcam === opt.key;
+                    return (
+                      <TouchableOpacity
+                        key={opt.key}
+                        onPress={() =>
+                          setFbGradcam((prev) => (prev === opt.key ? undefined : opt.key))
+                        }
+                        accessibilityRole="checkbox"
+                        accessibilityState={{ checked: selected }}
+                        style={{
+                          paddingVertical: 8,
+                          paddingHorizontal: 10,
+                          borderRadius: radius.sm,
+                          borderWidth: 1,
+                          borderColor: selected ? colors.brand.primary : colors.border.default,
+                          backgroundColor: selected ? colors.bg.brandSubtle : colors.bg.app,
+                        }}
+                      >
+                        <AppText
+                          variant="caption"
+                          color={selected ? colors.brand.primary : colors.text.primary}
+                          style={selected ? { fontWeight: '700' } : undefined}
+                        >
+                          {opt.label}
+                        </AppText>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
+
+            {/* 6.3 Nhận xét bổ sung */}
+            <TextField
+              label={t('ai_feedback.comment_label', 'Nhận xét bổ sung (tùy chọn)')}
+              placeholder={t(
+                'ai_feedback.comment_placeholder',
+                'Ví dụ: Kết quả chưa phù hợp, vùng chú ý Grad-CAM chưa phù hợp, chất lượng ảnh chưa đủ...',
+              )}
+              value={fbComment}
+              onChangeText={setFbComment}
+              multiline
+              numberOfLines={3}
+              maxLength={1000}
+            />
+
+            {fbNotice && (
+              <Banner
+                type={fbNotice.type}
+                title={
+                  fbNotice.type === 'info' ? t('common.saved', 'Đã lưu') : t('common.error', 'Lỗi')
+                }
+                body={fbNotice.text}
+                style={{ marginTop: spacing.xs }}
+              />
+            )}
+
+            <View style={{ marginTop: spacing.sm }}>
+              <Button
+                label={
+                  existingFeedback
+                    ? t('ai_feedback.update_btn', 'Cập nhật phản hồi')
+                    : t('ai_feedback.save_btn', 'Lưu phản hồi')
+                }
+                variant="secondary"
+                loading={isSavingFeedback}
+                disabled={isSavingFeedback}
+                onPress={handleSaveAIFeedback}
+              />
+            </View>
+
+            <AppText
+              variant="caption"
+              color={colors.text.tertiary}
+              style={{ marginTop: spacing.xs, fontStyle: 'italic' }}
+            >
+              {t(
+                'ai_feedback.policy_note',
+                'Phản hồi gắn với đúng phiên bản ảnh và mã kết quả AI hiện tại; không tự huấn luyện lại mô hình và không phải nhãn chuẩn lâm sàng khi chưa xác minh độc lập.',
+              )}
+            </AppText>
+          </View>
+        )}
+
         {/* Thông tin metadata kỹ thuật */}
         <Divider style={{ marginVertical: spacing.md }} />
         <View
@@ -1211,7 +1690,9 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
             <AppText variant="caption" color={colors.text.secondary} style={styles.metaLabel}>
               {t('doctor_detail.mo_hinh', 'Mô hình')}
             </AppText>
-            <AppText variant="bodyM" style={styles.metaValue}>Adaptive AACNN–ViT (FP32)</AppText>
+            <AppText variant="bodyM" style={styles.metaValue}>
+              Adaptive AACNN–ViT (FP32)
+            </AppText>
           </View>
           <View style={styles.metaRow}>
             <AppText variant="caption" color={colors.text.secondary} style={styles.metaLabel}>
@@ -1260,7 +1741,9 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
             <AppText variant="caption" color={colors.text.secondary} style={styles.metaLabel}>
               {t('doctor_detail.thoi_iem', 'Thời điểm')}
             </AppText>
-            <AppText variant="bodyM" style={styles.metaValue}>{currentCase.captureDate} 10:41</AppText>
+            <AppText variant="bodyM" style={styles.metaValue}>
+              {currentCase.captureDate} 10:41
+            </AppText>
           </View>
         </View>
 
@@ -1313,10 +1796,16 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
           >
             <View style={{ flex: 1, marginRight: spacing.sm }}>
               <AppText variant="labelM" color={colors.text.primary} style={{ fontWeight: '700' }}>
-                {t('doctor_detail.ai_picker_system_title', '📁 Mở trình chọn tệp hệ thống (System Picker)')}
+                {t(
+                  'doctor_detail.ai_picker_system_title',
+                  '📁 Mở trình chọn tệp hệ thống (System Picker)',
+                )}
               </AppText>
               <AppText variant="caption" color={colors.text.secondary}>
-                {t('doctor_detail.ai_picker_system_subtitle', 'Duyệt và chọn ảnh bất kỳ từ bộ nhớ thiết bị, Thư viện ảnh, Drive...')}
+                {t(
+                  'doctor_detail.ai_picker_system_subtitle',
+                  'Duyệt và chọn ảnh bất kỳ từ bộ nhớ thiết bị, Thư viện ảnh, Drive...',
+                )}
               </AppText>
             </View>
             <AppText variant="labelM" color={colors.text.link}>
@@ -1327,12 +1816,18 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
           <Divider style={{ marginVertical: spacing.xs }} />
 
           <AppText variant="caption" color={colors.text.secondary} style={{ fontWeight: '600' }}>
-            {t('doctor_detail.ai_picker_found_in_folder', 'Tệp tìm thấy trong thư mục kiểm thử (/sdcard/Download, app storage):')}
+            {t(
+              'doctor_detail.ai_picker_found_in_folder',
+              'Tệp tìm thấy trong thư mục kiểm thử (/sdcard/Download, app storage):',
+            )}
           </AppText>
 
           {availableFiles.length === 0 ? (
             <AppText variant="bodyM" color={colors.text.secondary}>
-              {t('doctor_detail.ai_picker_no_files', 'Không tìm thấy tệp ảnh CT nào trong các thư mục quét mặc định.')}
+              {t(
+                'doctor_detail.ai_picker_no_files',
+                'Không tìm thấy tệp ảnh CT nào trong các thư mục quét mặc định.',
+              )}
             </AppText>
           ) : (
             availableFiles.map((file) => (

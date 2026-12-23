@@ -9,6 +9,7 @@ jest.mock('firebase/firestore', () => ({
   query: jest.fn((colRef) => colRef),
   where: jest.fn(),
   setDoc: jest.fn(),
+  deleteDoc: jest.fn(),
   getDocs: jest.fn(),
 }));
 
@@ -51,6 +52,8 @@ describe('SYNC-01: SyncEngine Outbox & Cloud Firestore Tests', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.spyOn(localStorageService, 'getPendingTombstones').mockResolvedValue([]);
+    jest.spyOn(localStorageService, 'getPendingFeedbackSyncItems').mockResolvedValue([]);
   });
 
   test('1. Offline mode: Không gọi Firestore và giữ an toàn dữ liệu cục bộ', async () => {
@@ -223,4 +226,3 @@ describe('SYNC-01: SyncEngine Outbox & Cloud Firestore Tests', () => {
     expect(stats.totalPending).toBe(2);
   });
 });
-
