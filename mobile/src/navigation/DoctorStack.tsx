@@ -8,6 +8,9 @@ import {
   AIImageResultScreen,
   ExportPdfScreen,
   TrashScreen,
+  AccountDeletionScreen,
+  UserGuideScreen,
+  AppInfoAiScreen,
 } from '../features/doctor/screens';
 
 export type DoctorStackParamList = {
@@ -18,6 +21,9 @@ export type DoctorStackParamList = {
   AIImageResult: { caseId: string; imageIndex?: number };
   ExportPdf: { caseId: string };
   Trash: undefined;
+  AccountDeletion: undefined;
+  UserGuide: undefined;
+  AppInfoAi: undefined;
 };
 
 const Stack = createNativeStackNavigator<DoctorStackParamList>();
@@ -117,6 +123,18 @@ export const DoctorStack: React.FC = () => {
             onNavigateToCaseDetail={(caseId) => navigation.navigate('CaseDetail', { caseId })}
           />
         )}
+      </Stack.Screen>
+
+      <Stack.Screen name="AccountDeletion">
+        {({ navigation }) => <AccountDeletionScreen onBack={() => navigation.goBack()} />}
+      </Stack.Screen>
+
+      <Stack.Screen name="UserGuide">
+        {({ navigation }) => <UserGuideScreen onBack={() => navigation.goBack()} />}
+      </Stack.Screen>
+
+      <Stack.Screen name="AppInfoAi">
+        {({ navigation }) => <AppInfoAiScreen onBack={() => navigation.goBack()} />}
       </Stack.Screen>
     </Stack.Navigator>
   );

@@ -102,7 +102,12 @@ export const DoctorTabs: React.FC = () => {
         {({ navigation }) => {
           const parentNav = navigation.getParent() as any;
           return (
-            <DoctorProfileScreen onNavigateToTrash={() => parentNav?.navigate('Trash')} />
+            <DoctorProfileScreen
+              onNavigateToTrash={() => parentNav?.navigate('Trash')}
+              onNavigateToAccountDeletion={() => parentNav?.navigate('AccountDeletion')}
+              onNavigateToUserGuide={() => parentNav?.navigate('UserGuide')}
+              onNavigateToAppInfoAi={() => parentNav?.navigate('AppInfoAi')}
+            />
           );
         }}
       </Tab.Screen>

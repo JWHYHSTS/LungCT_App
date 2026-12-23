@@ -61,7 +61,18 @@ export const AdminTabs: React.FC = () => {
         }}
       </Tab.Screen>
       <Tab.Screen name="Stats">{() => <AdminStatsScreen />}</Tab.Screen>
-      <Tab.Screen name="Profile">{() => <AdminProfileScreen />}</Tab.Screen>
+      <Tab.Screen name="Profile">
+        {({ navigation }) => {
+          const parentNav = navigation.getParent() as any;
+          return (
+            <AdminProfileScreen
+              onNavigateToAccountDeletion={() => parentNav?.navigate('AccountDeletion')}
+              onNavigateToUserGuide={() => parentNav?.navigate('UserGuide')}
+              onNavigateToAppInfoAi={() => parentNav?.navigate('AppInfoAi')}
+            />
+          );
+        }}
+      </Tab.Screen>
     </Tab.Navigator>
   );
 };

@@ -9,3 +9,6 @@ export * from './CaseDetailScreen';
 export * from './AIImageResultScreen';
 export * from './ExportPdfScreen';
 export * from './TrashScreen';
+export * from './AccountDeletionScreen';
+export * from './UserGuideScreen';
+export * from './AppInfoAiScreen';

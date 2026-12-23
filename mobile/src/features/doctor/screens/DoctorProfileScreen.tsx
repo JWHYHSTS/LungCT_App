@@ -6,20 +6,24 @@ import { AppText, Button, Dialog, ListRow, StatusBadge, TopBar } from '../../../
 import { Icon } from '../../../ui/icons';
 import { useAuth } from '../../auth/context/AuthContext';
 import { SyncEngine } from '../../../services/sync';
-import {
-  subscribeCaseRepository,
-  subscribePatientRepository,
-} from '../../../services/storage';
+import { subscribeCaseRepository, subscribePatientRepository } from '../../../services/storage';
 import { SyncCenterModal } from '../components/SyncCenterModal';
+import { EditProfileModal } from '../components/EditProfileModal';
 
 export interface DoctorProfileScreenProps {
   onLogoutSuccess?: () => void;
   onNavigateToTrash?: () => void;
+  onNavigateToAccountDeletion?: () => void;
+  onNavigateToUserGuide?: () => void;
+  onNavigateToAppInfoAi?: () => void;
 }
 
 export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({
   onLogoutSuccess,
   onNavigateToTrash,
+  onNavigateToAccountDeletion,
+  onNavigateToUserGuide,
+  onNavigateToAppInfoAi,
 }) => {
   const { t, i18n } = useTranslation();
   const { theme, preference, setPreference } = useTheme();
@@ -31,12 +35,19 @@ export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({
   const doctorEmail = user?.email || '';
   const doctorWorkplace = user?.workplace || '—';
   const doctorSpecialty = user?.specialty || '—';
-  const doctorRole = user?.role === 'doctor' ? t('ui.bac_si', 'Bác sĩ') : t('ui.quan_tri_vien', 'Quản trị viên');
-  const doctorStatus = user?.status === 'active' ? t('admin.status_active', 'Hoạt động') : user?.status === 'pending' ? t('admin.status_pending', 'Chờ duyệt') : t('admin.status_locked', 'Đã khóa');
+  const doctorRole =
+    user?.role === 'doctor' ? t('ui.bac_si', 'Bác sĩ') : t('ui.quan_tri_vien', 'Quản trị viên');
+  const doctorStatus =
+    user?.status === 'active'
+      ? t('admin.status_active', 'Hoạt động')
+      : user?.status === 'pending'
+        ? t('admin.status_pending', 'Chờ duyệt')
+        : t('admin.status_locked', 'Đã khóa');
 
   const [showLogoutDialog, setShowLogoutDialog] = useState(false);
   const [showLanguageDialog, setShowLanguageDialog] = useState(false);
   const [showSyncModal, setShowSyncModal] = useState(false);
+  const [showEditProfileModal, setShowEditProfileModal] = useState(false);
   const [pendingCount, setPendingCount] = useState<number>(0);
 
   useEffect(() => {
@@ -117,39 +128,64 @@ export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({
             <AppText variant="bodyS" style={{ color: colors.text.secondary }}>
               {t('ui.noi_cong_tac_2', 'Nơi công tác')}
             </AppText>
-            <AppText variant="bodyM">
-              {doctorWorkplace}
-            </AppText>
+            <AppText variant="bodyM">{doctorWorkplace}</AppText>
           </View>
 
           <View style={[styles.metaRow, { marginTop: spacing.xs }]}>
             <AppText variant="bodyS" style={{ color: colors.text.secondary }}>
               {t('ui.chuyen_khoa_2', 'Chuyên khoa')}
             </AppText>
-            <AppText variant="bodyM">
-              {doctorSpecialty}
+            <AppText variant="bodyM">{doctorSpecialty}</AppText>
+          </View>
+
+          <View style={[styles.metaRow, { marginTop: spacing.xs }]}>
+            <AppText variant="bodyS" style={{ color: colors.text.secondary }}>
+              {t('profile_edit.phone_label', 'Số điện thoại')}
             </AppText>
+            <AppText variant="bodyM">{user?.phone || '—'}</AppText>
           </View>
 
           <View style={[styles.metaRow, { marginTop: spacing.xs }]}>
             <AppText variant="bodyS" style={{ color: colors.text.secondary }}>
               {t('ui.vai_tro', 'Vai trò')}
             </AppText>
-            <AppText variant="bodyM">
-              {doctorRole}
-            </AppText>
+            <AppText variant="bodyM">{doctorRole}</AppText>
           </View>
 
           <View style={[styles.statusBadgeWrapper, { marginTop: spacing.sm }]}>
             <StatusBadge
               label={doctorStatus}
-              tone={user?.status === 'active' ? 'success' : user?.status === 'pending' ? 'warning' : 'danger'}
-              icon={user?.status === 'active' ? 'success' : user?.status === 'pending' ? 'pending' : 'lock'}
+              tone={
+                user?.status === 'active'
+                  ? 'success'
+                  : user?.status === 'pending'
+                    ? 'warning'
+                    : 'danger'
+              }
+              icon={
+                user?.status === 'active'
+                  ? 'success'
+                  : user?.status === 'pending'
+                    ? 'pending'
+                    : 'lock'
+              }
             />
           </View>
         </View>
 
         <View style={{ marginTop: spacing.md }}>
+          <ListRow
+            title={t('profile_edit.title', 'Chỉnh sửa thông tin cá nhân')}
+            subtitle={t(
+              'profile_edit.subtitle',
+              'Họ tên, nơi công tác, chuyên khoa, số điện thoại',
+            )}
+            type="setting"
+            leadingIcon="edit"
+            onPress={() => setShowEditProfileModal(true)}
+            style={{ marginBottom: spacing.xs }}
+          />
+
           <ListRow
             title={t('admin.action_change_password', 'Đổi mật khẩu')}
             subtitle={t('admin.action_change_password_sub', 'Bảo mật tài khoản')}
@@ -229,10 +265,59 @@ export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({
             onPress={() => setShowSyncModal(true)}
             style={{ marginBottom: spacing.xs }}
           />
+
+          <ListRow
+            title={t('user_guide.title', 'Hướng dẫn sử dụng')}
+            subtitle={t(
+              'user_guide.subtitle',
+              '9 bước thao tác chuẩn từ tạo ca đến phân tích AI & PDF',
+            )}
+            type="setting"
+            leadingIcon="info"
+            onPress={() => {
+              if (onNavigateToUserGuide) {
+                onNavigateToUserGuide();
+              }
+            }}
+            style={{ marginBottom: spacing.xs }}
+          />
+
+          <ListRow
+            title={t('app_info_ai.title', 'Thông tin ứng dụng & AI')}
+            subtitle={t(
+              'app_info_ai.subtitle',
+              'Mô hình Adaptive AACNN–ViT, Grad-CAM, phiên bản & giới hạn',
+            )}
+            type="setting"
+            leadingIcon="ai-analysis"
+            onPress={() => {
+              if (onNavigateToAppInfoAi) {
+                onNavigateToAppInfoAi();
+              }
+            }}
+            style={{ marginBottom: spacing.xs }}
+          />
+
+          <ListRow
+            title={t('account_deletion.title', 'Yêu cầu xóa tài khoản')}
+            subtitle={t('account_deletion.subtitle', 'Gửi yêu cầu rà soát & xử lý xóa tài khoản')}
+            type="setting"
+            leadingIcon="warning"
+            onPress={() => {
+              if (onNavigateToAccountDeletion) {
+                onNavigateToAccountDeletion();
+              }
+            }}
+            style={{ marginBottom: spacing.xs }}
+          />
         </View>
 
         <View style={{ marginTop: spacing.lg }}>
-          <Button label={t('admin.action_logout', 'Đăng xuất')} variant="danger" onPress={() => setShowLogoutDialog(true)} />
+          <Button
+            label={t('admin.action_logout', 'Đăng xuất')}
+            variant="danger"
+            onPress={() => setShowLogoutDialog(true)}
+          />
         </View>
       </ScrollView>
 
@@ -302,6 +387,14 @@ export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({
         ownerId={ownerId}
         isOnline={isOnline}
         onClose={() => setShowSyncModal(false)}
+      />
+
+      <EditProfileModal
+        visible={showEditProfileModal}
+        onClose={() => setShowEditProfileModal(false)}
+        onSaved={(msg) =>
+          showFeatureNotice(t('profile_edit.title', 'Chỉnh sửa thông tin cá nhân'), msg)
+        }
       />
     </View>
   );

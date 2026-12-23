@@ -5,9 +5,13 @@ import { useTheme } from '../../../ui/theme';
 import { AppText, Button, Dialog, ListRow, StatusBadge, TopBar } from '../../../ui/components';
 import { Icon } from '../../../ui/icons';
 import { useAuth } from '../../auth/context/AuthContext';
+import { EditProfileModal } from '../../doctor/components/EditProfileModal';
 
 export interface AdminProfileScreenProps {
   onLogoutSuccess?: () => void;
+  onNavigateToAccountDeletion?: () => void;
+  onNavigateToUserGuide?: () => void;
+  onNavigateToAppInfoAi?: () => void;
 }
 
 /**
@@ -20,7 +24,12 @@ export interface AdminProfileScreenProps {
  * - RÀNG BUỘC THEO HƯỚNG DẪN UI-08:
  *   Ẩn hoàn toàn "Thùng rác" và "Trung tâm đồng bộ" (chỉ thuộc thẩm quyền của Bác sĩ).
  */
-export const AdminProfileScreen: React.FC<AdminProfileScreenProps> = ({ onLogoutSuccess }) => {
+export const AdminProfileScreen: React.FC<AdminProfileScreenProps> = ({
+  onLogoutSuccess,
+  onNavigateToAccountDeletion,
+  onNavigateToUserGuide,
+  onNavigateToAppInfoAi,
+}) => {
   const { t, i18n } = useTranslation();
   const { theme, preference, setPreference } = useTheme();
   const { colors, spacing, radius } = theme;
@@ -28,6 +37,7 @@ export const AdminProfileScreen: React.FC<AdminProfileScreenProps> = ({ onLogout
 
   const [showLogoutDialog, setShowLogoutDialog] = useState(false);
   const [showSettingsDialog, setShowSettingsDialog] = useState(false);
+  const [showEditProfileModal, setShowEditProfileModal] = useState(false);
   const [passwordDialog, setPasswordDialog] = useState<{
     visible: boolean;
     title: string;
@@ -88,6 +98,20 @@ export const AdminProfileScreen: React.FC<AdminProfileScreenProps> = ({ onLogout
 
           <View style={[styles.metaRow, { marginTop: spacing.md }]}>
             <AppText variant="bodyS" color={colors.text.secondary}>
+              {t('ui.noi_cong_tac_2', 'Nơi công tác')}
+            </AppText>
+            <AppText variant="bodyM">{user?.workplace || '—'}</AppText>
+          </View>
+
+          <View style={[styles.metaRow, { marginTop: spacing.xs }]}>
+            <AppText variant="bodyS" color={colors.text.secondary}>
+              {t('profile_edit.phone_label', 'Số điện thoại')}
+            </AppText>
+            <AppText variant="bodyM">{user?.phone || '—'}</AppText>
+          </View>
+
+          <View style={[styles.metaRow, { marginTop: spacing.xs }]}>
+            <AppText variant="bodyS" color={colors.text.secondary}>
               {t('admin.role_label', 'Vai trò')}
             </AppText>
             <AppText variant="bodyM">{t('admin.role_admin', 'Quản trị viên')}</AppText>
@@ -107,6 +131,18 @@ export const AdminProfileScreen: React.FC<AdminProfileScreenProps> = ({ onLogout
 
         {/* Các mục quản lý cài đặt */}
         <View style={{ marginTop: spacing.xs }}>
+          <ListRow
+            title={t('profile_edit.title', 'Chỉnh sửa thông tin cá nhân')}
+            subtitle={t(
+              'profile_edit.subtitle',
+              'Họ tên, nơi công tác, chuyên khoa, số điện thoại',
+            )}
+            type="setting"
+            leadingIcon="edit"
+            onPress={() => setShowEditProfileModal(true)}
+            style={{ marginBottom: spacing.xs }}
+          />
+
           <ListRow
             title={t('admin.action_change_password', 'Đổi mật khẩu')}
             subtitle={t('admin.action_change_password_sub', 'Bảo mật tài khoản')}
@@ -146,6 +182,51 @@ export const AdminProfileScreen: React.FC<AdminProfileScreenProps> = ({ onLogout
             type="setting"
             leadingIcon="settings"
             onPress={() => setShowSettingsDialog(true)}
+            style={{ marginBottom: spacing.xs }}
+          />
+
+          <ListRow
+            title={t('user_guide.title', 'Hướng dẫn sử dụng')}
+            subtitle={t(
+              'user_guide.subtitle',
+              '9 bước thao tác chuẩn từ tạo ca đến phân tích AI & PDF',
+            )}
+            type="setting"
+            leadingIcon="info"
+            onPress={() => {
+              if (onNavigateToUserGuide) {
+                onNavigateToUserGuide();
+              }
+            }}
+            style={{ marginBottom: spacing.xs }}
+          />
+
+          <ListRow
+            title={t('app_info_ai.title', 'Thông tin ứng dụng & AI')}
+            subtitle={t(
+              'app_info_ai.subtitle',
+              'Mô hình Adaptive AACNN–ViT, Grad-CAM, phiên bản & giới hạn',
+            )}
+            type="setting"
+            leadingIcon="ai-analysis"
+            onPress={() => {
+              if (onNavigateToAppInfoAi) {
+                onNavigateToAppInfoAi();
+              }
+            }}
+            style={{ marginBottom: spacing.xs }}
+          />
+
+          <ListRow
+            title={t('account_deletion.title', 'Yêu cầu xóa tài khoản')}
+            subtitle={t('account_deletion.subtitle', 'Gửi yêu cầu rà soát & xử lý xóa tài khoản')}
+            type="setting"
+            leadingIcon="warning"
+            onPress={() => {
+              if (onNavigateToAccountDeletion) {
+                onNavigateToAccountDeletion();
+              }
+            }}
             style={{ marginBottom: spacing.xs }}
           />
         </View>
@@ -214,6 +295,18 @@ export const AdminProfileScreen: React.FC<AdminProfileScreenProps> = ({ onLogout
         cancelLabel={t('admin.logout_cancel_btn', 'Ở lại')}
         onConfirm={handleConfirmLogout}
         onCancel={() => setShowLogoutDialog(false)}
+      />
+
+      <EditProfileModal
+        visible={showEditProfileModal}
+        onClose={() => setShowEditProfileModal(false)}
+        onSaved={(msg) =>
+          setPasswordDialog({
+            visible: true,
+            title: t('profile_edit.title', 'Chỉnh sửa thông tin cá nhân'),
+            body: msg,
+          })
+        }
       />
     </View>
   );
