@@ -197,67 +197,6 @@ export const AppInfoAiScreen: React.FC<AppInfoAiScreenProps> = ({ onBack }) => {
             )}
           </AppText>
         </View>
-
-        {/* Kết quả thực nghiệm & Giới hạn đã ghi nhận */}
-        <View
-          style={[
-            styles.card,
-            {
-              backgroundColor: colors.bg.surface,
-              borderColor: colors.border.default,
-              borderRadius: radius.md,
-              padding: spacing.md,
-              marginBottom: spacing.md,
-            },
-          ]}
-        >
-          <View style={styles.cardTitleRow}>
-            <Icon name="info" size={20} color={colors.brand.primary} />
-            <AppText
-              variant="titleS"
-              color={colors.text.primary}
-              style={{ marginLeft: 8, flex: 1 }}
-            >
-              {t('app_info_ai.results_section', 'Kết quả thực nghiệm & giới hạn đã ghi nhận')}
-            </AppText>
-          </View>
-
-          <AppText variant="bodyS" color={colors.text.secondary} style={styles.paragraph}>
-            {t(
-              'app_info_ai.results_body',
-              '• Tương đương số học (158 ảnh Validation IQ-OTH/NCCD): Khớp nhãn 158/158 (100%) giữa Colab gốc và On-Device (ONNX + LiteRT), độ chính xác 153/158 (96,84%), sai lệch điểm trung bình 9,96 × 10⁻⁵.\n• Đo kiểm trên thiết bị thật (Xiaomi Redmi Note 12 Turbo — Snapdragon 7+ Gen 2): Độ trễ suy luận ~1,9–3,5 giây/lát cắt (kèm Grad-CAM), RAM đỉnh ~975 MiB PSS (< 1 GB), khóa SQLCipher nằm trong phần cứng TEE.\n• Giới hạn ngoài phân phối (Kiểm thử 6 ảnh LIDC-IDRI độc lập): Mô hình chịu ảnh hưởng của Domain Shift (khác biệt máy chụp/cửa sổ HU) và hiện tượng Shortcut Learning ở một số mẫu ác tính (vùng ảnh hưởng cao lệch ra ngoài nhu mô phổi). Do đó mô hình chưa được đánh giá lâm sàng rộng và chỉ phục vụ nghiên cứu hỗ trợ tham khảo.',
-            )}
-          </AppText>
-        </View>
-
-        {/* Thông tin đề tài khóa luận */}
-        <View
-          style={[
-            styles.card,
-            {
-              backgroundColor: colors.bg.surface,
-              borderColor: colors.border.default,
-              borderRadius: radius.md,
-              padding: spacing.md,
-            },
-          ]}
-        >
-          <AppText variant="labelM" color={colors.text.primary}>
-            {t('app_info_ai.thesis_section', 'Thông tin đề tài khóa luận tốt nghiệp')}
-          </AppText>
-          {renderInfoRow(
-            t('app_info_ai.thesis_student', 'Sinh viên thực hiện'),
-            'Dương Hải Đăng (49.01.103.020)',
-          )}
-          {renderInfoRow(
-            t('app_info_ai.thesis_advisor', 'Giảng viên hướng dẫn'),
-            'ThS. Trịnh Huy Hoàng',
-          )}
-          {renderInfoRow(
-            t('app_info_ai.thesis_dataset', 'Bộ dữ liệu nghiên cứu'),
-            'IQ-OTH/NCCD (ẩn danh, 2D JPG/PNG)',
-          )}
-        </View>
       </ScrollView>
     </View>
   );

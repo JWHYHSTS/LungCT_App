@@ -52,8 +52,8 @@
 - **Firebase Firestore Security Rules Emulator (`tests/security/firestore_rules_emulator.test.mjs`):** **12/12 ca kiểm thử PASS (100%)** cho S-01, CN1, CN2, CN4 và CN6.
 - **Đóng gói APK Release (`v1.0.24`, `versionCode 25`):**
   - Tệp đầu ra: `release/android/LungCT_v1.0.24_release.apk`
-  - Dung lượng: `585.390.156 bytes` (~585,39 MB)
-  - SHA-256: `00EFB18132A924FFCEB6CD311C81D7890B89873E7B92D154D9B14F6CC91A5DB6`
+  - Dung lượng: `585.385.520 bytes` (~585,39 MB)
+  - SHA-256: `72D868B1CF8861F2D8D4EE93654BBBC2C42A16992798EB0D39B104F6CD687A67`
   - Kiểm chứng `aapt2`: `package=com.anonymous.mobile`, `versionCode=25`, `versionName=1.0.24`, `allowBackup=false`, `0` quyền `SYSTEM_ALERT_WINDOW`.
 
 ---

@@ -967,13 +967,7 @@
     "preprocess_title": "3. Quy trình tiền xử lý đầu vào",
     "preprocess_desc": "Nhận lát cắt ảnh CT 2D (JPG/PNG), giải mã cục bộ, chuẩn hóa kích thước 224×224 bằng nội suy Nearest Resampling (tương đương Pillow Nearest) và chuẩn hóa tensor Float32 đồng nhất với quá trình huấn luyện.",
     "gradcam_section": "Cơ chế giải thích Grad-CAM On-Device",
-    "gradcam_desc": "Ứng dụng tính toán bản đồ Grad-CAM trực tiếp trên thiết bị từ lớp tích chập cuối conv5_block3_out bằng nhánh gradcam_tail.tflite xuất đầu ra pre-softmax logits (khắc phục lỗi bão hòa ZERO_CAM khi điểm số tiến gần 1,0). Bản đồ nhiệt và khung \"Vùng ảnh hưởng cao\" chỉ minh họa vùng ảnh mà mô hình dựa vào nhiều nhất khi dự đoán để bác sĩ kiểm tra tính hợp lý, không dùng để khoanh vùng hay khẳng định vị trí tổn thương.",
-    "results_section": "Kết quả thực nghiệm & giới hạn đã ghi nhận",
-    "results_body": "• Tương đương số học (158 ảnh Validation IQ-OTH/NCCD): Khớp nhãn 158/158 (100%) giữa Colab gốc và On-Device (ONNX + LiteRT), độ chính xác 153/158 (96,84%), sai lệch điểm trung bình 9,96 × 10⁻⁵.\n• Đo kiểm trên thiết bị thật (Xiaomi Redmi Note 12 Turbo — Snapdragon 7+ Gen 2): Độ trễ suy luận ~1,9–3,5 giây/lát cắt (kèm Grad-CAM), RAM đỉnh ~975 MiB PSS (< 1 GB), khóa SQLCipher nằm trong phần cứng TEE.\n• Giới hạn ngoài phân phối (Kiểm thử 6 ảnh LIDC-IDRI độc lập): Mô hình chịu ảnh hưởng của Domain Shift (khác biệt máy chụp/cửa sổ HU) và hiện tượng Shortcut Learning ở một số mẫu ác tính (vùng ảnh hưởng cao lệch ra ngoài nhu mô phổi). Do đó mô hình chưa được đánh giá lâm sàng rộng và chỉ phục vụ nghiên cứu hỗ trợ tham khảo.",
-    "thesis_section": "Thông tin đề tài khóa luận tốt nghiệp",
-    "thesis_student": "Sinh viên thực hiện",
-    "thesis_advisor": "Giảng viên hướng dẫn",
-    "thesis_dataset": "Bộ dữ liệu nghiên cứu"
+    "gradcam_desc": "Ứng dụng tính toán bản đồ Grad-CAM trực tiếp trên thiết bị từ lớp tích chập cuối conv5_block3_out bằng nhánh gradcam_tail.tflite xuất đầu ra pre-softmax logits (khắc phục lỗi bão hòa ZERO_CAM khi điểm số tiến gần 1,0). Bản đồ nhiệt và khung \"Vùng ảnh hưởng cao\" chỉ minh họa vùng ảnh mà mô hình dựa vào nhiều nhất khi dự đoán để bác sĩ kiểm tra tính hợp lý, không dùng để khoanh vùng hay khẳng định vị trí tổn thương."
   },
   "ai_feedback": {
     "section_title": "Phản hồi kết quả AI",

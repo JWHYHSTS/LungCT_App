@@ -967,13 +967,7 @@
     "preprocess_title": "3. Input Preprocessing Pipeline",
     "preprocess_desc": "Decodes 2D JPG/PNG CT slices locally, resizes to 224×224 using Nearest Resampling (matching Pillow Nearest), and normalizes to Float32 tensors identical to training.",
     "gradcam_section": "On-Device Grad-CAM Explainability",
-    "gradcam_desc": "Computes Grad-CAM on-device from final conv layer conv5_block3_out using pre-softmax logits via gradcam_tail.tflite (eliminating ZERO_CAM saturation near score 1.0). The heatmap and \"High-Influence Regions\" indicate where the model focused most so physicians can audit plausibility—not to segment or confirm lesions.",
-    "results_section": "Documented Experimental Results & Limitations",
-    "results_body": "• Numerical Parity (158 IQ-OTH/NCCD Validation slices): 158/158 (100%) label match between Colab and On-Device (ONNX + LiteRT), 153/158 (96.84%) accuracy, mean score diff 9.96 × 10⁻⁵.\n• Physical Device Benchmark (Xiaomi Redmi Note 12 Turbo — Snapdragon 7+ Gen 2): ~1.9–3.5 s/slice including Grad-CAM, peak ~975 MiB PSS (< 1 GB), SQLCipher key inside hardware TEE.\n• Out-of-Distribution Limits (6 independent LIDC-IDRI slices): Sensitive to Domain Shift (scanner/HU window differences) and Shortcut Learning on certain malignant samples (hotspots outside lung parenchyma). Not clinically validated for routine diagnosis.",
-    "thesis_section": "Graduation Thesis Metadata",
-    "thesis_student": "Author",
-    "thesis_advisor": "Advisor",
-    "thesis_dataset": "Research Dataset"
+    "gradcam_desc": "Computes Grad-CAM on-device from final conv layer conv5_block3_out using pre-softmax logits via gradcam_tail.tflite (eliminating ZERO_CAM saturation near score 1.0). The heatmap and \"High-Influence Regions\" indicate where the model focused most so physicians can audit plausibility—not to segment or confirm lesions."
   },
   "ai_feedback": {
     "section_title": "AI Result Feedback",
