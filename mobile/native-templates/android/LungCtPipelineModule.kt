@@ -64,6 +64,9 @@ class LungCtPipelineModule(private val reactContext: ReactApplicationContext) :
   private var pickerPromise: Promise? = null
   private val PICK_IMAGE_REQUEST_CODE = 41285
 
+  private var multiPickerPromise: Promise? = null
+  private val PICK_MULTIPLE_IMAGES_REQUEST_CODE = 41288
+
   private var cameraPromise: Promise? = null
   private var cameraPhotoFile: File? = null
   private val TAKE_PHOTO_REQUEST_CODE = 41286
@@ -133,6 +136,153 @@ class LungCtPipelineModule(private val reactContext: ReactApplicationContext) :
           promise.resolve(map)
         } catch (e: Exception) {
           promise.reject("ERR_PICKER", "Lỗi đọc hoặc sao chép ảnh đã chọn vào sandbox: ${e.message}", e)
+        }
+      } else if (requestCode == PICK_MULTIPLE_IMAGES_REQUEST_CODE) {
+        val promise = multiPickerPromise
+        multiPickerPromise = null
+        if (promise == null) return
+
+        if (resultCode == Activity.RESULT_CANCELED || resultCode != Activity.RESULT_OK || data == null) {
+          val map = Arguments.createMap().apply {
+            putBoolean("canceled", true)
+            putArray("validImages", Arguments.createArray())
+            putArray("invalidImages", Arguments.createArray())
+          }
+          promise.resolve(map)
+          return
+        }
+
+        val uris = mutableListOf<Uri>()
+        val clipData = data.clipData
+        if (clipData != null && clipData.itemCount > 0) {
+          for (i in 0 until clipData.itemCount) {
+            clipData.getItemAt(i)?.uri?.let { uris.add(it) }
+          }
+        } else if (data.data != null) {
+          uris.add(data.data!!)
+        }
+
+        if (uris.isEmpty()) {
+          val map = Arguments.createMap().apply {
+            putBoolean("canceled", true)
+            putArray("validImages", Arguments.createArray())
+            putArray("invalidImages", Arguments.createArray())
+          }
+          promise.resolve(map)
+          return
+        }
+
+        try {
+          val casesDir = File(reactContext.filesDir, "dicom_cases").apply { if (!exists()) mkdirs() }
+          val validArray = Arguments.createArray()
+          val invalidArray = Arguments.createArray()
+          val maxBytes = 20L * 1024L * 1024L
+
+          for ((idx, uri) in uris.withIndex()) {
+            var displayName = "picked_${System.currentTimeMillis()}_$idx.jpg"
+            var reportedSize = -1L
+            reactContext.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+              if (cursor.moveToFirst()) {
+                val nameIndex = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                val sizeIndex = cursor.getColumnIndex(android.provider.OpenableColumns.SIZE)
+                if (nameIndex != -1 && !cursor.isNull(nameIndex)) {
+                  val origName = cursor.getString(nameIndex)
+                  if (!origName.isNullOrBlank()) displayName = origName
+                }
+                if (sizeIndex != -1 && !cursor.isNull(sizeIndex)) {
+                  reportedSize = cursor.getLong(sizeIndex)
+                }
+              }
+            }
+
+            val mime = reactContext.contentResolver.getType(uri)?.lowercase() ?: ""
+            val lowerName = displayName.lowercase()
+            val isAllowedType = mime == "image/jpeg" || mime == "image/jpg" || mime == "image/png" ||
+              lowerName.endsWith(".jpg") || lowerName.endsWith(".jpeg") || lowerName.endsWith(".png")
+
+            if (!isAllowedType) {
+              invalidArray.pushMap(Arguments.createMap().apply {
+                putString("name", displayName)
+                putString("reason", "Định dạng không hỗ trợ (chỉ chấp nhận JPG, JPEG hoặc PNG).")
+              })
+              continue
+            }
+
+            if (reportedSize > maxBytes) {
+              invalidArray.pushMap(Arguments.createMap().apply {
+                putString("name", displayName)
+                putString("reason", "Dung lượng tệp vượt quá giới hạn 20 MB.")
+              })
+              continue
+            }
+
+            val safeName = "ct_${System.currentTimeMillis()}_${idx}_${displayName.replace("[^a-zA-Z0-9._-]".toRegex(), "_")}"
+            val targetFile = File(casesDir, safeName)
+            var shaHex = ""
+            try {
+              val digest = java.security.MessageDigest.getInstance("SHA-256")
+              reactContext.contentResolver.openInputStream(uri)?.use { input ->
+                FileOutputStream(targetFile).use { output ->
+                  val buf = ByteArray(16384)
+                  var read = input.read(buf)
+                  while (read != -1) {
+                    digest.update(buf, 0, read)
+                    output.write(buf, 0, read)
+                    read = input.read(buf)
+                  }
+                }
+              }
+              shaHex = digest.digest().joinToString("") { "%02x".format(it) }
+            } catch (copyErr: Exception) {
+              if (targetFile.exists()) targetFile.delete()
+              invalidArray.pushMap(Arguments.createMap().apply {
+                putString("name", displayName)
+                putString("reason", "Không thể đọc tệp ảnh: ${copyErr.message}")
+              })
+              continue
+            }
+
+            val actualSize = targetFile.length()
+            if (actualSize <= 0L || actualSize > maxBytes) {
+              targetFile.delete()
+              invalidArray.pushMap(Arguments.createMap().apply {
+                putString("name", displayName)
+                putString("reason", if (actualSize <= 0L) "Tệp ảnh rỗng." else "Dung lượng tệp vượt quá 20 MB.")
+              })
+              continue
+            }
+
+            val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(targetFile.absolutePath, opts)
+            if (opts.outWidth < 64 || opts.outHeight < 64 || opts.outWidth > 8192 || opts.outHeight > 8192) {
+              targetFile.delete()
+              invalidArray.pushMap(Arguments.createMap().apply {
+                putString("name", displayName)
+                putString("reason", "Ảnh không thể giải mã hoặc kích thước không hợp lệ (cần từ 64x64 đến 8192x8192).")
+              })
+              continue
+            }
+
+            val resolvedMime = if (mime == "image/png" || lowerName.endsWith(".png")) "image/png" else "image/jpeg"
+            validArray.pushMap(Arguments.createMap().apply {
+              putString("uri", Uri.fromFile(targetFile).toString())
+              putString("filePath", targetFile.absolutePath)
+              putString("name", displayName)
+              putDouble("size", actualSize.toDouble())
+              putString("mimeType", resolvedMime)
+              putInt("width", opts.outWidth)
+              putInt("height", opts.outHeight)
+              putString("sha256", shaHex)
+            })
+          }
+
+          promise.resolve(Arguments.createMap().apply {
+            putBoolean("canceled", false)
+            putArray("validImages", validArray)
+            putArray("invalidImages", invalidArray)
+          })
+        } catch (e: Exception) {
+          promise.reject("ERR_MULTI_PICKER", "Lỗi xử lý danh sách ảnh đã chọn: ${e.message}", e)
         }
       } else if (requestCode == TAKE_PHOTO_REQUEST_CODE) {
         val promise = cameraPromise
@@ -1041,6 +1191,38 @@ class LungCtPipelineModule(private val reactContext: ReactApplicationContext) :
     } catch (e: Exception) {
       pickerPromise = null
       promise.reject("ERR_LAUNCH_PICKER", "Không thể khởi chạy trình chọn ảnh: ${e.message}", e)
+    }
+  }
+
+  @ReactMethod
+  fun pickMultipleImagesFromDevice(promise: Promise) {
+    val currentActivity = reactContext.currentActivity
+    if (currentActivity == null) {
+      promise.reject("ERR_NO_ACTIVITY", "Không tìm thấy Activity hiện tại để mở trình chọn nhiều ảnh.")
+      return
+    }
+
+    if (pickerPromise != null || multiPickerPromise != null || cameraPromise != null) {
+      promise.reject("ERR_BUSY", "Trình chọn ảnh hoặc máy ảnh đang mở. Vui lòng hoàn tất hoặc hủy thao tác hiện tại.")
+      return
+    }
+
+    multiPickerPromise = promise
+    try {
+      val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+        type = "image/*"
+        putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/jpeg", "image/png"))
+        putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+        addCategory(Intent.CATEGORY_OPENABLE)
+        putExtra(Intent.EXTRA_LOCAL_ONLY, true)
+      }
+      currentActivity.startActivityForResult(
+        Intent.createChooser(intent, "Chọn nhiều ảnh CT (JPG/PNG)"),
+        PICK_MULTIPLE_IMAGES_REQUEST_CODE
+      )
+    } catch (e: Exception) {
+      multiPickerPromise = null
+      promise.reject("ERR_LAUNCH_MULTI_PICKER", "Không thể khởi chạy trình chọn nhiều ảnh: ${e.message}", e)
     }
   }
 

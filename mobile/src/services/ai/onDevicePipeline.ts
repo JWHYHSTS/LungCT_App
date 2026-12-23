@@ -23,6 +23,44 @@ export interface PickedImageResult {
   size?: number;
 }
 
+export interface PickedMultiImageItem {
+  uri: string;
+  filePath: string;
+  name: string;
+  size: number;
+  mimeType: 'image/jpeg' | 'image/png';
+  width: number;
+  height: number;
+  sha256: string;
+}
+
+export interface InvalidPickedImageItem {
+  name: string;
+  reason: string;
+}
+
+export interface PickMultipleImagesResult {
+  canceled: boolean;
+  validImages: PickedMultiImageItem[];
+  invalidImages: InvalidPickedImageItem[];
+}
+
+/**
+ * Mở trình chọn nhiều ảnh CT (JPG/PNG) trên Android.
+ * Tầng Native tự động kiểm tra định dạng, dung lượng (<= 20 MB), giải mã kích thước và tính SHA-256.
+ */
+export async function pickMultipleImagesFromDevice(): Promise<PickMultipleImagesResult> {
+  if (
+    !LungCtPipelineModule ||
+    typeof LungCtPipelineModule.pickMultipleImagesFromDevice !== 'function'
+  ) {
+    throw new Error(
+      'LungCtPipelineModule.pickMultipleImagesFromDevice chưa khả dụng trên bản build này.',
+    );
+  }
+  return await LungCtPipelineModule.pickMultipleImagesFromDevice();
+}
+
 /**
  * Mở trình chọn tệp/ảnh của Android (Document Picker / Photo Picker)
  * Cho phép chọn bất kỳ ảnh hợp lệ nào từ thiết bị.
@@ -94,18 +132,22 @@ export async function runNativePipelineFromBase64(
       latency: {
         vitInferenceMs: Math.round(res.latency.vitInferenceMs * 10) / 10,
         fusionInferenceMs: Math.round(res.latency.fusionInferenceMs * 10) / 10,
-        gradcamMs: res.latency.gradcamMs != null ? Math.round(res.latency.gradcamMs * 10) / 10 : undefined,
+        gradcamMs:
+          res.latency.gradcamMs != null ? Math.round(res.latency.gradcamMs * 10) / 10 : undefined,
         totalInferenceMs: Math.round(res.latency.totalInferenceMs * 10) / 10,
         modelLoadMs: 0,
       },
       gradcamAvailable: Boolean(res.gradcamAvailable),
       gradcamStatus: res.gradcamStatus || (res.gradcamAvailable ? 'PASS' : 'UNAVAILABLE'),
       gradcamUri: res.gradcamUri || undefined,
-      gradcamNotice: res.gradcamNotice || (res.gradcamAvailable ? 'Grad-CAM On-Device Native' : GRADCAM_UNAVAILABLE_NOTICE),
+      gradcamNotice:
+        res.gradcamNotice ||
+        (res.gradcamAvailable ? 'Grad-CAM On-Device Native' : GRADCAM_UNAVAILABLE_NOTICE),
       isMock: false,
       verifiedSource: 'on_device_fp32',
       modelVersion: res.modelVersion || '20261122T082142_409115Z_GRADCAM_LOGITS',
-      modelSha256: res.modelSha256 || 'a5e5f746cf769b5a807879005529eac00d9b28706f941b42a988f6363a90bd95',
+      modelSha256:
+        res.modelSha256 || 'a5e5f746cf769b5a807879005529eac00d9b28706f941b42a988f6363a90bd95',
       lungMaskStatus: res.lungMaskStatus || undefined,
       lungHotRatio: typeof res.lungHotRatio === 'number' ? res.lungHotRatio : undefined,
       lungCamRatio: typeof res.lungCamRatio === 'number' ? res.lungCamRatio : undefined,
@@ -156,18 +198,22 @@ export async function runNativePipelineFromFilePath(
       latency: {
         vitInferenceMs: Math.round(res.latency.vitInferenceMs * 10) / 10,
         fusionInferenceMs: Math.round(res.latency.fusionInferenceMs * 10) / 10,
-        gradcamMs: res.latency.gradcamMs != null ? Math.round(res.latency.gradcamMs * 10) / 10 : undefined,
+        gradcamMs:
+          res.latency.gradcamMs != null ? Math.round(res.latency.gradcamMs * 10) / 10 : undefined,
         totalInferenceMs: Math.round(res.latency.totalInferenceMs * 10) / 10,
         modelLoadMs: 0,
       },
       gradcamAvailable: Boolean(res.gradcamAvailable),
       gradcamStatus: res.gradcamStatus || (res.gradcamAvailable ? 'PASS' : 'UNAVAILABLE'),
       gradcamUri: res.gradcamUri || undefined,
-      gradcamNotice: res.gradcamNotice || (res.gradcamAvailable ? 'Grad-CAM On-Device Native' : GRADCAM_UNAVAILABLE_NOTICE),
+      gradcamNotice:
+        res.gradcamNotice ||
+        (res.gradcamAvailable ? 'Grad-CAM On-Device Native' : GRADCAM_UNAVAILABLE_NOTICE),
       isMock: false,
       verifiedSource: 'on_device_fp32',
       modelVersion: res.modelVersion || '20261122T082142_409115Z_GRADCAM_LOGITS',
-      modelSha256: res.modelSha256 || 'a5e5f746cf769b5a807879005529eac00d9b28706f941b42a988f6363a90bd95',
+      modelSha256:
+        res.modelSha256 || 'a5e5f746cf769b5a807879005529eac00d9b28706f941b42a988f6363a90bd95',
       lungMaskStatus: res.lungMaskStatus || undefined,
       lungHotRatio: typeof res.lungHotRatio === 'number' ? res.lungHotRatio : undefined,
       lungCamRatio: typeof res.lungCamRatio === 'number' ? res.lungCamRatio : undefined,
