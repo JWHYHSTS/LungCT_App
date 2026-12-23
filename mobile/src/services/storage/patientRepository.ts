@@ -13,6 +13,7 @@
 import { localStorageService } from './index';
 import { PatientEntity, CaseEntity } from './types';
 import { MockPatient, getMockPatients } from '../../mocks/doctorMocks';
+import { notifyCaseListeners } from './caseRepository';
 
 type PatientChangeListener = () => void;
 const listeners: Set<PatientChangeListener> = new Set();
@@ -77,6 +78,7 @@ export function entityToMockPatient(
     hasDraftCase: hasDraft,
     syncStatus: entity.syncState,
     isTrashed: entity.status === 'TRASHED',
+    trashedAt: entity.trashedAt,
     isMock: true,
   };
 }
@@ -215,26 +217,104 @@ export class PatientRepository {
   }
 
   /**
-   * Xóa mềm (chuyển vào thùng rác) bệnh nhân
+   * Xóa mềm (chuyển vào thùng rác) bệnh nhân (kèm cascade xóa mềm ca bệnh con)
    */
   public static async trashPatient(ownerId: string, patientId: string): Promise<boolean> {
     await this.ensureReady(ownerId);
     const success = await localStorageService.trashPatient(ownerId, patientId);
     if (success) {
       notifyPatientListeners();
+      notifyCaseListeners();
     }
     return success;
   }
 
   /**
-   * Khôi phục bệnh nhân từ thùng rác về trạng thái ACTIVE
+   * Khôi phục bệnh nhân từ thùng rác về trạng thái ACTIVE (kèm khôi phục nhất quán ca bệnh con)
    */
   public static async restorePatient(ownerId: string, patientId: string): Promise<boolean> {
     await this.ensureReady(ownerId);
     const success = await localStorageService.restorePatient(ownerId, patientId);
     if (success) {
       notifyPatientListeners();
+      notifyCaseListeners();
     }
     return success;
+  }
+
+  /**
+   * Khôi phục nhiều bệnh nhân cùng lúc từ thùng rác
+   */
+  public static async restoreMultiplePatients(
+    ownerId: string,
+    patientIds: string[],
+  ): Promise<{ restoredCount: number; failedIds: string[] }> {
+    await this.ensureReady(ownerId);
+    let restoredCount = 0;
+    const failedIds: string[] = [];
+
+    for (const patientId of patientIds) {
+      try {
+        const ok = await localStorageService.restorePatient(ownerId, patientId);
+        if (ok) {
+          restoredCount += 1;
+        } else {
+          failedIds.push(patientId);
+        }
+      } catch {
+        failedIds.push(patientId);
+      }
+    }
+
+    if (restoredCount > 0) {
+      notifyPatientListeners();
+      notifyCaseListeners();
+    }
+    return { restoredCount, failedIds };
+  }
+
+  /**
+   * Xóa vĩnh viễn bệnh nhân kèm toàn bộ ca bệnh, ảnh CT, Grad-CAM, PDF và ghi chú liên quan
+   */
+  public static async hardDeletePatient(ownerId: string, patientId: string): Promise<boolean> {
+    await this.ensureReady(ownerId);
+    const success = await localStorageService.hardDeletePatient(ownerId, patientId);
+    if (success) {
+      notifyPatientListeners();
+      notifyCaseListeners();
+    }
+    return success;
+  }
+
+  /**
+   * Dọn sạch toàn bộ nhóm Bệnh nhân trong thùng rác
+   */
+  public static async emptyPatientTrash(
+    ownerId: string,
+  ): Promise<{ patientsCount: number; failedIds: string[] }> {
+    await this.ensureReady(ownerId);
+    const allPatients = await localStorageService.getPatients(ownerId, true);
+    const targets = allPatients.filter((p) => p.status === 'TRASHED');
+
+    let patientsCount = 0;
+    const failedIds: string[] = [];
+    for (const p of targets) {
+      try {
+        const ok = await localStorageService.hardDeletePatient(ownerId, p.patientId);
+        if (ok) {
+          patientsCount += 1;
+        } else {
+          failedIds.push(p.patientId);
+        }
+      } catch {
+        failedIds.push(p.patientId);
+      }
+    }
+
+    if (patientsCount > 0) {
+      notifyPatientListeners();
+      notifyCaseListeners();
+    }
+    return { patientsCount, failedIds };
   }
 }
