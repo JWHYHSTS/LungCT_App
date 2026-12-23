@@ -107,6 +107,7 @@ describe('UI-05: Auth & Navigation Flow Unit Tests', () => {
       logout: jest.fn(),
       registerDoctor: jest.fn(),
       resetPassword: jest.fn().mockResolvedValue(true),
+      updateUserProfile: jest.fn().mockResolvedValue({ success: true }),
     });
 
     const onRegisterMock = jest.fn();
@@ -132,6 +133,7 @@ describe('UI-05: Auth & Navigation Flow Unit Tests', () => {
       logout: jest.fn(),
       registerDoctor: jest.fn(),
       resetPassword: jest.fn().mockResolvedValue(true),
+      updateUserProfile: jest.fn().mockResolvedValue({ success: true }),
     });
 
     const onBackMock = jest.fn();
@@ -156,6 +158,7 @@ describe('UI-05: Auth & Navigation Flow Unit Tests', () => {
       logout: jest.fn(),
       registerDoctor: jest.fn(),
       resetPassword: jest.fn().mockResolvedValue(true),
+      updateUserProfile: jest.fn().mockResolvedValue({ success: true }),
     });
 
     const onLoginMock = jest.fn();

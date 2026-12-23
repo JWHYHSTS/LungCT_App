@@ -5,9 +5,49 @@ import {
   sendPasswordResetEmail,
   updateProfile,
 } from 'firebase/auth';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { auth, firestore } from './firebaseConfig';
 import { UserProfile, UserRole } from '../../features/auth/context/AuthContext';
+
+export interface UpdateProfileParams {
+  fullName: string;
+  workplace?: string;
+  specialty?: string;
+  phone?: string;
+}
+
+export interface UpdateProfileResult {
+  success: boolean;
+  profile?: UserProfile;
+  error?: string;
+}
+
+export function validateProfileUpdate(params: UpdateProfileParams): string | null {
+  const cleanName = (params.fullName || '').trim();
+  if (cleanName.length < 2 || cleanName.length > 100) {
+    return 'Họ và tên phải có từ 2 đến 100 ký tự.';
+  }
+  const cleanWorkplace = (params.workplace || '').trim();
+  if (cleanWorkplace.length > 150) {
+    return 'Đơn vị công tác không được vượt quá 150 ký tự.';
+  }
+  const cleanSpecialty = (params.specialty || '').trim();
+  if (cleanSpecialty.length > 120) {
+    return 'Chuyên khoa không được vượt quá 120 ký tự.';
+  }
+  const cleanPhone = (params.phone || '').trim();
+  if (cleanPhone.length > 0) {
+    const digitsOnly = cleanPhone.replace(/[^0-9]/g, '');
+    if (
+      !/^[0-9+\-\s().]{8,20}$/.test(cleanPhone) ||
+      digitsOnly.length < 8 ||
+      digitsOnly.length > 15
+    ) {
+      return 'Số điện thoại không hợp lệ (cần từ 8 đến 15 chữ số).';
+    }
+  }
+  return null;
+}
 
 export interface RegisterDoctorParams {
   fullName: string;
@@ -27,10 +67,7 @@ export interface AuthActionResult {
 /**
  * Đăng nhập bằng Firebase Authentication và kiểm tra trạng thái phê duyệt trong Cloud Firestore.
  */
-export async function firebaseLogin(
-  email: string,
-  password?: string,
-): Promise<AuthActionResult> {
+export async function firebaseLogin(email: string, password?: string): Promise<AuthActionResult> {
   const cleanEmail = email.trim().toLowerCase();
   if (!password || !password.trim()) {
     return {
@@ -70,11 +107,7 @@ export async function firebaseLogin(
     const docData = userSnap.data();
     const role: UserRole = docData.role === 'admin' ? 'admin' : 'doctor';
     const status: 'active' | 'pending' | 'locked' =
-      docData.status === 'locked'
-        ? 'locked'
-        : docData.status === 'pending'
-          ? 'pending'
-          : 'active';
+      docData.status === 'locked' ? 'locked' : docData.status === 'pending' ? 'pending' : 'active';
 
     const profile: UserProfile = {
       id: fbUser.uid,
@@ -83,6 +116,7 @@ export async function firebaseLogin(
       role,
       workplace: docData.workplace,
       specialty: docData.specialty,
+      phone: docData.phone || undefined,
       status,
     };
 
@@ -133,13 +167,15 @@ export async function firebaseRegisterDoctor(
             await signOut(auth);
             return {
               success: false,
-              error: 'Email này đã được đăng ký trong hệ thống. Vui lòng đăng nhập hoặc sử dụng email khác.',
+              error:
+                'Email này đã được đăng ký trong hệ thống. Vui lòng đăng nhập hoặc sử dụng email khác.',
             };
           }
         } catch {
           return {
             success: false,
-            error: 'Email này đã tồn tại trong hệ thống. Vui lòng kiểm tra lại mật khẩu hoặc đăng nhập.',
+            error:
+              'Email này đã tồn tại trong hệ thống. Vui lòng kiểm tra lại mật khẩu hoặc đăng nhập.',
           };
         }
       } else {
@@ -245,3 +281,62 @@ export async function firebaseResetPassword(email: string): Promise<boolean> {
   }
 }
 
+/**
+ * Cập nhật thông tin hồ sơ cá nhân lên Cloud Firestore và Firebase Auth displayName.
+ * Bảo mật: Chỉ ghi các trường hồ sơ cho phép (fullName, workplace, specialty, phone, updatedAt);
+ * tuyệt đối không gửi hay thay đổi uid/id, email, role hoặc status.
+ */
+export async function firebaseUpdateUserProfile(
+  currentProfile: UserProfile,
+  params: UpdateProfileParams,
+): Promise<UpdateProfileResult> {
+  if (!currentProfile?.id) {
+    return { success: false, error: 'Không xác định được tài khoản đang đăng nhập.' };
+  }
+
+  const validationError = validateProfileUpdate(params);
+  if (validationError) {
+    return { success: false, error: validationError };
+  }
+
+  const cleanFullName = params.fullName.trim();
+  const cleanWorkplace = (params.workplace || '').trim();
+  const cleanSpecialty = (params.specialty || '').trim();
+  const cleanPhone = (params.phone || '').trim();
+  const nowIso = new Date().toISOString();
+
+  try {
+    const userDocRef = doc(firestore, 'users', currentProfile.id);
+    await updateDoc(userDocRef, {
+      fullName: cleanFullName,
+      workplace: cleanWorkplace,
+      specialty: cleanSpecialty,
+      phone: cleanPhone || null,
+      updatedAt: nowIso,
+    });
+
+    if (auth.currentUser && auth.currentUser.uid === currentProfile.id) {
+      try {
+        await updateProfile(auth.currentUser, { displayName: cleanFullName });
+      } catch {
+        // Không chặn nếu cập nhật displayName trên Auth gặp lỗi mạng nhẹ sau khi Firestore đã lưu
+      }
+    }
+
+    const updatedProfile: UserProfile = {
+      ...currentProfile,
+      fullName: cleanFullName,
+      workplace: cleanWorkplace || undefined,
+      specialty: cleanSpecialty || undefined,
+      phone: cleanPhone || undefined,
+    };
+
+    return { success: true, profile: updatedProfile };
+  } catch (err: unknown) {
+    const rawMsg = err instanceof Error ? err.message : String(err);
+    const friendlyMsg = rawMsg.includes('Missing or insufficient permissions')
+      ? 'Không có quyền cập nhật hồ sơ. Vui lòng đăng nhập lại hoặc kiểm tra trạng thái tài khoản.'
+      : `Không thể lưu thông tin cá nhân lên máy chủ: ${rawMsg}`;
+    return { success: false, error: friendlyMsg };
+  }
+}

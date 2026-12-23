@@ -3,6 +3,8 @@ import {
   firebaseRegisterDoctor,
   firebaseLogout,
   firebaseResetPassword,
+  firebaseUpdateUserProfile,
+  validateProfileUpdate,
 } from '../authService';
 import * as fbAuth from 'firebase/auth';
 import * as fbFirestore from 'firebase/firestore';
@@ -24,6 +26,7 @@ jest.mock('firebase/firestore', () => ({
   doc: jest.fn(),
   getDoc: jest.fn(),
   setDoc: jest.fn(),
+  updateDoc: jest.fn(),
 }));
 
 describe('Firebase Auth Service Tests', () => {
@@ -183,5 +186,70 @@ describe('Firebase Auth Service Tests', () => {
     expect(res.success).toBe(false);
     expect(fbAuth.createUserWithEmailAndPassword).not.toHaveBeenCalled();
   });
-});
 
+  test('9. CN1: validateProfileUpdate kiểm tra hợp lệ họ tên và số điện thoại', () => {
+    expect(validateProfileUpdate({ fullName: 'A' })).toBeTruthy();
+    expect(validateProfileUpdate({ fullName: 'BS Nguyễn Văn A', phone: '123' })).toBeTruthy();
+    expect(validateProfileUpdate({ fullName: 'BS Nguyễn Văn A', phone: '0901234567' })).toBeNull();
+    expect(validateProfileUpdate({ fullName: 'BS Nguyễn Văn A', phone: '' })).toBeNull();
+  });
+
+  test('10. CN1: firebaseUpdateUserProfile chỉ gửi các trường hồ sơ cho phép và không đổi role/status/uid', async () => {
+    (fbFirestore.doc as jest.Mock).mockReturnValue('users/uid-doc-1');
+    (fbFirestore.updateDoc as jest.Mock).mockResolvedValue(undefined);
+
+    const res = await firebaseUpdateUserProfile(
+      {
+        id: 'uid-doc-1',
+        email: 'doc@example.com',
+        fullName: 'Tên cũ',
+        role: 'doctor',
+        status: 'active',
+      },
+      {
+        fullName: '  BS Dương Hải Đăng  ',
+        workplace: 'BV 175',
+        specialty: 'Chẩn đoán hình ảnh',
+        phone: '0909123456',
+      },
+    );
+
+    expect(res.success).toBe(true);
+    expect(res.profile?.fullName).toBe('BS Dương Hải Đăng');
+    expect(res.profile?.phone).toBe('0909123456');
+    expect(res.profile?.role).toBe('doctor');
+    expect(res.profile?.status).toBe('active');
+
+    const updatePayload = (fbFirestore.updateDoc as jest.Mock).mock.calls[0][1];
+    expect(updatePayload).toEqual(
+      expect.objectContaining({
+        fullName: 'BS Dương Hải Đăng',
+        workplace: 'BV 175',
+        specialty: 'Chẩn đoán hình ảnh',
+        phone: '0909123456',
+      }),
+    );
+    expect(updatePayload.role).toBeUndefined();
+    expect(updatePayload.status).toBeUndefined();
+    expect(updatePayload.id).toBeUndefined();
+  });
+
+  test('11. CN1: firebaseUpdateUserProfile báo lỗi rõ ràng khi Firestore ghi thất bại (không mock thành công)', async () => {
+    (fbFirestore.doc as jest.Mock).mockReturnValue('users/uid-doc-1');
+    (fbFirestore.updateDoc as jest.Mock).mockRejectedValue(new Error('network-request-failed'));
+
+    const res = await firebaseUpdateUserProfile(
+      {
+        id: 'uid-doc-1',
+        email: 'doc@example.com',
+        fullName: 'Tên cũ',
+        role: 'doctor',
+        status: 'active',
+      },
+      { fullName: 'Tên mới hợp lệ' },
+    );
+
+    expect(res.success).toBe(false);
+    expect(res.error).toContain('network-request-failed');
+  });
+});

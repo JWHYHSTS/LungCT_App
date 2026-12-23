@@ -33,6 +33,7 @@ describe('UI-06: Doctor Tabs Unit Tests', () => {
       logout: jest.fn(),
       registerDoctor: jest.fn(),
       resetPassword: jest.fn().mockResolvedValue(true),
+      updateUserProfile: jest.fn().mockResolvedValue({ success: true }),
     });
 
     const internals = (React as any)

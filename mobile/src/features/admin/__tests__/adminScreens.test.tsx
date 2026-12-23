@@ -46,6 +46,7 @@ describe('UI-08: Admin Screens Unit Tests', () => {
       logout: jest.fn(),
       registerDoctor: jest.fn(),
       resetPassword: jest.fn().mockResolvedValue(true),
+      updateUserProfile: jest.fn().mockResolvedValue({ success: true }),
     });
 
     const internals = (React as any)

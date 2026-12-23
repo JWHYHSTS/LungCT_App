@@ -9,7 +9,10 @@ import {
   firebaseRegisterDoctor,
   firebaseLogout,
   firebaseResetPassword,
+  firebaseUpdateUserProfile,
   RegisterDoctorParams,
+  UpdateProfileParams,
+  UpdateProfileResult,
 } from '../../../services/firebase/authService';
 import { SyncEngine } from '../../../services/sync';
 import {
@@ -29,6 +32,7 @@ export interface UserProfile {
   role: UserRole;
   workplace?: string;
   specialty?: string;
+  phone?: string;
   status: 'active' | 'pending' | 'locked';
 }
 
@@ -56,6 +60,10 @@ export interface AuthContextType {
    * Gửi liên kết đặt lại mật khẩu qua email người dùng bằng Firebase Auth.
    */
   resetPassword: (email: string) => Promise<boolean>;
+  /**
+   * Cập nhật thông tin hồ sơ cá nhân thật lên Cloud Firestore và đồng bộ vào AuthContext.
+   */
+  updateUserProfile: (data: UpdateProfileParams) => Promise<UpdateProfileResult>;
 }
 
 const CACHED_ACTIVE_PROFILE_KEY = '@lungct_cached_active_profile';
@@ -192,6 +200,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               role,
               workplace: docData.workplace,
               specialty: docData.specialty,
+              phone: docData.phone || undefined,
               status: 'active',
             };
             setUser(activeProfile);
@@ -219,7 +228,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!isOnline) {
       return {
         success: false,
-        error: 'Thiết bị đang ở chế độ ngoại tuyến. Vui lòng kết nối Internet để xác thực tài khoản.',
+        error:
+          'Thiết bị đang ở chế độ ngoại tuyến. Vui lòng kết nối Internet để xác thực tài khoản.',
       };
     }
 
@@ -269,6 +279,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return await firebaseResetPassword(targetEmail);
   };
 
+  const updateUserProfile = async (data: UpdateProfileParams): Promise<UpdateProfileResult> => {
+    if (!user) {
+      return { success: false, error: 'Chưa có phiên đăng nhập hợp lệ.' };
+    }
+    if (!isOnline) {
+      return {
+        success: false,
+        error: 'Thiết bị đang ngoại tuyến. Vui lòng kết nối Internet để lưu thay đổi hồ sơ.',
+      };
+    }
+
+    const res = await firebaseUpdateUserProfile(user, data);
+    if (res.success && res.profile) {
+      setUser(res.profile);
+      await saveCachedProfile(res.profile);
+    }
+    return res;
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -280,6 +309,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         logout,
         registerDoctor,
         resetPassword,
+        updateUserProfile,
       }}
     >
       {children}
