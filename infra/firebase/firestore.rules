@@ -32,18 +32,21 @@ service cloud.firestore {
       // Người dùng được đọc thông tin của chính mình; Quản trị viên được đọc toàn bộ danh sách
       allow read: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
 
-      // Tạo tài khoản mới: Cho phép tạo hồ sơ đăng ký bác sĩ với trạng thái 'pending' (chờ duyệt).
-      // Không phụ thuộc vào độ trễ đồng bộ token của request.auth trên client di động.
-      allow create: if request.resource.data.role == 'doctor'
+      // Tạo tài khoản mới: bắt buộc đã xác thực đúng UID và trạng thái khởi tạo luôn là 'doctor' / 'pending'
+      allow create: if isAuthenticated()
+                    && request.auth.uid == userId
+                    && request.resource.data.role == 'doctor'
                     && request.resource.data.status == 'pending';
 
-      // Cập nhật thông tin:
-      // - Bác sĩ tự sửa thông tin cá nhân (họ tên, đơn vị, chuyên khoa), KHÔNG được tự ý nâng cấp vai trò hay sửa trạng thái duyệt
-      // - Quản trị viên có toàn quyền duyệt tài khoản (đổi status thành 'active' hoặc 'locked')
+      // Cập nhật thông tin (CN1):
+      // - Người dùng chỉ được tự sửa thông tin cá nhân (họ tên, nơi công tác, chuyên khoa, SĐT, fcmToken, updatedAt),
+      //   TUYỆT ĐỐI KHÔNG được thay đổi UID, email, role, status hay auditLogs
+      // - Quản trị viên có quyền phê duyệt/khóa tài khoản và ghi auditLogs
       allow update: if isAuthenticated() && (
         (request.auth.uid == userId
          && request.resource.data.role == resource.data.role
-         && request.resource.data.status == resource.data.status)
+         && request.resource.data.status == resource.data.status
+         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'status', 'email', 'id', 'uid', 'auditLogs']))
         || isAdmin()
       );
 
@@ -51,31 +54,65 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // 2. Hồ sơ bệnh nhân (/patients/{patientId}) — S-01: Cô lập tuyệt đối theo doctorId
+    // 2. Hồ sơ bệnh nhân (/patients/{patientId}) — S-01 + CN4: Cô lập tuyệt đối theo doctorId
     match /patients/{patientId} {
-      // Bác sĩ chỉ đọc hồ sơ bệnh nhân của chính mình; Quản trị viên đọc tất cả
       allow read: if (isActiveDoctor() && resource.data.doctorId == request.auth.uid) || isAdmin();
-      // Bác sĩ chỉ tạo và cập nhật bệnh nhân gắn với doctorId của chính mình (không được đổi chủ sở hữu)
       allow create: if (isActiveDoctor() && request.resource.data.doctorId == request.auth.uid) || isAdmin();
       allow update: if (isActiveDoctor()
                         && resource.data.doctorId == request.auth.uid
                         && request.resource.data.doctorId == request.auth.uid)
                     || isAdmin();
+      // CN4: Cho phép bác sĩ xóa vĩnh viễn bản ghi của CHÍNH MÌNH khi dọn thùng rác (đồng bộ tombstone)
+      allow delete: if (isActiveDoctor() && resource.data.doctorId == request.auth.uid) || isAdmin();
+    }
+
+    // 3. Hồ sơ ca bệnh / kết quả phân tích AI (/cases/{caseId}) — S-01 + CN4: Cô lập tuyệt đối theo doctorId
+    match /cases/{caseId} {
+      allow read: if (isActiveDoctor() && resource.data.doctorId == request.auth.uid) || isAdmin();
+      allow create: if (isActiveDoctor() && request.resource.data.doctorId == request.auth.uid) || isAdmin();
+      allow update: if (isActiveDoctor()
+                        && resource.data.doctorId == request.auth.uid
+                        && request.resource.data.doctorId == request.auth.uid)
+                    || isAdmin();
+      // CN4: Cho phép bác sĩ xóa vĩnh viễn ca bệnh của CHÍNH MÌNH khi dọn thùng rác (đồng bộ tombstone)
+      allow delete: if (isActiveDoctor() && resource.data.doctorId == request.auth.uid) || isAdmin();
+    }
+
+    // 4. Yêu cầu xóa tài khoản (/accountDeletionRequests/{requestId}) — CN2 (Phương án A)
+    match /accountDeletionRequests/{requestId} {
+      // Người dùng chỉ xem yêu cầu của chính mình; Quản trị viên xem tất cả
+      allow read: if (isAuthenticated() && resource.data.uid == request.auth.uid) || isAdmin();
+
+      // Người dùng chỉ tạo yêu cầu cho chính UID của mình với trạng thái khởi tạo PENDING_REVIEW
+      allow create: if isAuthenticated()
+                    && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.status == 'PENDING_REVIEW';
+
+      // Người dùng chỉ được hủy yêu cầu đang PENDING_REVIEW của chính mình -> CANCELLED;
+      // Quản trị viên có quyền duyệt/khóa (APPROVED_LOCKED) hoặc từ chối (REJECTED)
+      allow update: if (isAuthenticated()
+                        && resource.data.uid == request.auth.uid
+                        && resource.data.status == 'PENDING_REVIEW'
+                        && request.resource.data.uid == resource.data.uid
+                        && request.resource.data.status == 'CANCELLED')
+                    || isAdmin();
+
       allow delete: if isAdmin();
     }
 
-    // 3. Hồ sơ ca bệnh / kết quả phân tích AI (/cases/{caseId}) — S-01: Cô lập tuyệt đối theo doctorId
-    match /cases/{caseId} {
-      // Bác sĩ chỉ đọc ca bệnh do chính mình phụ trách; Quản trị viên đọc tất cả
+    // 5. Phản hồi kết quả AI từng lát cắt (/aiFeedback/{feedbackId}) — CN6
+    match /aiFeedback/{feedbackId} {
       allow read: if (isActiveDoctor() && resource.data.doctorId == request.auth.uid) || isAdmin();
-      // Bác sĩ chỉ tạo và cập nhật ca bệnh do chính mình phụ trách (không được đổi doctorId)
-      allow create: if (isActiveDoctor() && request.resource.data.doctorId == request.auth.uid) || isAdmin();
+      allow create: if (isActiveDoctor()
+                        && request.resource.data.doctorId == request.auth.uid
+                        && request.resource.data.ownerId == request.auth.uid)
+                    || isAdmin();
       allow update: if (isActiveDoctor()
                         && resource.data.doctorId == request.auth.uid
-                        && request.resource.data.doctorId == request.auth.uid)
+                        && request.resource.data.doctorId == request.auth.uid
+                        && request.resource.data.ownerId == request.auth.uid)
                     || isAdmin();
-      allow delete: if isAdmin();
+      allow delete: if (isActiveDoctor() && resource.data.doctorId == request.auth.uid) || isAdmin();
     }
   }
 }
-

@@ -1,7 +1,7 @@
 /**
- * S-01 Firestore Security Rules Emulator Test (2 Doctors + 1 Admin + 1 Locked Doctor).
+ * S-01 + CN1/CN2/CN4/CN6 Firestore Security Rules Emulator Test.
  * Chạy qua Firebase Emulator:
- *   npx -y firebase-tools emulators:exec --only firestore --config infra/firebase/firebase.json --project lungct1-emu-test "node tests/security/firestore_rules_emulator.test.mjs"
+ *   node <firebase-tools> emulators:exec --only firestore --config infra/firebase/firebase.json --project lungct1-emu-test "node tests/security/firestore_rules_emulator.test.mjs"
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,7 +9,6 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-// Cho phép nạp @firebase/rules-unit-testing từ NODE_PATH hoặc thư mục local
 const {
   initializeTestEnvironment,
   assertSucceeds,
@@ -44,17 +43,35 @@ async function main() {
   try {
     await testEnv.clearFirestore();
 
-    // Seed dữ liệu ban đầu bằng bypass rules: 2 bác sĩ active, 1 bác sĩ locked, 1 admin, 2 bệnh nhân, 2 ca bệnh
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       const db = ctx.firestore();
-      await setDoc(doc(db, 'users', 'docA'), { role: 'doctor', status: 'active', fullName: 'BS A' });
-      await setDoc(doc(db, 'users', 'docB'), { role: 'doctor', status: 'active', fullName: 'BS B' });
-      await setDoc(doc(db, 'users', 'docLocked'), { role: 'doctor', status: 'locked', fullName: 'BS Khoa' });
-      await setDoc(doc(db, 'users', 'admin1'), { role: 'admin', status: 'active', fullName: 'Quan Tri' });
+      await setDoc(doc(db, 'users', 'docA'), {
+        role: 'doctor',
+        status: 'active',
+        email: 'docA@lungct.vn',
+        fullName: 'BS A',
+      });
+      await setDoc(doc(db, 'users', 'docB'), {
+        role: 'doctor',
+        status: 'active',
+        email: 'docB@lungct.vn',
+        fullName: 'BS B',
+      });
+      await setDoc(doc(db, 'users', 'docLocked'), {
+        role: 'doctor',
+        status: 'locked',
+        email: 'locked@lungct.vn',
+        fullName: 'BS Khoa',
+      });
+      await setDoc(doc(db, 'users', 'admin1'), {
+        role: 'admin',
+        status: 'active',
+        email: 'admin@lungct.vn',
+        fullName: 'Quan Tri',
+      });
 
       await setDoc(doc(db, 'patients', 'patA1'), { patientId: 'patA1', doctorId: 'docA', fullName: 'BN A1' });
       await setDoc(doc(db, 'patients', 'patB1'), { patientId: 'patB1', doctorId: 'docB', fullName: 'BN B1' });
-
       await setDoc(doc(db, 'cases', 'caseA1'), { caseId: 'caseA1', patientId: 'patA1', doctorId: 'docA', status: 'DRAFT' });
       await setDoc(doc(db, 'cases', 'caseB1'), { caseId: 'caseB1', patientId: 'patB1', doctorId: 'docB', status: 'DRAFT' });
     });
@@ -72,7 +89,7 @@ async function main() {
       console.log(`PASS: ${name}`);
     }
 
-    // 1. Doctor A đọc/tạo/cập nhật patient & case của chính mình -> ĐƯỢC PHÉP
+    // --- S-01: Patients & Cases Isolation ---
     await runCase('1. BS A đọc bệnh nhân patA1 của mình', () =>
       assertSucceeds(getDoc(doc(dbDocA, 'patients', 'patA1'))),
     );
@@ -96,49 +113,137 @@ async function main() {
       await assertSucceeds(updateDoc(doc(dbDocA, 'cases', 'caseA2'), { status: 'COMPLETED', doctorId: 'docA' }));
     });
 
-    // 2. Cô lập giữa 2 bác sĩ (BS A KHÔNG được chạm dữ liệu BS B và ngược lại)
-    await runCase('5. BS A KHÔNG được đọc patB1 của BS B', () =>
-      assertFails(getDoc(doc(dbDocA, 'patients', 'patB1'))),
-    );
-    await runCase('6. BS A KHÔNG được đọc caseB1 của BS B', () =>
-      assertFails(getDoc(doc(dbDocA, 'cases', 'caseB1'))),
-    );
-    await runCase('7. BS A KHÔNG được liệt kê toàn bộ patients không lọc doctorId', () =>
-      assertFails(getDocs(collection(dbDocA, 'patients'))),
-    );
-    await runCase('8. BS A KHÔNG được liệt kê toàn bộ cases không lọc doctorId', () =>
-      assertFails(getDocs(collection(dbDocA, 'cases'))),
-    );
-    await runCase('9. BS A KHÔNG được query patients của BS B', () =>
-      assertFails(getDocs(query(collection(dbDocA, 'patients'), where('doctorId', '==', 'docB')))),
-    );
-    await runCase('10. BS A KHÔNG được tạo patient giả mạo doctorId = docB', () =>
-      assertFails(setDoc(doc(dbDocA, 'patients', 'patFake'), { patientId: 'patFake', doctorId: 'docB' })),
-    );
-    await runCase('11. BS A KHÔNG được sửa patB1 của BS B', () =>
-      assertFails(updateDoc(doc(dbDocA, 'patients', 'patB1'), { fullName: 'Hacked' })),
-    );
-    await runCase('12. BS A KHÔNG được đổi chủ sở hữu doctorId trên patA1 sang docB', () =>
-      assertFails(updateDoc(doc(dbDocA, 'patients', 'patA1'), { doctorId: 'docB' })),
-    );
-    await runCase('13. BS B KHÔNG được sửa caseA1 hoặc xóa patB1', async () => {
-      await assertFails(updateDoc(doc(dbDocB, 'cases', 'caseA1'), { status: 'TRASHED' }));
-      await assertFails(deleteDoc(doc(dbDocB, 'patients', 'patB1')));
+    await runCase('5. BS A KHÔNG được đọc patB1/caseB1 hoặc list không lọc doctorId', async () => {
+      await assertFails(getDoc(doc(dbDocA, 'patients', 'patB1')));
+      await assertFails(getDoc(doc(dbDocA, 'cases', 'caseB1')));
+      await assertFails(getDocs(collection(dbDocA, 'patients')));
+      await assertFails(getDocs(collection(dbDocA, 'cases')));
+      await assertFails(getDocs(query(collection(dbDocA, 'patients'), where('doctorId', '==', 'docB'))));
+    });
+    await runCase('6. BS A KHÔNG được giả mạo doctorId, sửa patB1, hay đổi chủ sở hữu patA1', async () => {
+      await assertFails(setDoc(doc(dbDocA, 'patients', 'patFake'), { patientId: 'patFake', doctorId: 'docB' }));
+      await assertFails(updateDoc(doc(dbDocA, 'patients', 'patB1'), { fullName: 'Hacked' }));
+      await assertFails(updateDoc(doc(dbDocA, 'patients', 'patA1'), { doctorId: 'docB' }));
     });
 
-    // 3. Tài khoản bị khóa & ẩn danh bị chặn hoàn toàn
-    await runCase('14. BS bị khóa (docLocked) và người chưa đăng nhập bị chặn đọc patients/cases', async () => {
+    // --- CN4: Owner permanent delete (tombstone sync) vs cross-doctor delete ---
+    await runCase('7. CN4: BS A ĐƯỢC xóa vĩnh viễn patA2 & caseA2 của chính mình, NHƯNG BS B KHÔNG được xóa patA1/caseA1', async () => {
+      await assertSucceeds(deleteDoc(doc(dbDocA, 'cases', 'caseA2')));
+      await assertSucceeds(deleteDoc(doc(dbDocA, 'patients', 'patA2')));
+      await assertFails(deleteDoc(doc(dbDocB, 'patients', 'patA1')));
+      await assertFails(deleteDoc(doc(dbDocB, 'cases', 'caseA1')));
+    });
+
+    // --- CN1: Self profile edit restrictions ---
+    await runCase('8. CN1: BS A được sửa fullName/workplace/phone của mình, KHÔNG được tự đổi role/status/email', async () => {
+      await assertSucceeds(
+        updateDoc(doc(dbDocA, 'users', 'docA'), {
+          fullName: 'BS Nguyễn A',
+          workplace: 'BV 175',
+          phone: '0901234567',
+        }),
+      );
+      await assertFails(updateDoc(doc(dbDocA, 'users', 'docA'), { role: 'admin' }));
+      await assertFails(updateDoc(doc(dbDocA, 'users', 'docA'), { status: 'locked' }));
+      await assertFails(updateDoc(doc(dbDocA, 'users', 'docA'), { email: 'spoof@lungct.vn' }));
+      await assertFails(updateDoc(doc(dbDocA, 'users', 'docB'), { fullName: 'Hacked B' }));
+    });
+
+    // --- CN2: Account Deletion Requests (Option A) ---
+    await runCase('9. CN2: BS A gửi & đọc & hủy yêu cầu xóa của chính mình; KHÔNG được gửi hộ hay đọc của BS B', async () => {
+      await assertSucceeds(
+        setDoc(doc(dbDocA, 'accountDeletionRequests', 'delA1'), {
+          requestId: 'delA1',
+          uid: 'docA',
+          status: 'PENDING_REVIEW',
+          reason: 'Test CN2',
+        }),
+      );
+      await assertSucceeds(getDoc(doc(dbDocA, 'accountDeletionRequests', 'delA1')));
+      await assertFails(getDoc(doc(dbDocB, 'accountDeletionRequests', 'delA1')));
+      await assertFails(
+        setDoc(doc(dbDocA, 'accountDeletionRequests', 'delFake'), {
+          requestId: 'delFake',
+          uid: 'docB',
+          status: 'PENDING_REVIEW',
+        }),
+      );
+      // BS A không được tự duyệt thành APPROVED_LOCKED
+      await assertFails(
+        updateDoc(doc(dbDocA, 'accountDeletionRequests', 'delA1'), { status: 'APPROVED_LOCKED' }),
+      );
+      // BS A được tự hủy PENDING_REVIEW -> CANCELLED
+      await assertSucceeds(
+        updateDoc(doc(dbDocA, 'accountDeletionRequests', 'delA1'), { status: 'CANCELLED' }),
+      );
+      // Admin có quyền duyệt yêu cầu mới
+      await assertSucceeds(
+        setDoc(doc(dbDocA, 'accountDeletionRequests', 'delA2'), {
+          requestId: 'delA2',
+          uid: 'docA',
+          status: 'PENDING_REVIEW',
+        }),
+      );
+      await assertSucceeds(
+        updateDoc(doc(dbAdmin, 'accountDeletionRequests', 'delA2'), {
+          status: 'APPROVED_LOCKED',
+          adminNote: 'Approved by Admin',
+        }),
+      );
+    });
+
+    // --- CN6: AI Feedback per slice ---
+    await runCase('10. CN6: BS A tạo/đọc/cập nhật aiFeedback của chính mình; BS B bị chặn hoàn toàn', async () => {
+      await assertSucceeds(
+        setDoc(doc(dbDocA, 'aiFeedback', 'fbA1'), {
+          feedbackId: 'fbA1',
+          ownerId: 'docA',
+          doctorId: 'docA',
+          caseId: 'caseA1',
+          imageId: 'img1',
+          resultId: 'res1',
+          classificationFeedback: 'AGREE',
+        }),
+      );
+      await assertSucceeds(getDoc(doc(dbDocA, 'aiFeedback', 'fbA1')));
+      await assertSucceeds(
+        updateDoc(doc(dbDocA, 'aiFeedback', 'fbA1'), {
+          classificationFeedback: 'DISAGREE',
+          doctorId: 'docA',
+          ownerId: 'docA',
+        }),
+      );
+      await assertFails(getDoc(doc(dbDocB, 'aiFeedback', 'fbA1')));
+      await assertFails(
+        setDoc(doc(dbDocB, 'aiFeedback', 'fbFake'), {
+          feedbackId: 'fbFake',
+          ownerId: 'docA',
+          doctorId: 'docA',
+          classificationFeedback: 'AGREE',
+        }),
+      );
+      await assertSucceeds(getDoc(doc(dbAdmin, 'aiFeedback', 'fbA1')));
+    });
+
+    // --- Locked & Unauthenticated ---
+    await runCase('11. BS bị khóa (docLocked) và ẩn danh bị chặn trên patients, cases, aiFeedback', async () => {
       await assertFails(getDoc(doc(dbLocked, 'patients', 'patA1')));
       await assertFails(getDoc(doc(dbAnon, 'patients', 'patA1')));
       await assertFails(getDoc(doc(dbAnon, 'cases', 'caseA1')));
+      await assertFails(getDoc(doc(dbAnon, 'aiFeedback', 'fbA1')));
+      await assertFails(
+        setDoc(doc(dbAnon, 'users', 'spamUser'), { role: 'doctor', status: 'pending' }),
+      );
     });
 
-    // 4. Admin đọc được TẤT CẢ patients & cases của cả BS A và BS B
-    await runCase('15. Admin đọc toàn bộ patients và cases của cả BS A và BS B', async () => {
+    // --- Admin read all ---
+    await runCase('12. Admin đọc toàn bộ patients, cases, accountDeletionRequests', async () => {
       const pats = await assertSucceeds(getDocs(collection(dbAdmin, 'patients')));
       const cases = await assertSucceeds(getDocs(collection(dbAdmin, 'cases')));
-      assert.ok(pats.size >= 2, `Expected >=2 patients, got ${pats.size}`);
-      assert.ok(cases.size >= 2, `Expected >=2 cases, got ${cases.size}`);
+      const reqs = await assertSucceeds(getDocs(collection(dbAdmin, 'accountDeletionRequests')));
+      assert.ok(pats.size >= 2);
+      assert.ok(cases.size >= 2);
+      assert.ok(reqs.size >= 2);
     });
 
     console.log(`\nALL ${results.length}/${results.length} FIRESTORE SECURITY RULES EMULATOR TESTS PASSED!`);
