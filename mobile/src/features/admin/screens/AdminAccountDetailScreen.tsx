@@ -361,17 +361,21 @@ export const AdminAccountDetailScreen: React.FC<AdminAccountDetailScreenProps> =
                   deletionRequest.status === 'PENDING_REVIEW'
                     ? t('account_deletion.status_pending', 'Đang chờ xử lý')
                     : deletionRequest.status === 'APPROVED_LOCKED'
-                      ? t('account_deletion.status_approved', 'Đã duyệt & khóa')
-                      : deletionRequest.status === 'REJECTED'
-                        ? t('account_deletion.status_rejected', 'Đã từ chối')
-                        : t('account_deletion.status_cancelled', 'Đã hủy')
+                      ? t('account_deletion.status_approved', 'Đã duyệt & đang xóa tự động')
+                      : deletionRequest.status === 'COMPLETED_DELETED'
+                        ? t('account_deletion.status_completed_deleted', 'Đã xóa hoàn tất')
+                        : deletionRequest.status === 'REJECTED'
+                          ? t('account_deletion.status_rejected', 'Đã từ chối')
+                          : t('account_deletion.status_cancelled', 'Đã hủy')
                 }
                 tone={
                   deletionRequest.status === 'PENDING_REVIEW'
                     ? 'warning'
                     : deletionRequest.status === 'APPROVED_LOCKED'
                       ? 'danger'
-                      : 'neutral'
+                      : deletionRequest.status === 'COMPLETED_DELETED'
+                        ? 'success'
+                        : 'neutral'
                 }
               />
             </View>

@@ -92,8 +92,19 @@ export const AccountDeletionScreen: React.FC<AccountDeletionScreenProps> = ({ on
         };
       case 'APPROVED_LOCKED':
         return {
-          label: t('account_deletion.status_approved', 'Đã duyệt & khóa truy cập (chờ xóa Auth)'),
+          label: t(
+            'account_deletion.status_approved',
+            'Đã duyệt & khóa truy cập (đang xử lý xóa tự động)',
+          ),
           tone: 'danger' as const,
+        };
+      case 'COMPLETED_DELETED':
+        return {
+          label: t(
+            'account_deletion.status_completed_deleted',
+            'Đã xóa hoàn tất trên Firebase Auth, Firestore & Storage',
+          ),
+          tone: 'success' as const,
         };
       case 'REJECTED':
         return {

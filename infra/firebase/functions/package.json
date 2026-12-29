@@ -1,0 +1,20 @@
+{
+  "name": "lungct-firebase-functions",
+  "description": "Firebase Cloud Functions v2 cho ứng dụng khóa luận LungCT (CN2 tự động xóa tài khoản + FCM Push thông báo trạng thái)",
+  "private": true,
+  "engines": {
+    "node": "22"
+  },
+  "main": "lib/index.js",
+  "scripts": {
+    "build": "tsc",
+    "test": "node --test test/functions.test.mjs"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0",
+    "firebase-functions": "^6.1.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
+}

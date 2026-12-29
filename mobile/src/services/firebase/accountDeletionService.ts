@@ -16,7 +16,12 @@ import { localStorageService } from '../storage';
 import { deletePhysicalFile } from '../storage/fileUtil';
 
 export type AccountDeletionStatus =
-  'PENDING_REVIEW' | 'CANCELLED' | 'APPROVED_LOCKED' | 'REJECTED' | 'COMPLETED';
+  | 'PENDING_REVIEW'
+  | 'CANCELLED'
+  | 'APPROVED_LOCKED'
+  | 'REJECTED'
+  | 'COMPLETED'
+  | 'COMPLETED_DELETED';
 
 export interface AccountDeletionRequestRecord {
   requestId: string;
