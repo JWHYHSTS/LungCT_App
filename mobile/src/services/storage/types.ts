@@ -51,6 +51,44 @@ export interface PatientEntity {
 
 export type CaseStatus = 'DRAFT' | 'COMPLETED' | 'TRASHED';
 
+export interface CloudImageBackupMeta {
+  imageId: string;
+  imageVersion: number;
+  orderIndex: number;
+  source: ImageSource;
+  mimeType: 'image/jpeg' | 'image/png';
+  width: number;
+  height: number;
+  byteSize: number;
+  sha256: string;
+  cloudStoragePath: string;
+  cloudBackedUpAt: string;
+  createdAt: string;
+}
+
+export interface CloudReportBackupMeta {
+  id: string;
+  fileName: string;
+  fileSize: string;
+  byteSize?: number;
+  sha256?: string;
+  language: 'vi' | 'en';
+  hasGradCam: boolean;
+  version?: string | null;
+  createdAt: string;
+  cloudStoragePath: string;
+  cloudBackedUpAt: string;
+}
+
+export interface RemoteCaseAiSummary {
+  analyzedCount: number;
+  labelCounts: { benign: number; malignant: number; normal: number };
+  latestLabel: AIClassLabel | null;
+  latestScores: [number, number, number] | null;
+  latestDurationMs: number | null;
+  modelVersion: string | null;
+}
+
 export interface CaseEntity {
   caseId: string; // UUID
   caseCode: string; // Hệ thống sinh, ví dụ CA-2026-000045, duy nhất theo bác sĩ
@@ -69,6 +107,14 @@ export interface CaseEntity {
   createdAt: string; // ISO 8601
   updatedAt: string; // ISO 8601
   trashedAt?: string;
+  /** Ảnh chụp danh sách sao lưu từ Firestore để không bị ghi đè mất khi sửa ca trên máy chưa tải xong ảnh */
+  remoteCloudImages?: CloudImageBackupMeta[];
+  remoteCloudReports?: CloudReportBackupMeta[];
+  remoteImageCount?: number;
+  remoteAiSummary?: RemoteCaseAiSummary;
+  /** Danh sách ID ảnh/PDF thực sự đã bị bác sĩ xóa trên máy này */
+  removedImageIds?: string[];
+  removedReportIds?: string[];
 }
 
 export type ImageSource = 'LIBRARY' | 'CAMERA';
@@ -154,6 +200,8 @@ export interface ExportedPdfEntity {
   fileUri: string;
   createdAt: string;
   fileSize: string;
+  byteSize?: number;
+  sha256?: string;
   language: 'vi' | 'en';
   hasGradCam: boolean;
   version?: string;
@@ -190,8 +238,17 @@ export interface DeletedTombstoneEntity {
   ownerId: string;
   deletedAt: string;
   syncedToCloud: boolean;
+  firestoreDeleted?: boolean;
   /** Các đường dẫn tệp sao lưu trên Firebase Cloud Storage cần xóa đồng bộ */
   cloudStoragePaths?: string[];
+}
+
+export interface PendingCloudDeleteEntity {
+  cloudStoragePath: string;
+  ownerId: string;
+  createdAt: string;
+  retryCount: number;
+  lastError?: string;
 }
 
 export type ClassificationFeedbackStatus = 'AGREE' | 'DISAGREE' | 'INSUFFICIENT_INFO';

@@ -16,6 +16,7 @@ import {
   ExportedPdfEntity,
   SliceAnnotationEntity,
   DeletedTombstoneEntity,
+  PendingCloudDeleteEntity,
   AIFeedbackEntity,
   ClassificationFeedbackStatus,
   GradCamFeedbackStatus,
@@ -119,6 +120,7 @@ export interface ILocalStorageAdapter {
     imageId: string,
     cloudStoragePath: string,
     backedUpAt: string,
+    metadata?: { byteSize?: number; sha256?: string },
   ): Promise<boolean>;
   upsertRestoredImageFromCloud(ownerId: string, image: CTImageEntity): Promise<boolean>;
   savePredictionResult(
@@ -136,6 +138,7 @@ export interface ILocalStorageAdapter {
     pdfId: string,
     cloudStoragePath: string,
     backedUpAt: string,
+    metadata?: { byteSize?: number; sha256?: string },
   ): Promise<boolean>;
   deleteExportedPdf(ownerId: string, pdfId: string): Promise<string | undefined>;
 
@@ -188,7 +191,25 @@ export interface ILocalStorageAdapter {
     entityType: 'patient' | 'case',
     entityId: string,
   ): Promise<boolean>;
+  updateTombstoneProgress(
+    ownerId: string,
+    entityType: 'patient' | 'case',
+    entityId: string,
+    remainingCloudPaths: string[],
+    firestoreDeleted: boolean,
+  ): Promise<boolean>;
   isTombstoned(ownerId: string, entityType: 'patient' | 'case', entityId: string): Promise<boolean>;
+  enqueueCloudStorageDelete(ownerId: string, cloudStoragePath: string): Promise<void>;
+  getPendingCloudStorageDeletes(ownerId: string): Promise<PendingCloudDeleteEntity[]>;
+  removeCloudStorageDelete(ownerId: string, cloudStoragePath: string): Promise<boolean>;
+  recordCloudStorageDeleteFailure(
+    ownerId: string,
+    cloudStoragePath: string,
+    errorMessage: string,
+  ): Promise<void>;
+  purgeLocalOwnerDataOnly(
+    ownerId: string,
+  ): Promise<{ deletedCases: number; deletedPatients: number }>;
 
   // === BẢO MẬT & XỬ LÝ TÀI KHOẢN BỊ KHÓA (AUTH-08) ===
   /**

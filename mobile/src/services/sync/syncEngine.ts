@@ -6,6 +6,10 @@ import {
   uploadCTImageBackup,
   uploadPdfReportBackup,
 } from '../firebase/storageBackupService';
+import {
+  checkCloudMediaUploadAllowed,
+  loadCloudBackupPreference,
+} from '../../config/settingsStorage';
 import { localStorageService } from '../storage';
 import { localFileExists } from '../storage/fileUtil';
 import { notifyPatientListeners } from '../storage/patientRepository';
@@ -15,8 +19,11 @@ import type {
   AIPredictionResultEntity,
   CTImageEntity,
   CaseEntity,
+  CloudImageBackupMeta,
+  CloudReportBackupMeta,
   ExportedPdfEntity,
   PatientEntity,
+  RemoteCaseAiSummary,
 } from '../storage/types';
 import type { PendingSyncStats, SyncStatusSnapshot, SyncSummary } from './types';
 
@@ -28,11 +35,9 @@ type SyncListener = (snapshot: SyncStatusSnapshot) => void;
  * Kiến trúc Local-First:
  * 1. Mọi thao tác thêm/sửa bệnh nhân và ca khám đều ghi ngay vào kho mã hóa cục bộ với `syncState = 'pending'`.
  * 2. Khi thiết bị có mạng Internet, `SyncEngine.syncAll()` thực hiện:
- *    - PUSH (Đẩy lên): Ghi các bản ghi `pending` của bác sĩ lên Cloud Firestore (`/patients`, `/cases`),
- *      đính kèm trường `doctorId = ownerId` để khớp chặt chẽ với `infra/firebase/firestore.rules`.
- *      Sau khi Firestore xác nhận ghi thành công, cập nhật `syncState = 'synced'` (chỉ khi revision chưa tăng).
- *    - PULL (Kéo về): Tải các bản ghi của chính bác sĩ đó từ Firestore về hợp nhất an toàn vào thiết bị
- *      theo chiến lược kiểm tra revision (phát hiện xung đột nếu dữ liệu cục bộ đang pending).
+ *    - Xử lý hàng đợi xóa tệp Cloud Storage & Tombstones trước khi Pull để dữ liệu đã xóa không hồi sinh.
+ *    - Đẩy bệnh nhân, sao lưu tệp ảnh CT & PDF (chỉ khi bác sĩ cho phép và đáp ứng điều kiện Wi-Fi), đẩy ca bệnh.
+ *    - Kéo dữ liệu mới nhất từ Firestore và khôi phục tệp thiếu có kiểm tra toàn vẹn SHA-256 / dung lượng.
  * 3. Đảm bảo Single-flight: Chống chạy song song gây race condition nếu người dùng bấm đồng bộ liên tiếp.
  */
 export class SyncEngine {
@@ -81,40 +86,51 @@ export class SyncEngine {
         typeof localStorageService.getPendingTombstones === 'function'
           ? await localStorageService.getPendingTombstones(ownerId)
           : [];
+      const pendingCloudDeletes =
+        typeof localStorageService.getPendingCloudStorageDeletes === 'function'
+          ? await localStorageService.getPendingCloudStorageDeletes(ownerId).catch(() => [])
+          : [];
       const pendingFeedbacks =
         typeof localStorageService.getPendingFeedbackSyncItems === 'function'
           ? await localStorageService.getPendingFeedbackSyncItems(ownerId)
           : [];
+      const backupPref = await loadCloudBackupPreference(ownerId);
       let pendingMediaBackups = 0;
-      try {
-        const [allImgs, allPdfs] = await Promise.all([
-          typeof localStorageService.getAllImagesForOwner === 'function'
-            ? localStorageService.getAllImagesForOwner(ownerId)
-            : Promise.resolve([]),
-          typeof localStorageService.getAllExportedPdfsForOwner === 'function'
-            ? localStorageService.getAllExportedPdfsForOwner(ownerId)
-            : Promise.resolve([]),
-        ]);
-        pendingMediaBackups =
-          allImgs.filter(
-            (img) =>
-              img.cloudBackupState !== 'synced' &&
-              Boolean(img.localFileRef && !img.localFileRef.startsWith('mock://')),
-          ).length +
-          allPdfs.filter((pdf) => pdf.cloudBackupState !== 'synced' && Boolean(pdf.fileUri)).length;
-      } catch {
-        // An toàn cho môi trường unit test partial mock
+      if (backupPref.enabled) {
+        try {
+          const [allImgs, allPdfs] = await Promise.all([
+            typeof localStorageService.getAllImagesForOwner === 'function'
+              ? localStorageService.getAllImagesForOwner(ownerId)
+              : Promise.resolve([]),
+            typeof localStorageService.getAllExportedPdfsForOwner === 'function'
+              ? localStorageService.getAllExportedPdfsForOwner(ownerId)
+              : Promise.resolve([]),
+          ]);
+          pendingMediaBackups =
+            allImgs.filter(
+              (img) =>
+                img.cloudBackupState !== 'synced' &&
+                Boolean(img.localFileRef && !img.localFileRef.startsWith('mock://')),
+            ).length +
+            allPdfs.filter((pdf) => pdf.cloudBackupState !== 'synced' && Boolean(pdf.fileUri))
+              .length;
+        } catch {
+          // An toàn cho môi trường unit test partial mock
+        }
       }
+      const totalPendingDeletes = pendingTombstones.length + pendingCloudDeletes.length;
       return {
         pendingPatients: patients.length,
         pendingCases: cases.length,
-        pendingDeletes: pendingTombstones.length,
+        pendingDeletes: totalPendingDeletes,
         pendingFeedbacks: pendingFeedbacks.length,
         pendingMediaBackups,
+        mediaBackupEnabled: backupPref.enabled,
+        mediaBackupWifiOnly: backupPref.wifiOnly,
         totalPending:
           patients.length +
           cases.length +
-          pendingTombstones.length +
+          totalPendingDeletes +
           pendingFeedbacks.length +
           pendingMediaBackups,
       };
@@ -125,7 +141,7 @@ export class SyncEngine {
   }
 
   /**
-   * Thực thi chu trình đồng bộ Outbox (Push -> Pull) giữa SQLite cục bộ và Cloud Firestore.
+   * Thực thi chu trình đồng bộ Outbox (Push -> Pull) giữa SQLite cục bộ và Cloud Firestore / Cloud Storage.
    */
   public static async syncAll(ownerId: string, isOnline: boolean): Promise<SyncSummary> {
     if (this.activeSyncPromise) {
@@ -195,41 +211,79 @@ export class SyncEngine {
     try {
       await localStorageService.initialize();
 
-      // 0. PUSH PERMANENT DELETES (TOMBSTONES — Firestore + Cloud Storage)
-      // Đồng bộ lệnh xóa vĩnh viễn lên Firestore & Cloud Storage trước khi kéo dữ liệu để hồ sơ đã xóa không bao giờ hồi sinh.
+      // 0A. XỬ LÝ HÀNG ĐỢI XÓA TỆP CLOUD STORAGE BỀN VỮNG (ảnh/PDF đã bị bác sĩ xóa lẻ)
+      if (typeof localStorageService.getPendingCloudStorageDeletes === 'function') {
+        const pendingDeletes = await localStorageService
+          .getPendingCloudStorageDeletes(ownerId)
+          .catch(() => []);
+        for (const item of pendingDeletes) {
+          const delRes = await deleteCloudBackupFile(item.cloudStoragePath);
+          if (delRes.success) {
+            await localStorageService.removeCloudStorageDelete(ownerId, item.cloudStoragePath);
+            summary.deletedRemoteCount = (summary.deletedRemoteCount || 0) + 1;
+          } else {
+            const errMsg = delRes.error || `Không thể xóa tệp ${item.cloudStoragePath}`;
+            await localStorageService.recordCloudStorageDeleteFailure(
+              ownerId,
+              item.cloudStoragePath,
+              errMsg,
+            );
+            summary.errors.push(errMsg);
+          }
+        }
+      }
+
+      // 0B. PUSH PERMANENT DELETES (TOMBSTONES — Firestore + Cloud Storage)
+      // Chỉ đánh dấu tombstone đã đồng bộ khi CẢ toàn bộ cloudStoragePaths lẫn tài liệu Firestore đều xóa xong.
       if (typeof localStorageService.getPendingTombstones === 'function') {
         const tombstones = await localStorageService.getPendingTombstones(ownerId);
         for (const tomb of tombstones) {
           const collectionName = tomb.entityType === 'patient' ? 'patients' : 'cases';
-          try {
-            if (Array.isArray(tomb.cloudStoragePaths)) {
-              for (const storagePath of tomb.cloudStoragePaths) {
-                const delRes = await deleteCloudBackupFile(storagePath);
-                if (!delRes.success && delRes.error) {
+          const remainingPaths: string[] = [];
+
+          if (Array.isArray(tomb.cloudStoragePaths)) {
+            for (const storagePath of tomb.cloudStoragePaths) {
+              const delRes = await deleteCloudBackupFile(storagePath);
+              if (!delRes.success) {
+                remainingPaths.push(storagePath);
+                if (delRes.error) {
                   summary.errors.push(delRes.error);
                 }
               }
             }
-            await deleteDoc(doc(firestore, collectionName, tomb.entityId));
+          }
+
+          let firestoreDeleted = Boolean(tomb.firestoreDeleted);
+          if (!firestoreDeleted) {
+            try {
+              await deleteDoc(doc(firestore, collectionName, tomb.entityId));
+              firestoreDeleted = true;
+            } catch (err) {
+              const msg = err instanceof Error ? err.message : String(err);
+              if (
+                msg.toLowerCase().includes('not-found') ||
+                msg.toLowerCase().includes('no document to delete')
+              ) {
+                firestoreDeleted = true;
+              } else {
+                summary.errors.push(
+                  `Lỗi đồng bộ xóa vĩnh viễn ${collectionName}/${tomb.entityId}: ${msg}`,
+                );
+              }
+            }
+          }
+
+          if (firestoreDeleted && remainingPaths.length === 0) {
             await localStorageService.markTombstoneSynced(ownerId, tomb.entityType, tomb.entityId);
             summary.deletedRemoteCount = (summary.deletedRemoteCount || 0) + 1;
-          } catch (err) {
-            const msg = err instanceof Error ? err.message : String(err);
-            // Nếu tài liệu chưa từng tồn tại trên Firestore (chưa từng sync lên cloud) thì coi như đã đồng bộ xóa
-            if (
-              msg.toLowerCase().includes('not-found') ||
-              msg.toLowerCase().includes('no document to delete')
-            ) {
-              await localStorageService.markTombstoneSynced(
-                ownerId,
-                tomb.entityType,
-                tomb.entityId,
-              );
-            } else {
-              summary.errors.push(
-                `Lỗi đồng bộ xóa vĩnh viễn ${collectionName}/${tomb.entityId}: ${msg}`,
-              );
-            }
+          } else if (typeof localStorageService.updateTombstoneProgress === 'function') {
+            await localStorageService.updateTombstoneProgress(
+              ownerId,
+              tomb.entityType,
+              tomb.entityId,
+              remainingPaths,
+              firestoreDeleted,
+            );
           }
         }
       }
@@ -274,67 +328,75 @@ export class SyncEngine {
         }
       }
 
-      // 1.5 BACKUP CT IMAGES & PDF REPORTS TO FIREBASE CLOUD STORAGE (Blaze — chỉ sao lưu, AI luôn chạy On-Device)
+      // 1.5 BACKUP CT IMAGES & PDF REPORTS TO FIREBASE CLOUD STORAGE
+      // Chỉ tải lên khi bác sĩ đã bật công tắc sao lưu và đáp ứng tùy chọn Wi-Fi (Lỗi 6).
       const backedUpCasesTouched = new Set<string>();
-      try {
-        const allLocalImages: CTImageEntity[] =
-          typeof localStorageService.getAllImagesForOwner === 'function'
-            ? await localStorageService.getAllImagesForOwner(ownerId)
-            : [];
-        for (const img of allLocalImages) {
-          if (
-            img.cloudBackupState === 'synced' ||
-            !img.localFileRef ||
-            img.localFileRef.startsWith('mock://')
-          ) {
-            continue;
+      const uploadGate = await checkCloudMediaUploadAllowed(ownerId);
+      if (!uploadGate.allowed) {
+        summary.mediaBackupSkippedReason = uploadGate.reason;
+      } else {
+        try {
+          const allLocalImages: CTImageEntity[] =
+            typeof localStorageService.getAllImagesForOwner === 'function'
+              ? await localStorageService.getAllImagesForOwner(ownerId)
+              : [];
+          for (const img of allLocalImages) {
+            if (
+              img.cloudBackupState === 'synced' ||
+              !img.localFileRef ||
+              img.localFileRef.startsWith('mock://')
+            ) {
+              continue;
+            }
+            const exists = await localFileExists(img.localFileRef);
+            if (!exists) continue;
+            const upRes = await uploadCTImageBackup(ownerId, img);
+            if (upRes.success && upRes.cloudStoragePath) {
+              await localStorageService.markImageCloudBackedUp(
+                ownerId,
+                img.imageId,
+                upRes.cloudStoragePath,
+                nowIso,
+                { byteSize: upRes.byteSize, sha256: upRes.sha256 },
+              );
+              summary.uploadedImages = (summary.uploadedImages || 0) + 1;
+              backedUpCasesTouched.add(img.caseId);
+            } else if (upRes.error) {
+              summary.errors.push(upRes.error);
+            }
           }
-          const exists = await localFileExists(img.localFileRef);
-          if (!exists) continue;
-          const upRes = await uploadCTImageBackup(ownerId, img);
-          if (upRes.success && upRes.cloudStoragePath) {
-            await localStorageService.markImageCloudBackedUp(
-              ownerId,
-              img.imageId,
-              upRes.cloudStoragePath,
-              nowIso,
-            );
-            summary.uploadedImages = (summary.uploadedImages || 0) + 1;
-            backedUpCasesTouched.add(img.caseId);
-          } else if (upRes.error) {
-            summary.errors.push(upRes.error);
-          }
-        }
 
-        const allLocalPdfs: ExportedPdfEntity[] =
-          typeof localStorageService.getAllExportedPdfsForOwner === 'function'
-            ? await localStorageService.getAllExportedPdfsForOwner(ownerId)
-            : [];
-        for (const pdf of allLocalPdfs) {
-          if (pdf.cloudBackupState === 'synced' || !pdf.fileUri) {
-            continue;
+          const allLocalPdfs: ExportedPdfEntity[] =
+            typeof localStorageService.getAllExportedPdfsForOwner === 'function'
+              ? await localStorageService.getAllExportedPdfsForOwner(ownerId)
+              : [];
+          for (const pdf of allLocalPdfs) {
+            if (pdf.cloudBackupState === 'synced' || !pdf.fileUri) {
+              continue;
+            }
+            const exists = await localFileExists(pdf.fileUri);
+            if (!exists) continue;
+            const upRes = await uploadPdfReportBackup(ownerId, pdf);
+            if (upRes.success && upRes.cloudStoragePath) {
+              await localStorageService.markExportedPdfCloudBackedUp(
+                ownerId,
+                pdf.id,
+                upRes.cloudStoragePath,
+                nowIso,
+                { byteSize: upRes.byteSize, sha256: upRes.sha256 },
+              );
+              summary.uploadedPdfs = (summary.uploadedPdfs || 0) + 1;
+              backedUpCasesTouched.add(pdf.caseId);
+            } else if (upRes.error) {
+              summary.errors.push(upRes.error);
+            }
           }
-          const exists = await localFileExists(pdf.fileUri);
-          if (!exists) continue;
-          const upRes = await uploadPdfReportBackup(ownerId, pdf);
-          if (upRes.success && upRes.cloudStoragePath) {
-            await localStorageService.markExportedPdfCloudBackedUp(
-              ownerId,
-              pdf.id,
-              upRes.cloudStoragePath,
-              nowIso,
-            );
-            summary.uploadedPdfs = (summary.uploadedPdfs || 0) + 1;
-            backedUpCasesTouched.add(pdf.caseId);
-          } else if (upRes.error) {
-            summary.errors.push(upRes.error);
-          }
+        } catch {
+          // An toàn nếu đang chạy trong môi trường test partial mock
         }
-      } catch {
-        // An toàn nếu đang chạy trong môi trường test partial mock
       }
 
-      // 2. PUSH CASES (bao gồm các ca vừa sao lưu thêm ảnh CT/PDF lên Cloud Storage)
+      // 2. PUSH CASES (bảo toàn metadata sao lưu từ đám mây cho ảnh/PDF máy hiện tại chưa tải về - Lỗi 2)
       const casesToPushMap = new Map<string, CaseEntity>();
       pending.cases.forEach((c) => casesToPushMap.set(c.caseId, c));
       if (backedUpCasesTouched.size > 0) {
@@ -376,37 +438,99 @@ export class SyncEngine {
 
           const latestPred = casePreds[casePreds.length - 1];
 
-          const cloudImages = images
+          // Hợp nhất danh sách cloudImages (chỉ bỏ ảnh thật sự bị bác sĩ xóa; KHÔNG gửi originalFileName)
+          const removedImgSet = new Set(caseItem.removedImageIds || []);
+          const mergedCloudImagesMap = new Map<string, CloudImageBackupMeta>();
+          (caseItem.remoteCloudImages || []).forEach((ci) => {
+            if (ci?.imageId && ci?.cloudStoragePath && !removedImgSet.has(ci.imageId)) {
+              mergedCloudImagesMap.set(ci.imageId, {
+                imageId: ci.imageId,
+                imageVersion: ci.imageVersion,
+                orderIndex: ci.orderIndex,
+                source: ci.source,
+                mimeType: ci.mimeType,
+                width: ci.width,
+                height: ci.height,
+                byteSize: ci.byteSize,
+                sha256: ci.sha256,
+                cloudStoragePath: ci.cloudStoragePath,
+                cloudBackedUpAt: ci.cloudBackedUpAt,
+                createdAt: ci.createdAt,
+              });
+            }
+          });
+          images
             .filter((img) => Boolean(img.cloudStoragePath))
-            .map((img) => ({
-              imageId: img.imageId,
-              imageVersion: img.imageVersion,
-              orderIndex: img.orderIndex,
-              source: img.source,
-              mimeType: img.mimeType,
-              width: img.width,
-              height: img.height,
-              byteSize: img.byteSize,
-              sha256: img.sha256,
-              originalFileName: img.originalFileName ?? null,
-              cloudStoragePath: img.cloudStoragePath!,
-              cloudBackedUpAt: img.cloudBackedUpAt ?? nowIso,
-              createdAt: img.createdAt,
-            }));
+            .forEach((img) => {
+              mergedCloudImagesMap.set(img.imageId, {
+                imageId: img.imageId,
+                imageVersion: img.imageVersion,
+                orderIndex: img.orderIndex,
+                source: img.source,
+                mimeType: img.mimeType,
+                width: img.width,
+                height: img.height,
+                byteSize: img.byteSize,
+                sha256: img.sha256,
+                cloudStoragePath: img.cloudStoragePath!,
+                cloudBackedUpAt: img.cloudBackedUpAt ?? nowIso,
+                createdAt: img.createdAt,
+              });
+            });
+          const cloudImages = Array.from(mergedCloudImagesMap.values());
 
-          const cloudReports = caseReports
+          // Hợp nhất danh sách cloudReports (chỉ bỏ phiếu thật sự bị bác sĩ xóa)
+          const removedRepSet = new Set(caseItem.removedReportIds || []);
+          const mergedCloudReportsMap = new Map<string, CloudReportBackupMeta>();
+          (caseItem.remoteCloudReports || []).forEach((cr) => {
+            if (cr?.id && cr?.cloudStoragePath && !removedRepSet.has(cr.id)) {
+              mergedCloudReportsMap.set(cr.id, cr);
+            }
+          });
+          caseReports
             .filter((r) => Boolean(r.cloudStoragePath))
-            .map((r) => ({
-              id: r.id,
-              fileName: r.fileName,
-              fileSize: r.fileSize,
-              language: r.language,
-              hasGradCam: r.hasGradCam,
-              version: r.version ?? null,
-              createdAt: r.createdAt,
-              cloudStoragePath: r.cloudStoragePath!,
-              cloudBackedUpAt: r.cloudBackedUpAt ?? nowIso,
-            }));
+            .forEach((r) => {
+              mergedCloudReportsMap.set(r.id, {
+                id: r.id,
+                fileName: r.fileName,
+                fileSize: r.fileSize,
+                byteSize: r.byteSize,
+                sha256: r.sha256,
+                language: r.language,
+                hasGradCam: r.hasGradCam,
+                version: r.version ?? null,
+                createdAt: r.createdAt,
+                cloudStoragePath: r.cloudStoragePath!,
+                cloudBackedUpAt: r.cloudBackedUpAt ?? nowIso,
+              });
+            });
+          const cloudReports = Array.from(mergedCloudReportsMap.values());
+
+          const uniqueImageIds = new Set<string>([
+            ...images.map((i) => i.imageId),
+            ...cloudImages.map((ci) => ci.imageId),
+          ]);
+          const computedImageCount =
+            uniqueImageIds.size > 0
+              ? uniqueImageIds.size
+              : removedImgSet.size === 0 && (caseItem.remoteImageCount || 0) > 0
+                ? caseItem.remoteImageCount!
+                : 0;
+
+          const aiSummary: RemoteCaseAiSummary =
+            casePreds.length === 0 &&
+            images.length === 0 &&
+            caseItem.remoteAiSummary &&
+            caseItem.remoteAiSummary.analyzedCount > 0
+              ? caseItem.remoteAiSummary
+              : {
+                  analyzedCount: casePreds.length,
+                  labelCounts,
+                  latestLabel: latestPred?.label ?? null,
+                  latestScores: latestPred?.scores ?? null,
+                  latestDurationMs: latestPred?.durationMs ?? null,
+                  modelVersion: latestPred?.modelVersion ?? null,
+                };
 
           const caseDocRef = doc(firestore, 'cases', caseItem.caseId);
           await setDoc(
@@ -429,17 +553,10 @@ export class SyncEngine {
               createdAt: caseItem.createdAt,
               updatedAt: caseItem.updatedAt,
               trashedAt: caseItem.trashedAt ?? null,
-              imageCount: images.length,
+              imageCount: computedImageCount,
               cloudImages,
               cloudReports,
-              aiSummary: {
-                analyzedCount: casePreds.length,
-                labelCounts,
-                latestLabel: latestPred?.label ?? null,
-                latestScores: latestPred?.scores ?? null,
-                latestDurationMs: latestPred?.durationMs ?? null,
-                modelVersion: latestPred?.modelVersion ?? null,
-              },
+              aiSummary,
               syncedAt: nowIso,
             },
             { merge: true },
@@ -503,6 +620,57 @@ export class SyncEngine {
         const caseSnaps = await getDocs(casesQuery);
         for (const docSnap of caseSnaps.docs) {
           const d = docSnap.data();
+          const parsedCloudImages: CloudImageBackupMeta[] | undefined = Array.isArray(d.cloudImages)
+            ? d.cloudImages
+                .filter((ci: CloudImageBackupMeta) => Boolean(ci?.imageId && ci?.cloudStoragePath))
+                .map((ci: CloudImageBackupMeta) => ({
+                  imageId: ci.imageId,
+                  imageVersion: typeof ci.imageVersion === 'number' ? ci.imageVersion : 1,
+                  orderIndex: typeof ci.orderIndex === 'number' ? ci.orderIndex : 1,
+                  source: ci.source === 'CAMERA' ? 'CAMERA' : 'LIBRARY',
+                  mimeType: ci.mimeType === 'image/png' ? 'image/png' : 'image/jpeg',
+                  width: typeof ci.width === 'number' ? ci.width : 512,
+                  height: typeof ci.height === 'number' ? ci.height : 512,
+                  byteSize: typeof ci.byteSize === 'number' ? ci.byteSize : 0,
+                  sha256: typeof ci.sha256 === 'string' ? ci.sha256 : '',
+                  cloudStoragePath: ci.cloudStoragePath,
+                  cloudBackedUpAt: ci.cloudBackedUpAt || nowIso,
+                  createdAt: ci.createdAt || nowIso,
+                }))
+            : undefined;
+
+          const parsedCloudReports: CloudReportBackupMeta[] | undefined = Array.isArray(
+            d.cloudReports,
+          )
+            ? d.cloudReports
+                .filter((cr: CloudReportBackupMeta) => Boolean(cr?.id && cr?.cloudStoragePath))
+                .map((cr: CloudReportBackupMeta) => ({
+                  id: cr.id,
+                  fileName: cr.fileName || `${cr.id}.pdf`,
+                  fileSize: cr.fileSize || 'PDF',
+                  byteSize: typeof cr.byteSize === 'number' ? cr.byteSize : undefined,
+                  sha256: typeof cr.sha256 === 'string' ? cr.sha256 : undefined,
+                  language: cr.language === 'en' ? 'en' : 'vi',
+                  hasGradCam: Boolean(cr.hasGradCam),
+                  version: cr.version ?? null,
+                  createdAt: cr.createdAt || nowIso,
+                  cloudStoragePath: cr.cloudStoragePath,
+                  cloudBackedUpAt: cr.cloudBackedUpAt || nowIso,
+                }))
+            : undefined;
+
+          const parsedAiSummary: RemoteCaseAiSummary | undefined =
+            d.aiSummary && typeof d.aiSummary.analyzedCount === 'number'
+              ? {
+                  analyzedCount: d.aiSummary.analyzedCount,
+                  labelCounts: d.aiSummary.labelCounts || { benign: 0, malignant: 0, normal: 0 },
+                  latestLabel: d.aiSummary.latestLabel ?? null,
+                  latestScores: d.aiSummary.latestScores ?? null,
+                  latestDurationMs: d.aiSummary.latestDurationMs ?? null,
+                  modelVersion: d.aiSummary.modelVersion ?? null,
+                }
+              : undefined;
+
           const remoteCase: CaseEntity = {
             caseId: d.caseId || docSnap.id,
             caseCode: d.caseCode || '',
@@ -522,6 +690,10 @@ export class SyncEngine {
             createdAt: d.createdAt || nowIso,
             updatedAt: d.updatedAt || nowIso,
             trashedAt: d.trashedAt ?? undefined,
+            remoteCloudImages: parsedCloudImages,
+            remoteCloudReports: parsedCloudReports,
+            remoteImageCount: typeof d.imageCount === 'number' ? d.imageCount : undefined,
+            remoteAiSummary: parsedAiSummary,
           };
 
           const mergeOutcome = await localStorageService.upsertCaseFromCloud(ownerId, remoteCase);
@@ -531,19 +703,18 @@ export class SyncEngine {
             summary.conflicts += 1;
           }
 
-          // Khôi phục tự động ảnh CT / báo cáo PDF từ Cloud Storage nếu thiết bị hiện tại bị thiếu tệp cục bộ
+          // Khôi phục tự động ảnh CT / báo cáo PDF từ Cloud Storage nếu thiết bị hiện tại thiếu tệp cục bộ
           if (
             remoteCase.status !== 'TRASHED' &&
-            Array.isArray(d.cloudImages) &&
-            d.cloudImages.length > 0
+            parsedCloudImages &&
+            parsedCloudImages.length > 0
           ) {
             try {
               const localImgs = await localStorageService.getImagesByCaseId(
                 ownerId,
                 remoteCase.caseId,
               );
-              for (const ci of d.cloudImages) {
-                if (!ci?.imageId || !ci?.cloudStoragePath) continue;
+              for (const ci of parsedCloudImages) {
                 const existing = localImgs.find((item) => item.imageId === ci.imageId);
                 const hasValidLocal = existing?.localFileRef
                   ? await localFileExists(existing.localFileRef)
@@ -555,27 +726,27 @@ export class SyncEngine {
                   ci.cloudStoragePath,
                   'restored_ct_images',
                   `${ci.imageId}.${ext}`,
+                  { expectedSha256: ci.sha256, expectedByteSize: ci.byteSize },
                 );
                 if (restored.success && restored.localUri) {
                   await localStorageService.upsertRestoredImageFromCloud(ownerId, {
                     imageId: ci.imageId,
                     caseId: remoteCase.caseId,
                     ownerId,
-                    imageVersion: typeof ci.imageVersion === 'number' ? ci.imageVersion : 1,
-                    orderIndex: typeof ci.orderIndex === 'number' ? ci.orderIndex : 1,
-                    source: ci.source === 'CAMERA' ? 'CAMERA' : 'LIBRARY',
-                    mimeType: ci.mimeType === 'image/png' ? 'image/png' : 'image/jpeg',
-                    width: typeof ci.width === 'number' ? ci.width : 512,
-                    height: typeof ci.height === 'number' ? ci.height : 512,
-                    byteSize: typeof ci.byteSize === 'number' ? ci.byteSize : 1024,
-                    sha256: ci.sha256 || '',
+                    imageVersion: ci.imageVersion,
+                    orderIndex: ci.orderIndex,
+                    source: ci.source,
+                    mimeType: ci.mimeType,
+                    width: ci.width,
+                    height: ci.height,
+                    byteSize: ci.byteSize,
+                    sha256: ci.sha256,
                     localFileRef: restored.localUri,
-                    originalFileName: ci.originalFileName ?? undefined,
                     state: 'ACTIVE',
-                    createdAt: ci.createdAt || nowIso,
+                    createdAt: ci.createdAt,
                     cloudStoragePath: ci.cloudStoragePath,
                     cloudBackupState: 'synced',
-                    cloudBackedUpAt: ci.cloudBackedUpAt || nowIso,
+                    cloudBackedUpAt: ci.cloudBackedUpAt,
                   });
                   summary.restoredFiles = (summary.restoredFiles || 0) + 1;
                 }
@@ -587,42 +758,50 @@ export class SyncEngine {
 
           if (
             remoteCase.status !== 'TRASHED' &&
-            Array.isArray(d.cloudReports) &&
-            d.cloudReports.length > 0
+            parsedCloudReports &&
+            parsedCloudReports.length > 0
           ) {
             try {
               const localPdfs = await localStorageService.getExportedPdfsByCaseId(
                 ownerId,
                 remoteCase.caseId,
               );
-              for (const cr of d.cloudReports) {
-                if (!cr?.id || !cr?.cloudStoragePath) continue;
+              for (const cr of parsedCloudReports) {
                 const existing = localPdfs.find((item) => item.id === cr.id);
                 const hasValidLocal = existing?.fileUri
                   ? await localFileExists(existing.fileUri)
                   : false;
                 if (hasValidLocal) continue;
 
+                // Tránh ghi đè giữa 2 bản PDF cũ cùng tên fileName từ v1.0.25
+                const hasUniqueStamp = /_\d{8}_\d{6}/.test(cr.fileName);
+                const safeRestoreFileName = hasUniqueStamp
+                  ? cr.fileName
+                  : `${cr.id}_${cr.fileName || 'report.pdf'}`;
+
                 const restored = await restoreFileFromCloudBackup(
                   cr.cloudStoragePath,
                   'dicom_reports',
-                  cr.fileName || `${cr.id}.pdf`,
+                  safeRestoreFileName,
+                  { expectedSha256: cr.sha256, expectedByteSize: cr.byteSize },
                 );
                 if (restored.success && restored.localUri) {
                   await localStorageService.saveExportedPdf(ownerId, {
                     id: cr.id,
                     caseId: remoteCase.caseId,
                     ownerId,
-                    fileName: cr.fileName || `${cr.id}.pdf`,
+                    fileName: cr.fileName || safeRestoreFileName,
                     fileUri: restored.localUri,
-                    createdAt: cr.createdAt || nowIso,
-                    fileSize: cr.fileSize || 'PDF',
-                    language: cr.language === 'en' ? 'en' : 'vi',
-                    hasGradCam: Boolean(cr.hasGradCam),
+                    createdAt: cr.createdAt,
+                    fileSize: cr.fileSize,
+                    byteSize: cr.byteSize,
+                    sha256: cr.sha256,
+                    language: cr.language,
+                    hasGradCam: cr.hasGradCam,
                     version: cr.version ?? undefined,
                     cloudStoragePath: cr.cloudStoragePath,
                     cloudBackupState: 'synced',
-                    cloudBackedUpAt: cr.cloudBackedUpAt || nowIso,
+                    cloudBackedUpAt: cr.cloudBackedUpAt,
                   });
                   summary.restoredFiles = (summary.restoredFiles || 0) + 1;
                 }
@@ -702,7 +881,6 @@ export class SyncEngine {
           }
         } catch (err) {
           const msg = err instanceof Error ? err.message : String(err);
-          // Nếu rules trên cloud chưa kịp bật collection aiFeedback thì ghi nhận lỗi minh bạch
           if (!msg.includes('Cannot read properties of undefined')) {
             summary.errors.push(`Lỗi tải phản hồi AI từ đám mây: ${msg}`);
           }
@@ -715,7 +893,6 @@ export class SyncEngine {
 
       this.updateSnapshot({ status: summary.status, lastSummary: summary });
 
-      // Phát thông báo cập nhật lại danh sách cho các màn hình Bác sĩ
       notifyPatientListeners();
       notifyCaseListeners();
 

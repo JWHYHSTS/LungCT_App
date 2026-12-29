@@ -83,6 +83,65 @@ export async function localFileExists(filePath?: string | null): Promise<boolean
   }
 }
 
+export interface LocalFileMetadata {
+  exists: boolean;
+  byteSize: number;
+  sha256: string;
+}
+
+/**
+ * Đọc dung lượng thật (byteSize) và mã băm SHA-256 của tệp cục bộ qua Native Kotlin hoặc Node fs.
+ */
+export async function getLocalFileMetadata(filePath?: string | null): Promise<LocalFileMetadata> {
+  if (!filePath) return { exists: false, byteSize: 0, sha256: '' };
+  try {
+    if (PipelineModule?.getLocalFileMetadata) {
+      const meta = await PipelineModule.getLocalFileMetadata(filePath);
+      return {
+        exists: Boolean(meta?.exists),
+        byteSize: typeof meta?.byteSize === 'number' ? Math.round(meta.byteSize) : 0,
+        sha256: typeof meta?.sha256 === 'string' ? meta.sha256 : '',
+      };
+    }
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const fs = require('fs');
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const crypto = require('crypto');
+      const cleanPath = filePath.startsWith('file://') ? filePath.substring(7) : filePath;
+      if (fs.existsSync(cleanPath)) {
+        const stat = fs.statSync(cleanPath);
+        const buf = fs.readFileSync(cleanPath);
+        const sha256 = crypto.createHash('sha256').update(buf).digest('hex');
+        return { exists: stat.size > 0, byteSize: stat.size, sha256 };
+      }
+    } catch {
+      // ignore in environments without fs/crypto
+    }
+  } catch (err) {
+    console.warn('[getLocalFileMetadata] Lỗi đọc metadata tệp:', err);
+  }
+  return { exists: false, byteSize: 0, sha256: '' };
+}
+
+/**
+ * Định dạng dung lượng byte thật thành chuỗi hiển thị gọn (B / KB / MB).
+ */
+export function formatByteSize(byteSize: number): string {
+  if (!Number.isFinite(byteSize) || byteSize <= 0) {
+    return '0 KB';
+  }
+  if (byteSize < 1024) {
+    return `${Math.round(byteSize)} B`;
+  }
+  const kb = byteSize / 1024;
+  if (kb < 1024) {
+    return `${kb < 10 ? kb.toFixed(1) : Math.round(kb)} KB`;
+  }
+  const mb = kb / 1024;
+  return `${mb.toFixed(2)} MB`;
+}
+
 /**
  * Ghi tệp khôi phục từ chuỗi Base64 (tải từ Firebase Cloud Storage) vào vùng sandbox nội bộ ứng dụng.
  */

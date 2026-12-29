@@ -65,6 +65,7 @@ describe('SYNC-01: SyncEngine Outbox & Cloud Firestore Tests', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     jest.spyOn(localStorageService, 'getPendingTombstones').mockResolvedValue([]);
+    jest.spyOn(localStorageService, 'getPendingCloudStorageDeletes').mockResolvedValue([]);
     jest.spyOn(localStorageService, 'getPendingFeedbackSyncItems').mockResolvedValue([]);
     jest.spyOn(localStorageService, 'getAllImagesForOwner').mockResolvedValue([]);
     jest.spyOn(localStorageService, 'getAllExportedPdfsForOwner').mockResolvedValue([]);

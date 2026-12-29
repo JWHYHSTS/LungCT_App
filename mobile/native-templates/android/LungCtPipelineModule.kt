@@ -2147,10 +2147,70 @@ class LungCtPipelineModule(private val reactContext: ReactApplicationContext) :
     }
   }
 
+  private fun resolveLocalFile(localFilePath: String): File {
+    val rawPath = if (localFilePath.startsWith("file://")) {
+      try {
+        Uri.parse(localFilePath).path ?: localFilePath.removePrefix("file://")
+      } catch (_: Throwable) {
+        localFilePath.removePrefix("file://")
+      }
+    } else {
+      localFilePath
+    }
+    val decodedPath = try { java.net.URLDecoder.decode(rawPath, "UTF-8") } catch (_: Throwable) { rawPath }
+    val fDecoded = File(decodedPath)
+    return if (fDecoded.exists()) fDecoded else File(rawPath)
+  }
+
+  private fun bytesToHex(bytes: ByteArray): String {
+    val sb = StringBuilder(bytes.size * 2)
+    for (b in bytes) {
+      sb.append(String.format("%02x", b))
+    }
+    return sb.toString()
+  }
+
   /**
-   * Tải trực tiếp tệp cục bộ lên Firebase Cloud Storage qua HTTPS REST API chính thức kèm Firebase ID Token.
-   * Khắc phục triệt để lỗi React Native Hermes Blob ("Creating blobs from ArrayBuffer is not supported")
-   * và tối ưu RAM bằng cách stream trực tiếp từ FileInputStream; tuân thủ 100% storage.rules.
+   * Trả về dung lượng thật (byteSize) và mã băm SHA-256 của tệp cục bộ.
+   */
+  @ReactMethod
+  fun getLocalFileMetadata(localFilePath: String, promise: Promise) {
+    Thread {
+      try {
+        val file = resolveLocalFile(localFilePath)
+        if (!file.exists() || !file.isFile) {
+          val map = Arguments.createMap().apply {
+            putBoolean("exists", false)
+            putDouble("byteSize", 0.0)
+            putString("sha256", "")
+          }
+          promise.resolve(map)
+          return@Thread
+        }
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+          val buf = ByteArray(16384)
+          while (true) {
+            val read = input.read(buf)
+            if (read <= 0) break
+            digest.update(buf, 0, read)
+          }
+        }
+        val map = Arguments.createMap().apply {
+          putBoolean("exists", file.length() > 0L)
+          putDouble("byteSize", file.length().toDouble())
+          putString("sha256", bytesToHex(digest.digest()))
+        }
+        promise.resolve(map)
+      } catch (e: Throwable) {
+        promise.reject("ERR_FILE_META", e.message ?: "Không thể đọc metadata tệp cục bộ", e)
+      }
+    }.start()
+  }
+
+  /**
+   * Tải trực tiếp tệp cục bộ lên Firebase Cloud Storage qua HTTPS REST API kèm Firebase ID Token.
+   * Vừa stream tệp vừa tính mã băm SHA-256 thật để lưu đối chiếu khi khôi phục.
    */
   @ReactMethod
   fun uploadFileToFirebaseStorage(
@@ -2164,17 +2224,7 @@ class LungCtPipelineModule(private val reactContext: ReactApplicationContext) :
     Thread {
       var conn: java.net.HttpURLConnection? = null
       try {
-        val rawPath = if (localFilePath.startsWith("file://")) {
-          try {
-            Uri.parse(localFilePath).path ?: localFilePath.removePrefix("file://")
-          } catch (_: Throwable) {
-            localFilePath.removePrefix("file://")
-          }
-        } else {
-          localFilePath
-        }
-        val decodedPath = try { java.net.URLDecoder.decode(rawPath, "UTF-8") } catch (_: Throwable) { rawPath }
-        val file = if (File(decodedPath).exists()) File(decodedPath) else File(rawPath)
+        val file = resolveLocalFile(localFilePath)
         if (!file.exists() || file.length() <= 0L) {
           promise.reject("ERR_NOT_FOUND", "Tệp cục bộ không tồn tại hoặc rỗng.")
           return@Thread
@@ -2192,17 +2242,20 @@ class LungCtPipelineModule(private val reactContext: ReactApplicationContext) :
           setFixedLengthStreamingMode(file.length())
         }
 
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
         file.inputStream().use { input ->
           conn.outputStream.use { output ->
             val buf = ByteArray(16384)
             while (true) {
               val read = input.read(buf)
               if (read <= 0) break
+              digest.update(buf, 0, read)
               output.write(buf, 0, read)
             }
             output.flush()
           }
         }
+        val sha256Hex = bytesToHex(digest.digest())
 
         val code = conn.responseCode
         val respText = try {
@@ -2214,6 +2267,7 @@ class LungCtPipelineModule(private val reactContext: ReactApplicationContext) :
           val map = Arguments.createMap().apply {
             putInt("status", code)
             putDouble("byteSize", file.length().toDouble())
+            putString("sha256", sha256Hex)
             putString("objectPath", objectPath)
           }
           promise.resolve(map)
@@ -2229,7 +2283,60 @@ class LungCtPipelineModule(private val reactContext: ReactApplicationContext) :
   }
 
   /**
-   * Tải trực tiếp tệp sao lưu từ Firebase Cloud Storage về thư mục sandbox filesDir/<subDir>/<fileName>.
+   * Kiểm tra metadata đối tượng trên Firebase Cloud Storage (không tải nội dung) để xử lý an toàn
+   * trường hợp tệp đã được tải lên ở phiên trước nhưng app chưa kịp lưu trạng thái (rules chặn ghi đè).
+   */
+  @ReactMethod
+  fun getFirebaseStorageObjectMetadata(
+    bucket: String,
+    objectPath: String,
+    idToken: String,
+    promise: Promise
+  ) {
+    Thread {
+      var conn: java.net.HttpURLConnection? = null
+      try {
+        val encodedName = java.net.URLEncoder.encode(objectPath, "UTF-8").replace("+", "%20")
+        val endpoint = "https://firebasestorage.googleapis.com/v0/b/$bucket/o/$encodedName"
+        conn = (java.net.URL(endpoint).openConnection() as java.net.HttpURLConnection).apply {
+          requestMethod = "GET"
+          connectTimeout = 15000
+          readTimeout = 30000
+          setRequestProperty("Authorization", "Firebase $idToken")
+        }
+        val code = conn.responseCode
+        if (code in 200..299) {
+          val body = conn.inputStream?.bufferedReader()?.use { it.readText() } ?: "{}"
+          val json = org.json.JSONObject(body)
+          val sizeVal = json.optString("size", "0").toLongOrNull() ?: 0L
+          val map = Arguments.createMap().apply {
+            putBoolean("exists", true)
+            putDouble("byteSize", sizeVal.toDouble())
+            putString("contentType", json.optString("contentType", ""))
+            putString("md5Hash", json.optString("md5Hash", ""))
+          }
+          promise.resolve(map)
+        } else if (code == 404) {
+          val map = Arguments.createMap().apply {
+            putBoolean("exists", false)
+            putDouble("byteSize", 0.0)
+          }
+          promise.resolve(map)
+        } else {
+          val errBody = try { conn.errorStream?.bufferedReader()?.use { it.readText() } ?: "" } catch (_: Throwable) { "" }
+          promise.reject("ERR_STORAGE_META_$code", "HTTP $code: $errBody")
+        }
+      } catch (e: Throwable) {
+        promise.reject("ERR_STORAGE_META", e.message ?: "Lỗi đọc metadata Cloud Storage", e)
+      } finally {
+        conn?.disconnect()
+      }
+    }.start()
+  }
+
+  /**
+   * Tải khôi phục tệp từ Firebase Cloud Storage về tệp tạm, đối chiếu toàn vẹn (Content-Length + SHA-256 hoặc byteSize),
+   * khớp mới đổi tên sang tệp đích; sai hoặc lỗi mạng sẽ xóa tệp tạm ngay lập tức.
    */
   @ReactMethod
   fun downloadFileFromFirebaseStorage(
@@ -2238,10 +2345,13 @@ class LungCtPipelineModule(private val reactContext: ReactApplicationContext) :
     subDir: String,
     fileName: String,
     idToken: String,
+    expectedSha256: String,
+    expectedByteSize: Double,
     promise: Promise
   ) {
     Thread {
       var conn: java.net.HttpURLConnection? = null
+      var tmpFile: File? = null
       try {
         val safeSubDir = subDir.replace(Regex("[^a-zA-Z0-9_\\-]"), "_")
         val safeFileName = fileName.replace(Regex("[^a-zA-Z0-9._\\-]"), "_")
@@ -2258,19 +2368,90 @@ class LungCtPipelineModule(private val reactContext: ReactApplicationContext) :
         if (code in 200..299) {
           val targetDir = File(reactContext.filesDir, safeSubDir).apply { if (!exists()) mkdirs() }
           val destFile = File(targetDir, safeFileName)
+          tmpFile = File(targetDir, "$safeFileName.tmp.${System.currentTimeMillis()}")
+
+          val contentLength = conn.contentLengthLong
+          val digest = java.security.MessageDigest.getInstance("SHA-256")
+          var downloadedBytes = 0L
+
           conn.inputStream.use { input ->
-            destFile.outputStream().use { output ->
-              input.copyTo(output, 16384)
+            tmpFile!!.outputStream().use { output ->
+              val buf = ByteArray(16384)
+              while (true) {
+                val read = input.read(buf)
+                if (read <= 0) break
+                digest.update(buf, 0, read)
+                output.write(buf, 0, read)
+                downloadedBytes += read
+              }
+              output.flush()
             }
           }
+
+          if (downloadedBytes <= 0L) {
+            tmpFile?.delete()
+            promise.reject("ERR_INTEGRITY_EMPTY", "Tệp tải về bị rỗng.")
+            return@Thread
+          }
+          if (contentLength > 0L && downloadedBytes != contentLength) {
+            tmpFile?.delete()
+            promise.reject(
+              "ERR_INTEGRITY_TRUNCATED",
+              "Tệp tải về không đủ dung lượng ($downloadedBytes/$contentLength bytes)."
+            )
+            return@Thread
+          }
+
+          val actualSha256 = bytesToHex(digest.digest())
+          val emptyHash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          val cleanExpectedSha = expectedSha256.trim().lowercase()
+          val hasValidExpectedSha =
+            cleanExpectedSha.length == 64 &&
+              cleanExpectedSha.matches(Regex("^[0-9a-f]{64}$")) &&
+              cleanExpectedSha != emptyHash
+
+          if (hasValidExpectedSha) {
+            if (actualSha256 != cleanExpectedSha) {
+              tmpFile?.delete()
+              promise.reject(
+                "ERR_INTEGRITY_SHA256",
+                "Mã băm SHA-256 của tệp khôi phục không khớp dữ liệu gốc."
+              )
+              return@Thread
+            }
+          } else if (expectedByteSize > 0.0) {
+            val expBytes = expectedByteSize.toLong()
+            if (downloadedBytes != expBytes) {
+              tmpFile?.delete()
+              promise.reject(
+                "ERR_INTEGRITY_SIZE",
+                "Dung lượng tệp khôi phục không khớp ($downloadedBytes != $expBytes bytes)."
+              )
+              return@Thread
+            }
+          }
+
+          if (destFile.exists()) {
+            destFile.delete()
+          }
+          val renamed = tmpFile!!.renameTo(destFile)
+          if (!renamed) {
+            tmpFile!!.copyTo(destFile, overwrite = true)
+            tmpFile!!.delete()
+          }
+          tmpFile = null
           promise.resolve(Uri.fromFile(destFile).toString())
         } else {
           val errBody = try { conn.errorStream?.bufferedReader()?.use { it.readText() } ?: "" } catch (_: Throwable) { "" }
           promise.reject("ERR_STORAGE_DOWNLOAD_$code", "HTTP $code: $errBody")
         }
       } catch (e: Throwable) {
+        tmpFile?.delete()
         promise.reject("ERR_STORAGE_DOWNLOAD", e.message ?: "Lỗi tải tệp từ Cloud Storage", e)
       } finally {
+        if (tmpFile != null && tmpFile!!.exists()) {
+          tmpFile!!.delete()
+        }
         conn?.disconnect()
       }
     }.start()

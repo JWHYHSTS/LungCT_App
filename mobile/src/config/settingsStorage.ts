@@ -1,11 +1,115 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Network from 'expo-network';
 import type { ThemePreference } from '../ui/theme/types';
 
 const STORAGE_KEY_THEME = '@lungct/theme_preference';
 const STORAGE_KEY_LANG = '@lungct/language_preference';
+const STORAGE_KEY_CLOUD_BACKUP_PREFIX = '@lungct/cloud_backup_pref_';
 
 export const VALID_THEME_PREFERENCES: ThemePreference[] = ['system', 'light', 'dark'];
 export const VALID_LANGUAGES: ('vi' | 'en')[] = ['vi', 'en'];
+
+export interface CloudBackupPreference {
+  /** Đã hỏi bác sĩ ít nhất 1 lần sau khi đăng nhập (bản v1.0.26 trở đi) */
+  prompted: boolean;
+  /** Công tắc "Sao lưu ảnh CT và phiếu PDF" theo từng tài khoản */
+  enabled: boolean;
+  /** Mặc định chỉ tải lên khi có Wi-Fi */
+  wifiOnly: boolean;
+  updatedAt: string;
+}
+
+export function getDefaultCloudBackupPreference(): CloudBackupPreference {
+  return {
+    prompted: false,
+    enabled: false,
+    wifiOnly: true,
+    updatedAt: '',
+  };
+}
+
+/**
+ * Đọc tùy chọn sao lưu ảnh CT & PDF lên Cloud Storage riêng theo từng tài khoản bác sĩ.
+ */
+export async function loadCloudBackupPreference(ownerId: string): Promise<CloudBackupPreference> {
+  if (!ownerId) return getDefaultCloudBackupPreference();
+  try {
+    const raw = await AsyncStorage.getItem(`${STORAGE_KEY_CLOUD_BACKUP_PREFIX}${ownerId}`);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<CloudBackupPreference>;
+      return {
+        prompted: Boolean(parsed.prompted),
+        enabled: Boolean(parsed.enabled),
+        wifiOnly: parsed.wifiOnly !== false,
+        updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : '',
+      };
+    }
+  } catch (err) {
+    console.warn('[Storage] Lỗi đọc tùy chọn sao lưu Cloud Storage:', err);
+  }
+  return getDefaultCloudBackupPreference();
+}
+
+/**
+ * Lưu tùy chọn sao lưu ảnh CT & PDF lên Cloud Storage cho một tài khoản cụ thể.
+ */
+export async function saveCloudBackupPreference(
+  ownerId: string,
+  pref: Partial<CloudBackupPreference>,
+): Promise<CloudBackupPreference> {
+  const current = await loadCloudBackupPreference(ownerId);
+  const next: CloudBackupPreference = {
+    prompted: pref.prompted !== undefined ? Boolean(pref.prompted) : current.prompted,
+    enabled: pref.enabled !== undefined ? Boolean(pref.enabled) : current.enabled,
+    wifiOnly: pref.wifiOnly !== undefined ? Boolean(pref.wifiOnly) : current.wifiOnly,
+    updatedAt: new Date().toISOString(),
+  };
+  if (ownerId) {
+    try {
+      await AsyncStorage.setItem(
+        `${STORAGE_KEY_CLOUD_BACKUP_PREFIX}${ownerId}`,
+        JSON.stringify(next),
+      );
+    } catch (err) {
+      console.warn('[Storage] Lỗi lưu tùy chọn sao lưu Cloud Storage:', err);
+    }
+  }
+  return next;
+}
+
+export interface CloudBackupUploadGate {
+  allowed: boolean;
+  reason?: 'disabled' | 'wifi_required';
+  preference: CloudBackupPreference;
+}
+
+/**
+ * Kiểm tra bác sĩ đã bật sao lưu Cloud Storage và mạng hiện tại có đáp ứng điều kiện Wi-Fi hay không.
+ */
+export async function checkCloudMediaUploadAllowed(
+  ownerId: string,
+): Promise<CloudBackupUploadGate> {
+  const preference = await loadCloudBackupPreference(ownerId);
+  if (!preference.enabled) {
+    return { allowed: false, reason: 'disabled', preference };
+  }
+  if (preference.wifiOnly) {
+    try {
+      if (typeof Network?.getNetworkStateAsync === 'function') {
+        const netState = await Network.getNetworkStateAsync();
+        const isWifi =
+          netState?.type === Network.NetworkStateType?.WIFI ||
+          String(netState?.type || '').toUpperCase() === 'WIFI';
+        if (!isWifi) {
+          return { allowed: false, reason: 'wifi_required', preference };
+        }
+      }
+    } catch {
+      // Nếu không đọc được trạng thái mạng ở môi trường test, bỏ qua lọc Wi-Fi
+    }
+  }
+  return { allowed: true, preference };
+}
 
 /**
  * Tải cài đặt theme đã lưu từ AsyncStorage.

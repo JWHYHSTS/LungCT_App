@@ -130,15 +130,18 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
     loadCase();
 
     const unsubRepo = subscribeCaseRepository(loadCase);
-    const unsubMock = subscribeDoctorStore(() => {
-      const fallback = findCaseById(caseId);
-      if (isMounted && fallback) {
-        setCurrentCase(fallback);
-        if (fallback.images && fallback.images.length > 0) {
-          setLocalImages(fallback.images);
-        }
-      }
-    });
+    const unsubMock =
+      !ownerId || ownerId === 'usr-doc-01'
+        ? subscribeDoctorStore(() => {
+            const fallback = findCaseById(caseId);
+            if (isMounted && fallback) {
+              setCurrentCase(fallback);
+              if (fallback.images && fallback.images.length > 0) {
+                setLocalImages(fallback.images);
+              }
+            }
+          })
+        : () => {};
 
     return () => {
       isMounted = false;

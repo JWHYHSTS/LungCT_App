@@ -57,6 +57,8 @@ export interface ExportedPdfResult {
   fileUri: string;
   createdAt: string;
   fileSize: string;
+  byteSize?: number;
+  sha256?: string;
   language: 'vi' | 'en';
   hasGradCam: boolean;
   hasSuspiciousOverlay?: boolean;

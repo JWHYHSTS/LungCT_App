@@ -13,7 +13,6 @@ import { auth, firestore } from './firebaseConfig';
 import { UserProfile } from '../../features/auth/context/AuthContext';
 import { AdminAuditLog } from '../../mocks/adminMocks';
 import { localStorageService } from '../storage';
-import { deletePhysicalFile } from '../storage/fileUtil';
 
 export type AccountDeletionStatus =
   | 'PENDING_REVIEW'
@@ -321,39 +320,8 @@ export async function wipeLocalDeviceDataForUser(
 ): Promise<{ deletedCases: number; deletedPatients: number }> {
   await localStorageService.initialize();
 
-  const allCases = await localStorageService.getCases(ownerId, undefined, true);
-  const allPredictions = await localStorageService.getAllPredictionsForOwner(ownerId);
-
-  // Xóa file Grad-CAM/Overlay vật lý của các kết quả thuộc ownerId
-  for (const pred of allPredictions) {
-    for (const uri of [
-      pred.camRef,
-      pred.lungMaskUri,
-      pred.suspiciousOverlayUri,
-      pred.triPanelUri,
-    ]) {
-      if (uri) {
-        try {
-          await deletePhysicalFile(uri);
-        } catch {
-          // ignore missing cache files
-        }
-      }
-    }
-  }
-
-  let deletedCases = 0;
-  for (const c of allCases) {
-    const ok = await localStorageService.hardDeleteCase(ownerId, c.caseId);
-    if (ok) deletedCases += 1;
-  }
-
-  const allPatients = await localStorageService.getPatients(ownerId, true);
-  let deletedPatients = 0;
-  for (const p of allPatients) {
-    const ok = await localStorageService.hardDeletePatient(ownerId, p.patientId);
-    if (ok) deletedPatients += 1;
-  }
+  // Chỉ xóa dữ liệu cục bộ trên thiết bị này, KHÔNG ghi tombstone và KHÔNG xóa dữ liệu đám mây.
+  const result = await localStorageService.purgeLocalOwnerDataOnly(ownerId);
 
   if (isOnline && ownerId) {
     try {
@@ -366,5 +334,5 @@ export async function wipeLocalDeviceDataForUser(
     }
   }
 
-  return { deletedCases, deletedPatients };
+  return result;
 }

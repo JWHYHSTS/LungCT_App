@@ -28,6 +28,11 @@ import {
   subscribeCaseRepository,
 } from '../../../services/storage';
 import { SCORE_FORMAT_DECISION } from '../../../config/ui-decisions';
+import {
+  loadCloudBackupPreference,
+  saveCloudBackupPreference,
+} from '../../../config/settingsStorage';
+import { SyncEngine } from '../../../services/sync';
 import { notifyLocalSystem } from '../../../services/firebase/fcmService';
 import { useAuth } from '../../auth/context/AuthContext';
 import { SyncCenterModal } from '../components/SyncCenterModal';
@@ -63,6 +68,7 @@ export const DoctorHomeScreen: React.FC<DoctorHomeScreenProps> = ({
   const [isEmpty] = useState(isEmptyInitial);
   const [isModelError] = useState(isModelErrorInitial);
   const [showSyncModal, setShowSyncModal] = useState(false);
+  const [showBackupConsentDialog, setShowBackupConsentDialog] = useState(false);
   const [isSelectPatientSheetVisible, setIsSelectPatientSheetVisible] = useState(false);
 
   const [casesList, setCasesList] = useState<MockCase[]>([]);
@@ -108,6 +114,46 @@ export const DoctorHomeScreen: React.FC<DoctorHomeScreenProps> = ({
       unsubCaseRepo();
     };
   }, [ownerId]);
+
+  React.useEffect(() => {
+    let isMounted = true;
+    if (!ownerId || ownerId === 'usr-doc-01' || user?.role !== 'doctor' || user?.status !== 'active') {
+      return;
+    }
+    loadCloudBackupPreference(ownerId)
+      .then((pref) => {
+        if (isMounted && !pref.prompted) {
+          setShowBackupConsentDialog(true);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      isMounted = false;
+    };
+  }, [ownerId, user?.role, user?.status]);
+
+  const handleEnableCloudBackupConsent = async () => {
+    setShowBackupConsentDialog(false);
+    if (!ownerId) return;
+    await saveCloudBackupPreference(ownerId, {
+      prompted: true,
+      enabled: true,
+      wifiOnly: true,
+    });
+    if (isOnline) {
+      SyncEngine.syncAll(ownerId, true).catch(() => {});
+    }
+  };
+
+  const handleDeclineCloudBackupConsent = async () => {
+    setShowBackupConsentDialog(false);
+    if (!ownerId) return;
+    await saveCloudBackupPreference(ownerId, {
+      prompted: true,
+      enabled: false,
+      wifiOnly: true,
+    });
+  };
 
   const [dialogNotice, setDialogNotice] = useState<{
     visible: boolean;
@@ -452,6 +498,20 @@ export const DoctorHomeScreen: React.FC<DoctorHomeScreenProps> = ({
         confirmLabel={t('common.understood', 'Đã hiểu')}
         onConfirm={closeNotice}
         onCancel={closeNotice}
+      />
+
+      <Dialog
+        visible={showBackupConsentDialog}
+        type="default"
+        title={t('cloud_backup.consent_title', 'Bật sao lưu ảnh CT và phiếu PDF?')}
+        body={t(
+          'cloud_backup.consent_body',
+          'Ảnh CT và phiếu PDF của bạn có thể được sao lưu riêng theo tài khoản trên Firebase Cloud Storage để khôi phục khi đổi thiết bị. AI vẫn chạy 100% trên điện thoại. Mặc định chỉ tải lên khi có Wi-Fi và bạn có thể tắt bất cứ lúc nào trong mục Tôi.',
+        )}
+        confirmLabel={t('cloud_backup.consent_enable_btn', 'Bật sao lưu (chỉ Wi-Fi)')}
+        cancelLabel={t('cloud_backup.consent_later_btn', 'Để sau')}
+        onConfirm={handleEnableCloudBackupConsent}
+        onCancel={handleDeclineCloudBackupConsent}
       />
 
       <SyncCenterModal

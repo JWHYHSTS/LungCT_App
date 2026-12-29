@@ -14,6 +14,7 @@
  */
 
 import { localStorageService } from './index';
+import { getLocalFileMetadata } from './fileUtil';
 import {
   CaseEntity,
   PatientEntity,
@@ -466,6 +467,16 @@ export class CaseRepository {
     const existingImages = await localStorageService.getImagesByCaseId(ownerId, caseId);
     const orderIndex = existingImages.length + 1;
 
+    let resolvedByteSize = typeof imageData.byteSize === 'number' ? imageData.byteSize : 0;
+    let resolvedSha256 = imageData.sha256 || '';
+    if ((!resolvedSha256 || resolvedByteSize <= 0) && imageData.localFileRef) {
+      const meta = await getLocalFileMetadata(imageData.localFileRef);
+      if (meta.exists) {
+        if (resolvedByteSize <= 0) resolvedByteSize = meta.byteSize;
+        if (!resolvedSha256) resolvedSha256 = meta.sha256;
+      }
+    }
+
     const saved = await localStorageService.saveCTImage(ownerId, {
       caseId,
       ownerId,
@@ -475,9 +486,8 @@ export class CaseRepository {
       mimeType: imageData.mimeType,
       width: imageData.width || 512,
       height: imageData.height || 512,
-      byteSize: imageData.byteSize || 1024,
-      sha256:
-        imageData.sha256 || 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+      byteSize: resolvedByteSize,
+      sha256: resolvedSha256,
       localFileRef: imageData.localFileRef,
       originalFileName: imageData.originalFileName,
       state: 'ACTIVE',
@@ -725,6 +735,8 @@ export class CaseRepository {
       fileUri: string;
       createdAt: string;
       fileSize: string;
+      byteSize?: number;
+      sha256?: string;
       language: 'vi' | 'en';
       hasGradCam: boolean;
     },
@@ -739,6 +751,8 @@ export class CaseRepository {
       fileUri: pdf.fileUri,
       createdAt: pdf.createdAt,
       fileSize: pdf.fileSize,
+      byteSize: pdf.byteSize,
+      sha256: pdf.sha256,
       language: pdf.language,
       hasGradCam: pdf.hasGradCam,
       version,
@@ -767,6 +781,7 @@ export class CaseRepository {
     pdfId: string,
     cloudStoragePath: string,
     backedUpAt: string,
+    metadata?: { byteSize?: number; sha256?: string },
   ): Promise<boolean> {
     await this.ensureReady(ownerId);
     return await localStorageService.markExportedPdfCloudBackedUp(
@@ -774,6 +789,7 @@ export class CaseRepository {
       pdfId,
       cloudStoragePath,
       backedUpAt,
+      metadata,
     );
   }
 

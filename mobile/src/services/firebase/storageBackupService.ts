@@ -1,12 +1,18 @@
 import { NativeModules } from 'react-native';
-import { deleteObject, getBytes, ref, uploadBytes } from 'firebase/storage';
+import { deleteObject, getBytes, getMetadata, ref, uploadBytes } from 'firebase/storage';
 import { auth, firebaseStorage } from './firebaseConfig';
-import { readFileAsBase64, writeBase64ToLocalFile } from '../storage/fileUtil';
+import {
+  getLocalFileMetadata,
+  readFileAsBase64,
+  writeBase64ToLocalFile,
+} from '../storage/fileUtil';
 import type { CTImageEntity, ExportedPdfEntity } from '../storage/types';
 
 export const FIREBASE_STORAGE_BUCKET = 'lungct1.firebasestorage.app';
 export const MAX_CT_IMAGE_BACKUP_BYTES = 20 * 1024 * 1024;
 export const MAX_PDF_BACKUP_BYTES = 25 * 1024 * 1024;
+export const EMPTY_STRING_SHA256 =
+  'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
 
 interface NativeStorageBridge {
   uploadFileToFirebaseStorage?: (
@@ -15,13 +21,20 @@ interface NativeStorageBridge {
     objectPath: string,
     contentType: string,
     idToken: string,
-  ) => Promise<{ status: number; byteSize: number; objectPath: string }>;
+  ) => Promise<{ status: number; byteSize: number; sha256?: string; objectPath: string }>;
+  getFirebaseStorageObjectMetadata?: (
+    bucket: string,
+    objectPath: string,
+    idToken: string,
+  ) => Promise<{ exists: boolean; byteSize: number; contentType?: string; md5Hash?: string }>;
   downloadFileFromFirebaseStorage?: (
     bucket: string,
     objectPath: string,
     subDir: string,
     fileName: string,
     idToken: string,
+    expectedSha256: string,
+    expectedByteSize: number,
   ) => Promise<string>;
   deleteFileFromFirebaseStorage?: (
     bucket: string,
@@ -32,7 +45,8 @@ interface NativeStorageBridge {
 
 function getNativeStorageBridge(): NativeStorageBridge | undefined {
   return (NativeModules.LungCtPipelineModule || NativeModules.LungCtPipeline) as
-    NativeStorageBridge | undefined;
+    | NativeStorageBridge
+    | undefined;
 }
 
 const B64_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
@@ -99,6 +113,22 @@ export function uint8ArrayToBase64(bytes: Uint8Array): string {
   return chunks.join('');
 }
 
+function computeSha256HexSync(bytes: Uint8Array): string {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const crypto = require('crypto');
+    return crypto.createHash('sha256').update(bytes).digest('hex');
+  } catch {
+    return '';
+  }
+}
+
+export function isValidNonEmptySha256(hash?: string | null): boolean {
+  if (!hash) return false;
+  const clean = hash.trim().toLowerCase();
+  return /^[0-9a-f]{64}$/.test(clean) && clean !== EMPTY_STRING_SHA256;
+}
+
 function sanitizePathSegment(value: string): string {
   return value.replace(/[^a-zA-Z0-9._-]/g, '_');
 }
@@ -121,7 +151,14 @@ export interface CloudBackupUploadResult {
   success: boolean;
   cloudStoragePath?: string;
   byteSize?: number;
+  sha256?: string;
+  alreadyExists?: boolean;
   error?: string;
+}
+
+export interface CloudBackupRestoreOptions {
+  expectedSha256?: string;
+  expectedByteSize?: number;
 }
 
 export interface CloudBackupRestoreResult {
@@ -142,11 +179,57 @@ async function getCurrentFirebaseIdToken(): Promise<string | null> {
   }
 }
 
+function isLikelyPermissionOrNoOverwriteError(err: unknown): boolean {
+  const code = (err as { code?: string })?.code || '';
+  const msg = err instanceof Error ? err.message : String(err);
+  return (
+    code === 'storage/unauthorized' ||
+    msg.includes('HTTP 403') ||
+    msg.includes('HTTP 412') ||
+    msg.toLowerCase().includes('permission denied')
+  );
+}
+
+/**
+ * Kiểm tra đối tượng đã tồn tại sẵn trên Cloud Storage hay chưa (xử lý khi rules chặn ghi đè
+ * đối với tệp đã tải lên thành công ở phiên trước nhưng app chưa kịp lưu trạng thái).
+ */
+async function verifyAlreadyUploadedObject(
+  storagePath: string,
+  expectedLocalByteSize: number,
+  idToken?: string | null,
+): Promise<{ exists: boolean; byteSize: number }> {
+  try {
+    const nativeBridge = getNativeStorageBridge();
+    if (nativeBridge?.getFirebaseStorageObjectMetadata && idToken) {
+      const meta = await nativeBridge.getFirebaseStorageObjectMetadata(
+        FIREBASE_STORAGE_BUCKET,
+        storagePath,
+        idToken,
+      );
+      if (meta?.exists && meta.byteSize > 0) {
+        if (expectedLocalByteSize <= 0 || Math.round(meta.byteSize) === expectedLocalByteSize) {
+          return { exists: true, byteSize: Math.round(meta.byteSize) };
+        }
+      }
+      return { exists: false, byteSize: 0 };
+    }
+
+    const storageRef = ref(firebaseStorage, storagePath);
+    const meta = await getMetadata(storageRef);
+    const remoteSize = typeof meta?.size === 'number' ? meta.size : 0;
+    if (remoteSize > 0 && (expectedLocalByteSize <= 0 || remoteSize === expectedLocalByteSize)) {
+      return { exists: true, byteSize: remoteSize };
+    }
+  } catch {
+    // 404 hoặc bị khóa tài khoản (403 khi đọc metadata) -> coi như không hợp lệ
+  }
+  return { exists: false, byteSize: 0 };
+}
+
 /**
  * Sao lưu tệp ảnh CT lát cắt 2D lên Firebase Cloud Storage của chính bác sĩ sở hữu.
- * - Trên Android thật: sử dụng native streaming (HttpURLConnection + Firebase ID Token)
- *   để tránh giới hạn Blob/ArrayBuffer của Hermes và tối ưu RAM.
- * - Chỉ phục vụ sao lưu hồ sơ khi trực tuyến; AI & Grad-CAM vẫn 100% On-Device.
+ * Không gửi originalFileName lên customMetadata để tránh rò rỉ PHI.
  */
 export async function uploadCTImageBackup(
   ownerId: string,
@@ -163,14 +246,31 @@ export async function uploadCTImageBackup(
     image.cloudStoragePath ||
     buildImageStoragePath(ownerId, image.caseId, image.imageId, image.mimeType);
 
+  let localByteSize = image.byteSize || 0;
+  let localSha256 = isValidNonEmptySha256(image.sha256) ? image.sha256 : '';
+  let cachedIdToken: string | null = null;
+
   try {
     const nativeBridge = getNativeStorageBridge();
     if (nativeBridge?.uploadFileToFirebaseStorage) {
-      const idToken = await getCurrentFirebaseIdToken();
-      if (!idToken) {
+      cachedIdToken = await getCurrentFirebaseIdToken();
+      if (!cachedIdToken) {
         return {
           success: false,
           error: 'Phiên xác thực Firebase chưa sẵn sàng để sao lưu lên Cloud Storage.',
+        };
+      }
+      if (localByteSize <= 0 || !localSha256) {
+        const meta = await getLocalFileMetadata(image.localFileRef);
+        if (meta.exists) {
+          localByteSize = meta.byteSize;
+          localSha256 = meta.sha256;
+        }
+      }
+      if (localByteSize > MAX_CT_IMAGE_BACKUP_BYTES) {
+        return {
+          success: false,
+          error: 'Dung lượng ảnh CT vượt quá giới hạn 20 MB của Cloud Storage.',
         };
       }
       const res = await nativeBridge.uploadFileToFirebaseStorage(
@@ -178,12 +278,13 @@ export async function uploadCTImageBackup(
         FIREBASE_STORAGE_BUCKET,
         storagePath,
         image.mimeType,
-        idToken,
+        cachedIdToken,
       );
       return {
         success: true,
         cloudStoragePath: storagePath,
-        byteSize: Math.round(res?.byteSize || image.byteSize || 0),
+        byteSize: Math.round(res?.byteSize || localByteSize),
+        sha256: res?.sha256 || localSha256 || undefined,
       };
     }
 
@@ -203,6 +304,9 @@ export async function uploadCTImageBackup(
       };
     }
 
+    localByteSize = bytes.byteLength;
+    localSha256 = computeSha256HexSync(bytes) || localSha256;
+
     const storageRef = ref(firebaseStorage, storagePath);
     await uploadBytes(storageRef, bytes, {
       contentType: image.mimeType,
@@ -210,8 +314,7 @@ export async function uploadCTImageBackup(
         ownerId,
         caseId: image.caseId,
         imageId: image.imageId,
-        sha256: image.sha256 || '',
-        originalFileName: image.originalFileName || '',
+        sha256: localSha256,
       },
     });
 
@@ -219,11 +322,30 @@ export async function uploadCTImageBackup(
       success: true,
       cloudStoragePath: storagePath,
       byteSize: bytes.byteLength,
+      sha256: localSha256 || undefined,
     };
   } catch (err: unknown) {
+    // Xử lý an toàn lỗi 403 do rules chặn ghi đè khi tệp đã tải lên ở phiên trước
+    if (isLikelyPermissionOrNoOverwriteError(err)) {
+      const existing = await verifyAlreadyUploadedObject(
+        storagePath,
+        localByteSize,
+        cachedIdToken,
+      );
+      if (existing.exists) {
+        return {
+          success: true,
+          cloudStoragePath: storagePath,
+          byteSize: existing.byteSize || localByteSize,
+          sha256: localSha256 || undefined,
+          alreadyExists: true,
+        };
+      }
+    }
+
     const msg = err instanceof Error ? err.message : String(err);
     const friendly = msg.includes('HTTP 403')
-      ? 'Chưa được cấp quyền ghi Cloud Storage (403). Vui lòng Publish storage.rules trên Firebase Console.'
+      ? 'Không có quyền ghi Cloud Storage (403). Kiểm tra trạng thái tài khoản hoặc storage.rules.'
       : `Lỗi sao lưu ảnh CT lên Cloud Storage: ${msg}`;
     return { success: false, error: friendly };
   }
@@ -246,14 +368,31 @@ export async function uploadPdfReportBackup(
   const storagePath =
     report.cloudStoragePath || buildPdfStoragePath(ownerId, report.caseId, report.id);
 
+  let localByteSize = report.byteSize || 0;
+  let localSha256 = isValidNonEmptySha256(report.sha256) ? report.sha256! : '';
+  let cachedIdToken: string | null = null;
+
   try {
     const nativeBridge = getNativeStorageBridge();
     if (nativeBridge?.uploadFileToFirebaseStorage) {
-      const idToken = await getCurrentFirebaseIdToken();
-      if (!idToken) {
+      cachedIdToken = await getCurrentFirebaseIdToken();
+      if (!cachedIdToken) {
         return {
           success: false,
           error: 'Phiên xác thực Firebase chưa sẵn sàng để sao lưu báo cáo PDF.',
+        };
+      }
+      if (localByteSize <= 0 || !localSha256) {
+        const meta = await getLocalFileMetadata(report.fileUri);
+        if (meta.exists) {
+          localByteSize = meta.byteSize;
+          localSha256 = meta.sha256;
+        }
+      }
+      if (localByteSize > MAX_PDF_BACKUP_BYTES) {
+        return {
+          success: false,
+          error: 'Dung lượng tệp PDF vượt quá giới hạn 25 MB của Cloud Storage.',
         };
       }
       const res = await nativeBridge.uploadFileToFirebaseStorage(
@@ -261,12 +400,13 @@ export async function uploadPdfReportBackup(
         FIREBASE_STORAGE_BUCKET,
         storagePath,
         'application/pdf',
-        idToken,
+        cachedIdToken,
       );
       return {
         success: true,
         cloudStoragePath: storagePath,
-        byteSize: Math.round(res?.byteSize || 0),
+        byteSize: Math.round(res?.byteSize || localByteSize),
+        sha256: res?.sha256 || localSha256 || undefined,
       };
     }
 
@@ -285,6 +425,9 @@ export async function uploadPdfReportBackup(
       };
     }
 
+    localByteSize = bytes.byteLength;
+    localSha256 = computeSha256HexSync(bytes) || localSha256;
+
     const storageRef = ref(firebaseStorage, storagePath);
     await uploadBytes(storageRef, bytes, {
       contentType: 'application/pdf',
@@ -292,8 +435,8 @@ export async function uploadPdfReportBackup(
         ownerId,
         caseId: report.caseId,
         pdfId: report.id,
-        fileName: report.fileName,
         language: report.language,
+        sha256: localSha256,
       },
     });
 
@@ -301,11 +444,29 @@ export async function uploadPdfReportBackup(
       success: true,
       cloudStoragePath: storagePath,
       byteSize: bytes.byteLength,
+      sha256: localSha256 || undefined,
     };
   } catch (err: unknown) {
+    if (isLikelyPermissionOrNoOverwriteError(err)) {
+      const existing = await verifyAlreadyUploadedObject(
+        storagePath,
+        localByteSize,
+        cachedIdToken,
+      );
+      if (existing.exists) {
+        return {
+          success: true,
+          cloudStoragePath: storagePath,
+          byteSize: existing.byteSize || localByteSize,
+          sha256: localSha256 || undefined,
+          alreadyExists: true,
+        };
+      }
+    }
+
     const msg = err instanceof Error ? err.message : String(err);
     const friendly = msg.includes('HTTP 403')
-      ? 'Chưa được cấp quyền ghi Cloud Storage (403). Vui lòng Publish storage.rules trên Firebase Console.'
+      ? 'Không có quyền ghi Cloud Storage (403). Kiểm tra trạng thái tài khoản hoặc storage.rules.'
       : `Lỗi sao lưu báo cáo PDF lên Cloud Storage: ${msg}`;
     return { success: false, error: friendly };
   }
@@ -313,15 +474,25 @@ export async function uploadPdfReportBackup(
 
 /**
  * Tải khôi phục tệp ảnh CT hoặc PDF từ Firebase Cloud Storage về vùng sandbox cục bộ của ứng dụng.
+ * Đối chiếu toàn vẹn bằng SHA-256 (hoặc byteSize với bản sao lưu cũ) trước khi chấp nhận tệp.
  */
 export async function restoreFileFromCloudBackup(
   cloudStoragePath: string,
   subDir: 'restored_ct_images' | 'dicom_reports',
   targetFileName: string,
+  options?: CloudBackupRestoreOptions,
 ): Promise<CloudBackupRestoreResult> {
   if (!cloudStoragePath || !targetFileName) {
     return { success: false, error: 'Thiếu đường dẫn Cloud Storage hoặc tên tệp đích.' };
   }
+
+  const expectedSha256 = isValidNonEmptySha256(options?.expectedSha256)
+    ? options!.expectedSha256!.trim().toLowerCase()
+    : '';
+  const expectedByteSize =
+    typeof options?.expectedByteSize === 'number' && options.expectedByteSize > 0
+      ? Math.round(options.expectedByteSize)
+      : 0;
 
   try {
     const nativeBridge = getNativeStorageBridge();
@@ -336,6 +507,8 @@ export async function restoreFileFromCloudBackup(
         subDir,
         targetFileName,
         idToken,
+        expectedSha256,
+        expectedByteSize,
       );
       return { success: true, localUri };
     }
@@ -345,6 +518,22 @@ export async function restoreFileFromCloudBackup(
     const bytes = new Uint8Array(arrayBuffer);
     if (bytes.byteLength === 0) {
       return { success: false, error: 'Tệp tải về từ Cloud Storage bị rỗng.' };
+    }
+
+    // Đối chiếu toàn vẹn trước khi ghi xuống tệp đích
+    if (expectedSha256) {
+      const actualSha256 = computeSha256HexSync(bytes);
+      if (actualSha256 && actualSha256 !== expectedSha256) {
+        return {
+          success: false,
+          error: 'Mã băm SHA-256 của tệp khôi phục không khớp dữ liệu gốc.',
+        };
+      }
+    } else if (expectedByteSize > 0 && bytes.byteLength !== expectedByteSize) {
+      return {
+        success: false,
+        error: `Dung lượng tệp khôi phục không khớp (${bytes.byteLength} != ${expectedByteSize} bytes).`,
+      };
     }
 
     const base64 = uint8ArrayToBase64(bytes);

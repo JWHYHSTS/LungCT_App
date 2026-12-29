@@ -15,7 +15,9 @@ import {
   TopBar,
 } from '../../../ui/components';
 import { findCaseById, type MockCase } from '../../../mocks';
-import { CaseRepository } from '../../../services/storage';
+import { CaseRepository, localStorageService } from '../../../services/storage';
+import { SyncEngine } from '../../../services/sync';
+import { checkCloudMediaUploadAllowed } from '../../../config/settingsStorage';
 import { deletePhysicalFile } from '../../../services/storage/fileUtil';
 import {
   deleteCloudBackupFile,
@@ -123,8 +125,20 @@ export const ExportPdfScreen: React.FC<ExportPdfScreenProps> = ({ caseId, onBack
         selectedPdfToDelete.id,
       );
       const pathToRemove = deletedCloudPath || selectedPdfToDelete.cloudStoragePath;
-      if (isOnline && pathToRemove) {
-        await deleteCloudBackupFile(pathToRemove);
+      if (pathToRemove) {
+        await localStorageService.enqueueCloudStorageDelete(ownerId, pathToRemove);
+        if (isOnline) {
+          const delRes = await deleteCloudBackupFile(pathToRemove);
+          if (delRes.success) {
+            await localStorageService.removeCloudStorageDelete(ownerId, pathToRemove);
+          } else if (delRes.error) {
+            await localStorageService.recordCloudStorageDeleteFailure(
+              ownerId,
+              pathToRemove,
+              delRes.error,
+            );
+          }
+        }
       }
     } catch (delErr) {
       console.warn('[ExportPdfScreen] Lỗi xóa bản ghi PDF trong repository:', delErr);
@@ -265,23 +279,29 @@ export const ExportPdfScreen: React.FC<ExportPdfScreenProps> = ({ caseId, onBack
           generated,
           pdfVersion,
         );
-        // Nếu trực tuyến và là tài khoản thật, tự động sao lưu tệp PDF lên Firebase Cloud Storage (Blaze)
+        // Chỉ tải lên Cloud Storage khi bác sĩ đã bật sao lưu và đáp ứng điều kiện Wi-Fi
         if (isOnline && ownerId && ownerId !== 'usr-doc-01') {
-          const backupRes = await uploadPdfReportBackup(ownerId, persisted);
-          if (backupRes.success && backupRes.cloudStoragePath) {
-            const backedUpAt = new Date().toISOString();
-            await CaseRepository.markExportedPdfCloudBackedUp(
-              ownerId,
-              persisted.id,
-              backupRes.cloudStoragePath,
-              backedUpAt,
-            );
-            savedItem = {
-              ...savedItem,
-              cloudStoragePath: backupRes.cloudStoragePath,
-              cloudBackupState: 'synced',
-              cloudBackedUpAt: backedUpAt,
-            };
+          const uploadGate = await checkCloudMediaUploadAllowed(ownerId);
+          if (uploadGate.allowed) {
+            const backupRes = await uploadPdfReportBackup(ownerId, persisted);
+            if (backupRes.success && backupRes.cloudStoragePath) {
+              const backedUpAt = new Date().toISOString();
+              await CaseRepository.markExportedPdfCloudBackedUp(
+                ownerId,
+                persisted.id,
+                backupRes.cloudStoragePath,
+                backedUpAt,
+                { byteSize: backupRes.byteSize, sha256: backupRes.sha256 },
+              );
+              savedItem = {
+                ...savedItem,
+                cloudStoragePath: backupRes.cloudStoragePath,
+                cloudBackupState: 'synced',
+                cloudBackedUpAt: backedUpAt,
+              };
+              // Đẩy ngay metadata cloudReports mới lên Firestore để máy thứ hai thấy được phiếu PDF vừa tạo
+              SyncEngine.syncAll(ownerId, true).catch(() => {});
+            }
           }
         }
       } catch (saveErr) {

@@ -6,6 +6,8 @@ export interface PendingSyncStats {
   pendingDeletes?: number;
   pendingFeedbacks?: number;
   pendingMediaBackups?: number;
+  mediaBackupEnabled?: boolean;
+  mediaBackupWifiOnly?: boolean;
   totalPending: number;
 }
 
@@ -21,6 +23,7 @@ export interface SyncSummary {
   uploadedPdfs?: number;
   restoredFiles?: number;
   deletedRemoteCount?: number;
+  mediaBackupSkippedReason?: 'disabled' | 'wifi_required';
   conflicts: number;
   errors: string[];
   syncedAt: string;

@@ -21,6 +21,7 @@ import {
   subscribeFcmEvents,
 } from '../../../services/firebase/fcmService';
 import { CryptoVault } from '../../../services/storage/cryptoVault';
+import { localStorageService } from '../../../services/storage';
 import { resetDoctorStore } from '../../../mocks/doctorMocks';
 
 export type UserRole = 'doctor' | 'admin';
@@ -146,7 +147,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (totalPushed > 0) {
             notifyLocalSystem(
               'LungCT — Đồng bộ hoàn tất',
-              `Đã đồng bộ an toàn ${summary.pushedPatients} bệnh nhân và ${summary.pushedCases} ca khám lên Cloud Firestore.`,
+              `Đã đồng bộ an toàn ${summary.pushedPatients} bệnh nhân và ${summary.pushedCases} ca khám lên đám mây.`,
             ).catch(() => {});
           }
         })
@@ -206,6 +207,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setUser(activeProfile);
             void saveCachedProfile(activeProfile);
             return;
+          }
+          if (status === 'locked') {
+            // AUTH-08: Khi tài khoản bị khóa, dọn hồ sơ đã đồng bộ nhưng giữ nguyên ca nháp chưa đồng bộ
+            try {
+              await localStorageService.initialize();
+              await localStorageService.purgeSyncedDataOnAccountLocked(fbUser.uid);
+            } catch {
+              // Không chặn bước đăng xuất nếu storage cục bộ chưa sẵn sàng
+            }
           }
         }
         // Nếu chưa được duyệt hoặc bị khóa, không duy trì phiên hoạt động

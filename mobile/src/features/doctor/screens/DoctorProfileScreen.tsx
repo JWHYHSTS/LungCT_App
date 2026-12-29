@@ -2,7 +2,22 @@ import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../../ui/theme';
-import { AppText, Button, Dialog, ListRow, StatusBadge, TopBar } from '../../../ui/components';
+import {
+  AppText,
+  Button,
+  Dialog,
+  Divider,
+  ListRow,
+  StatusBadge,
+  Toggle,
+  TopBar,
+} from '../../../ui/components';
+import {
+  getDefaultCloudBackupPreference,
+  loadCloudBackupPreference,
+  saveCloudBackupPreference,
+  type CloudBackupPreference,
+} from '../../../config/settingsStorage';
 import { Icon } from '../../../ui/icons';
 import { useAuth } from '../../auth/context/AuthContext';
 import { SyncEngine } from '../../../services/sync';
@@ -49,6 +64,45 @@ export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({
   const [showSyncModal, setShowSyncModal] = useState(false);
   const [showEditProfileModal, setShowEditProfileModal] = useState(false);
   const [pendingCount, setPendingCount] = useState<number>(0);
+  const [backupPref, setBackupPref] = useState<CloudBackupPreference>(() =>
+    getDefaultCloudBackupPreference(),
+  );
+
+  useEffect(() => {
+    let isMounted = true;
+    if (!ownerId) return;
+    loadCloudBackupPreference(ownerId)
+      .then((pref) => {
+        if (isMounted) setBackupPref(pref);
+      })
+      .catch(() => {});
+    return () => {
+      isMounted = false;
+    };
+  }, [ownerId]);
+
+  const handleToggleBackupEnabled = async (nextEnabled: boolean) => {
+    if (!ownerId) return;
+    const saved = await saveCloudBackupPreference(ownerId, {
+      prompted: true,
+      enabled: nextEnabled,
+    });
+    setBackupPref(saved);
+    if (nextEnabled && isOnline) {
+      SyncEngine.syncAll(ownerId, true).catch(() => {});
+    }
+    const stats = await SyncEngine.getPendingStats(ownerId);
+    setPendingCount(stats.totalPending);
+  };
+
+  const handleToggleBackupWifiOnly = async (nextWifiOnly: boolean) => {
+    if (!ownerId) return;
+    const saved = await saveCloudBackupPreference(ownerId, {
+      prompted: true,
+      wifiOnly: nextWifiOnly,
+    });
+    setBackupPref(saved);
+  };
 
   useEffect(() => {
     let isMounted = true;
@@ -239,6 +293,77 @@ export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({
             style={{ marginBottom: spacing.xs }}
           />
 
+          {/* Công tắc sao lưu ảnh CT và phiếu PDF theo từng tài khoản (Lỗi 6) */}
+          {user?.role === 'doctor' && (
+            <View
+              style={[
+                styles.backupCard,
+                {
+                  backgroundColor: colors.bg.surface,
+                  borderColor: colors.border.default,
+                  marginBottom: spacing.xs,
+                },
+              ]}
+            >
+              <View style={styles.backupRow}>
+                <View style={styles.backupTextCol}>
+                  <AppText variant="labelL" color={colors.text.primary}>
+                    {t('cloud_backup.toggle_title', 'Sao lưu ảnh CT và phiếu PDF')}
+                  </AppText>
+                  <AppText
+                    variant="caption"
+                    color={colors.text.secondary}
+                    style={{ marginTop: 2 }}
+                  >
+                    {backupPref.enabled
+                      ? t(
+                          'cloud_backup.toggle_sub_on',
+                          'Đang bật sao lưu riêng theo tài khoản để khôi phục khi đổi máy.',
+                        )
+                      : t(
+                          'cloud_backup.toggle_sub_off',
+                          'Đang tắt — ngừng tải tệp mới lên Cloud Storage, không xóa tệp đã sao lưu trước đó.',
+                        )}
+                  </AppText>
+                </View>
+                <Toggle
+                  value={backupPref.enabled}
+                  onValueChange={handleToggleBackupEnabled}
+                  accessibilityLabel={t(
+                    'cloud_backup.toggle_title',
+                    'Sao lưu ảnh CT và phiếu PDF',
+                  )}
+                />
+              </View>
+              {backupPref.enabled && (
+                <>
+                  <Divider style={{ marginVertical: spacing.xs }} />
+                  <View style={styles.backupRow}>
+                    <View style={styles.backupTextCol}>
+                      <AppText variant="bodyM" color={colors.text.primary}>
+                        {t('cloud_backup.wifi_only_title', 'Chỉ tải lên khi có Wi-Fi')}
+                      </AppText>
+                      <AppText variant="caption" color={colors.text.secondary}>
+                        {t(
+                          'cloud_backup.wifi_only_sub',
+                          'Tránh dùng dữ liệu di động 4G/5G khi sao lưu ảnh CT.',
+                        )}
+                      </AppText>
+                    </View>
+                    <Toggle
+                      value={backupPref.wifiOnly}
+                      onValueChange={handleToggleBackupWifiOnly}
+                      accessibilityLabel={t(
+                        'cloud_backup.wifi_only_title',
+                        'Chỉ tải lên khi có Wi-Fi',
+                      )}
+                    />
+                  </View>
+                </>
+              )}
+            </View>
+          )}
+
           <ListRow
             title={t('navigation.sync_center', 'Trung tâm đồng bộ')}
             subtitle={
@@ -424,6 +549,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+  },
+  backupCard: {
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  backupRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  backupTextCol: {
+    flex: 1,
   },
   statusBadgeWrapper: {
     alignSelf: 'flex-start',

@@ -81,7 +81,7 @@ export const AppInfoAiScreen: React.FC<AppInfoAiScreenProps> = ({ onBack }) => {
 
           {renderInfoRow(
             t('app_info_ai.app_version_label', 'Ứng dụng'),
-            'LungCT Android v1.0.25 (Build 26)',
+            'LungCT Android v1.0.26 (Build 27)',
           )}
           {renderInfoRow(
             t('app_info_ai.model_name_label', 'Mô hình AI'),

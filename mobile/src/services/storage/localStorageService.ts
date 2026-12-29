@@ -35,6 +35,7 @@ import {
   ExportedPdfEntity,
   SliceAnnotationEntity,
   DeletedTombstoneEntity,
+  PendingCloudDeleteEntity,
   AIFeedbackEntity,
 } from './types';
 import { CryptoVault } from './cryptoVault';
@@ -56,6 +57,7 @@ export class EncryptedLocalStorageService implements ILocalStorageAdapter {
       reports: `${prefix}/reports`,
       annotations: `${prefix}/annotations`,
       tombstones: `${prefix}/tombstones`,
+      cloudDeleteQueue: `${prefix}/cloud_delete_queue`,
       feedbacks: `${prefix}/feedbacks`,
     };
   }
@@ -605,8 +607,19 @@ export class EncryptedLocalStorageService implements ILocalStorageAdapter {
     const cases = await this.getCases(ownerId, undefined, true);
 
     const now = new Date();
-    const caseIndex = cases.length + 1;
-    const caseCode = `CA-${now.getFullYear()}-${String(caseIndex).padStart(6, '0')}`;
+    const year = now.getFullYear();
+    const yearPrefixRegex = new RegExp(`^CA-${year}-(\\d+)$`);
+    let maxSeq = 0;
+    for (const existing of cases) {
+      const m = existing.caseCode?.match(yearPrefixRegex);
+      if (m) {
+        const seq = parseInt(m[1], 10);
+        if (Number.isFinite(seq) && seq > maxSeq) {
+          maxSeq = seq;
+        }
+      }
+    }
+    const caseCode = `CA-${year}-${String(maxSeq + 1).padStart(6, '0')}`;
 
     const newCase: CaseEntity = {
       caseId: `case_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
@@ -862,6 +875,7 @@ export class EncryptedLocalStorageService implements ILocalStorageAdapter {
     imageId: string,
     cloudStoragePath: string,
     backedUpAt: string,
+    metadata?: { byteSize?: number; sha256?: string },
   ): Promise<boolean> {
     const keys = this.getKeys(ownerId);
     const all = await this.readEncryptedTable<CTImageEntity>(ownerId, keys.images);
@@ -870,6 +884,12 @@ export class EncryptedLocalStorageService implements ILocalStorageAdapter {
     target.cloudStoragePath = cloudStoragePath;
     target.cloudBackupState = 'synced';
     target.cloudBackedUpAt = backedUpAt;
+    if (metadata?.byteSize && metadata.byteSize > 0) {
+      target.byteSize = metadata.byteSize;
+    }
+    if (metadata?.sha256) {
+      target.sha256 = metadata.sha256;
+    }
     await this.writeEncryptedTable(ownerId, keys.images, all);
     return true;
   }
@@ -921,6 +941,11 @@ export class EncryptedLocalStorageService implements ILocalStorageAdapter {
       await deletePhysicalFile(img.localFileRef);
     }
 
+    // Nếu ảnh đã sao lưu lên Cloud Storage, đưa vào hàng đợi xóa bền vững (kể cả khi đang offline)
+    if (img.cloudStoragePath) {
+      await this.enqueueCloudStorageDelete(ownerId, img.cloudStoragePath);
+    }
+
     // Đánh dấu kết quả AI của ảnh này sang SUPERSEDED
     const preds = await this.readEncryptedTable<AIPredictionResultEntity>(
       ownerId,
@@ -937,10 +962,18 @@ export class EncryptedLocalStorageService implements ILocalStorageAdapter {
       await this.writeEncryptedTable(ownerId, keys.predictions, preds);
     }
 
-    // Cập nhật lại ca bệnh liên kết
+    // Cập nhật lại ca bệnh liên kết và ghi nhận imageId thực sự đã bị bác sĩ xóa
     const cases = await this.getCases(ownerId, undefined, true);
     const targetCase = cases.find((c) => c.caseId === img.caseId);
     if (targetCase) {
+      const removed = new Set(targetCase.removedImageIds || []);
+      removed.add(imageId);
+      targetCase.removedImageIds = Array.from(removed);
+      if (Array.isArray(targetCase.remoteCloudImages)) {
+        targetCase.remoteCloudImages = targetCase.remoteCloudImages.filter(
+          (ci) => ci.imageId !== imageId,
+        );
+      }
       targetCase.revision += 1;
       targetCase.syncState = 'pending';
       targetCase.updatedAt = new Date().toISOString();
@@ -1043,6 +1076,7 @@ export class EncryptedLocalStorageService implements ILocalStorageAdapter {
     pdfId: string,
     cloudStoragePath: string,
     backedUpAt: string,
+    metadata?: { byteSize?: number; sha256?: string },
   ): Promise<boolean> {
     const keys = this.getKeys(ownerId);
     const all = await this.readEncryptedTable<ExportedPdfEntity>(ownerId, keys.reports);
@@ -1051,7 +1085,25 @@ export class EncryptedLocalStorageService implements ILocalStorageAdapter {
     target.cloudStoragePath = cloudStoragePath;
     target.cloudBackupState = 'synced';
     target.cloudBackedUpAt = backedUpAt;
+    if (metadata?.byteSize && metadata.byteSize > 0) {
+      target.byteSize = metadata.byteSize;
+    }
+    if (metadata?.sha256) {
+      target.sha256 = metadata.sha256;
+    }
     await this.writeEncryptedTable(ownerId, keys.reports, all);
+
+    // Đánh dấu ca bệnh cha cần đẩy lại cloudReports lên Firestore
+    if (target.caseId) {
+      const cases = await this.getCases(ownerId, undefined, true);
+      const parentCase = cases.find((c) => c.caseId === target.caseId);
+      if (parentCase) {
+        parentCase.revision += 1;
+        parentCase.syncState = 'pending';
+        parentCase.updatedAt = backedUpAt;
+        await this.writeEncryptedTable(ownerId, keys.cases, cases);
+      }
+    }
     return true;
   }
 
@@ -1069,6 +1121,32 @@ export class EncryptedLocalStorageService implements ILocalStorageAdapter {
     }
     const filtered = all.filter((r) => r.id !== pdfId);
     await this.writeEncryptedTable(ownerId, keys.reports, filtered);
+
+    // Đưa vào hàng đợi xóa tệp đám mây bền vững để thử lại nếu đang offline hoặc gặp lỗi mạng
+    if (deletedCloudPath) {
+      await this.enqueueCloudStorageDelete(ownerId, deletedCloudPath);
+    }
+
+    // Đánh dấu ca bệnh đã xóa phiếu PDF này và cần đồng bộ cập nhật cloudReports trên Firestore
+    if (target?.caseId) {
+      const cases = await this.getCases(ownerId, undefined, true);
+      const targetCase = cases.find((c) => c.caseId === target.caseId);
+      if (targetCase) {
+        const removed = new Set(targetCase.removedReportIds || []);
+        removed.add(pdfId);
+        targetCase.removedReportIds = Array.from(removed);
+        if (Array.isArray(targetCase.remoteCloudReports)) {
+          targetCase.remoteCloudReports = targetCase.remoteCloudReports.filter(
+            (cr) => cr.id !== pdfId,
+          );
+        }
+        targetCase.revision += 1;
+        targetCase.syncState = 'pending';
+        targetCase.updatedAt = new Date().toISOString();
+        await this.writeEncryptedTable(ownerId, keys.cases, cases);
+      }
+    }
+
     return deletedCloudPath;
   }
 
@@ -1413,8 +1491,194 @@ export class EncryptedLocalStorageService implements ILocalStorageAdapter {
     const target = all.find((item) => item.entityType === entityType && item.entityId === entityId);
     if (!target) return false;
     target.syncedToCloud = true;
+    target.firestoreDeleted = true;
+    target.cloudStoragePaths = [];
     await this.writeEncryptedTable(ownerId, keys.tombstones, all);
     return true;
+  }
+
+  /**
+   * Cập nhật tiến độ xóa từng phần của tombstone (khi xóa Firestore thành công nhưng còn tệp Storage chưa xóa được).
+   * Tombstone chỉ chuyển sang syncedToCloud = true khi đã xóa xong cả tài liệu Firestore lẫn mọi cloudStoragePaths.
+   */
+  public async updateTombstoneProgress(
+    ownerId: string,
+    entityType: 'patient' | 'case',
+    entityId: string,
+    remainingCloudPaths: string[],
+    firestoreDeleted: boolean,
+  ): Promise<boolean> {
+    const keys = this.getKeys(ownerId);
+    const all = await this.readEncryptedTable<DeletedTombstoneEntity>(ownerId, keys.tombstones);
+    const target = all.find((item) => item.entityType === entityType && item.entityId === entityId);
+    if (!target) return false;
+    target.cloudStoragePaths = remainingCloudPaths;
+    target.firestoreDeleted = firestoreDeleted;
+    target.syncedToCloud = firestoreDeleted && remainingCloudPaths.length === 0;
+    await this.writeEncryptedTable(ownerId, keys.tombstones, all);
+    return true;
+  }
+
+  // ==========================================
+  // HÀNG ĐỢI XÓA TỆP CLOUD STORAGE BỀN VỮNG (LỖI 4)
+  // ==========================================
+
+  public async enqueueCloudStorageDelete(
+    ownerId: string,
+    cloudStoragePath: string,
+  ): Promise<void> {
+    if (!ownerId || !cloudStoragePath) return;
+    const keys = this.getKeys(ownerId);
+    const queue = await this.readEncryptedTable<PendingCloudDeleteEntity>(
+      ownerId,
+      keys.cloudDeleteQueue,
+    );
+    if (queue.some((item) => item.cloudStoragePath === cloudStoragePath)) {
+      return;
+    }
+    queue.push({
+      cloudStoragePath,
+      ownerId,
+      createdAt: new Date().toISOString(),
+      retryCount: 0,
+    });
+    await this.writeEncryptedTable(ownerId, keys.cloudDeleteQueue, queue);
+  }
+
+  public async getPendingCloudStorageDeletes(
+    ownerId: string,
+  ): Promise<PendingCloudDeleteEntity[]> {
+    const keys = this.getKeys(ownerId);
+    return this.readEncryptedTable<PendingCloudDeleteEntity>(ownerId, keys.cloudDeleteQueue);
+  }
+
+  public async removeCloudStorageDelete(
+    ownerId: string,
+    cloudStoragePath: string,
+  ): Promise<boolean> {
+    const keys = this.getKeys(ownerId);
+    const queue = await this.readEncryptedTable<PendingCloudDeleteEntity>(
+      ownerId,
+      keys.cloudDeleteQueue,
+    );
+    const next = queue.filter((item) => item.cloudStoragePath !== cloudStoragePath);
+    if (next.length === queue.length) return false;
+    await this.writeEncryptedTable(ownerId, keys.cloudDeleteQueue, next);
+    return true;
+  }
+
+  public async recordCloudStorageDeleteFailure(
+    ownerId: string,
+    cloudStoragePath: string,
+    errorMessage: string,
+  ): Promise<void> {
+    const keys = this.getKeys(ownerId);
+    const queue = await this.readEncryptedTable<PendingCloudDeleteEntity>(
+      ownerId,
+      keys.cloudDeleteQueue,
+    );
+    const item = queue.find((entry) => entry.cloudStoragePath === cloudStoragePath);
+    if (!item) return;
+    item.retryCount += 1;
+    item.lastError = errorMessage;
+    await this.writeEncryptedTable(ownerId, keys.cloudDeleteQueue, queue);
+  }
+
+  /**
+   * Dọn sạch dữ liệu cục bộ của một tài khoản trên thiết bị hiện tại (Lỗi 1):
+   * - Xóa toàn bộ tệp vật lý (ảnh CT, Grad-CAM/overlay, PDF) và các bảng mã hóa/SQLite của ownerId.
+   * - TUYỆT ĐỐI KHÔNG ghi tombstone và KHÔNG đẩy lệnh xóa lên Firestore hay Cloud Storage.
+   * - Khi bác sĩ đăng nhập lại trên thiết bị này, hồ sơ và tệp đã sao lưu sẽ được tải về đầy đủ.
+   */
+  public async purgeLocalOwnerDataOnly(
+    ownerId: string,
+  ): Promise<{ deletedCases: number; deletedPatients: number }> {
+    const keys = this.getKeys(ownerId);
+    const allCases = await this.readEncryptedTable<CaseEntity>(ownerId, keys.cases);
+    const allPatients = await this.readEncryptedTable<PatientEntity>(ownerId, keys.patients);
+    const allImages = await this.readEncryptedTable<CTImageEntity>(ownerId, keys.images);
+    const allPredictions = await this.readEncryptedTable<AIPredictionResultEntity>(
+      ownerId,
+      keys.predictions,
+    );
+    const allReports = await this.readEncryptedTable<ExportedPdfEntity>(ownerId, keys.reports);
+
+    for (const img of allImages) {
+      if (img.localFileRef) {
+        try {
+          await deletePhysicalFile(img.localFileRef);
+        } catch {
+          // ignore missing files
+        }
+      }
+    }
+
+    for (const pred of allPredictions) {
+      for (const uri of [
+        pred.camRef,
+        pred.lungMaskUri,
+        pred.suspiciousOverlayUri,
+        pred.triPanelUri,
+      ]) {
+        if (uri) {
+          try {
+            await deletePhysicalFile(uri);
+          } catch {
+            // ignore missing cache files
+          }
+        }
+      }
+    }
+
+    for (const rep of allReports) {
+      if (rep.fileUri) {
+        try {
+          await deletePhysicalFile(rep.fileUri);
+        } catch {
+          // ignore missing report files
+        }
+      }
+    }
+
+    const keysToRemove = [
+      keys.patients,
+      keys.cases,
+      keys.images,
+      keys.predictions,
+      keys.reports,
+      keys.annotations,
+      keys.feedbacks,
+      keys.tombstones,
+      keys.cloudDeleteQueue,
+    ];
+    for (const storageKey of keysToRemove) {
+      await AsyncStorage.removeItem(storageKey);
+    }
+
+    try {
+      await CryptoVault.executeSecureSqlAsync(
+        ownerId,
+        'DELETE FROM secure_predictions WHERE owner_id = ?',
+        [ownerId],
+      );
+      await CryptoVault.executeSecureSqlAsync(
+        ownerId,
+        'DELETE FROM secure_cases WHERE owner_id = ?',
+        [ownerId],
+      );
+      await CryptoVault.executeSecureSqlAsync(
+        ownerId,
+        'DELETE FROM secure_patients WHERE owner_id = ?',
+        [ownerId],
+      );
+    } catch {
+      // Bỏ qua nếu môi trường test không mở SQLite native
+    }
+
+    return {
+      deletedCases: allCases.length,
+      deletedPatients: allPatients.length,
+    };
   }
 
   public async isTombstoned(
@@ -1492,8 +1756,26 @@ export class EncryptedLocalStorageService implements ILocalStorageAdapter {
     }
 
     const local = cases[idx];
+    // Luôn bảo toàn ảnh chụp danh sách tệp đám mây mới nhất từ Firestore (trừ ID đã chủ động xóa trên máy này)
+    const removedImgSet = new Set(local.removedImageIds || []);
+    const removedRepSet = new Set(local.removedReportIds || []);
+    const filteredRemoteImages = remoteCase.remoteCloudImages
+      ? remoteCase.remoteCloudImages.filter((ci) => !removedImgSet.has(ci.imageId))
+      : local.remoteCloudImages;
+    const filteredRemoteReports = remoteCase.remoteCloudReports
+      ? remoteCase.remoteCloudReports.filter((cr) => !removedRepSet.has(cr.id))
+      : local.remoteCloudReports;
+
     if (local.syncState === 'pending' && remoteCase.revision > local.revision) {
       local.syncState = 'conflict';
+      local.remoteCloudImages = filteredRemoteImages;
+      local.remoteCloudReports = filteredRemoteReports;
+      if (typeof remoteCase.remoteImageCount === 'number') {
+        local.remoteImageCount = remoteCase.remoteImageCount;
+      }
+      if (remoteCase.remoteAiSummary) {
+        local.remoteAiSummary = remoteCase.remoteAiSummary;
+      }
       await this.writeEncryptedTable(ownerId, keys.cases, cases);
       return 'conflict';
     }
@@ -1503,9 +1785,30 @@ export class EncryptedLocalStorageService implements ILocalStorageAdapter {
         ...remoteCase,
         ownerId,
         syncState: 'synced',
+        remoteCloudImages: filteredRemoteImages,
+        remoteCloudReports: filteredRemoteReports,
+        removedImageIds: local.removedImageIds,
+        removedReportIds: local.removedReportIds,
       };
       await this.writeEncryptedTable(ownerId, keys.cases, cases);
       return 'updated';
+    }
+
+    // Ngay cả khi cùng revision, cập nhật lại cache metadata đám mây nếu máy chưa lưu
+    if (
+      remoteCase.remoteCloudImages !== undefined ||
+      remoteCase.remoteCloudReports !== undefined ||
+      remoteCase.remoteAiSummary !== undefined
+    ) {
+      local.remoteCloudImages = filteredRemoteImages;
+      local.remoteCloudReports = filteredRemoteReports;
+      if (typeof remoteCase.remoteImageCount === 'number') {
+        local.remoteImageCount = remoteCase.remoteImageCount;
+      }
+      if (remoteCase.remoteAiSummary) {
+        local.remoteAiSummary = remoteCase.remoteAiSummary;
+      }
+      await this.writeEncryptedTable(ownerId, keys.cases, cases);
     }
 
     return 'skipped';

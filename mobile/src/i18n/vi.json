@@ -754,7 +754,7 @@
     "status_synced_badge": "Đã đồng bộ",
     "status_online": "Trực tuyến",
     "status_offline": "Ngoại tuyến",
-    "online_desc": "Sẵn sàng đồng bộ hai chiều dữ liệu hồ sơ bệnh án với máy chủ đám mây Cloud Firestore.",
+    "online_desc": "Sẵn sàng đồng bộ hai chiều hồ sơ bệnh án lên Cloud Firestore và sao lưu ảnh CT/PDF lên Cloud Storage theo tùy chọn của bạn.",
     "offline_desc": "Thiết bị đang ngoại tuyến. Mọi thay đổi mới được lưu an toàn vào bộ nhớ mã hóa trên máy (Local-First).",
     "outbox_title": "Hàng đợi chờ gửi (Outbox)",
     "pending_patients": "Hồ sơ bệnh nhân chờ gửi",
@@ -933,7 +933,7 @@
     "step3_details": "• Trong trang chi tiết bệnh nhân, nhấn \"Tạo ca bệnh mới\".\n• Hệ thống tự cấp mã ca duy nhất (CA-YYYY-XXXXXX) ở trạng thái \"Nháp\" để bạn thêm ảnh CT và ghi chú lâm sàng.\n• Sau khi phân tích xong, bạn có thể nhấn \"Hoàn tất ca bệnh\" để khóa kết quả.",
     "step4_title": "Thêm một hoặc nhiều ảnh CT",
     "step4_summary": "Hỗ trợ chọn nhiều lát cắt 2D JPG/PNG cùng lúc, chọn 1 ảnh hoặc chụp camera.",
-    "step4_details": "• Trong Chi tiết ca bệnh, nhấn \"Thêm ảnh CT\" để chọn: Chọn nhiều ảnh CT, Chọn 1 ảnh từ thư viện hoặc Chụp bằng camera.\n• Khi chọn nhiều ảnh, màn hình xem trước cho phép bỏ chọn từng ảnh, tự kiểm tra định dạng JPG/PNG, dung lượng ≤ 20 MB và cảnh báo ảnh trùng lặp bằng SHA-256.\n• Ảnh chỉ lưu trong vùng sandbox nội bộ ứng dụng, không tải lên máy chủ suy luận.",
+    "step4_details": "• Trong Chi tiết ca bệnh, nhấn \"Thêm ảnh CT\" để chọn: Chọn nhiều ảnh CT, Chọn 1 ảnh từ thư viện hoặc Chụp bằng camera.\n• Khi chọn nhiều ảnh, màn hình xem trước cho phép bỏ chọn từng ảnh, tự kiểm tra định dạng JPG/PNG, dung lượng ≤ 20 MB và cảnh báo ảnh trùng lặp bằng SHA-256.\n• Ảnh được lưu trong vùng lưu trữ riêng của ứng dụng để suy luận AI 100% trên thiết bị (không gửi lên máy chủ AI). Nếu bạn bật sao lưu đám mây trong mục Tôi, ảnh sẽ được sao lưu riêng theo tài khoản trên Cloud Storage (mặc định qua Wi-Fi).",
     "step4_caption": "Màn hình Chi tiết ca bệnh hiển thị nhiều lát cắt CT cùng hàng đợi phân tích AI.",
     "step5_title": "Phân tích bằng AI On-Device",
     "step5_summary": "Chạy phân tích từng ảnh hoặc hàng loạt tuần tự 100% trên điện thoại, không cần Internet.",
@@ -951,7 +951,21 @@
     "step8_caption": "Xem trước báo cáo PDF đa lát cắt được tạo hoàn toàn trên thiết bị Android.",
     "step9_title": "Đồng bộ và quản lý dữ liệu",
     "step9_summary": "Đồng bộ hồ sơ khi có Internet và quản lý khôi phục/xóa vĩnh viễn trong Thùng rác.",
-    "step9_details": "• Mở \"Trung tâm đồng bộ\" tại tab Tôi để đẩy siêu dữ liệu bệnh nhân, ca bệnh và phản hồi AI lên Cloud Firestore khi có mạng (ảnh CT gốc luôn giữ trên thiết bị).\n• Mở \"Thùng rác\" (2 nhóm Bệnh nhân & Ca bệnh) để tìm kiếm, khôi phục từng hoặc nhiều hồ sơ, hoặc xóa vĩnh viễn kèm đồng bộ xóa lên đám mây."
+    "step9_details": "• Mở \"Trung tâm đồng bộ\" tại tab Tôi để đồng bộ hồ sơ bệnh nhân, ca bệnh và phản hồi AI với Cloud Firestore; khi bật tùy chọn \"Sao lưu ảnh CT và phiếu PDF\" trong tab Tôi, ứng dụng sao lưu và khôi phục tệp riêng theo tài khoản qua Firebase Cloud Storage (mặc định chỉ qua Wi-Fi).\n• Mở \"Thùng rác\" (2 nhóm Bệnh nhân & Ca bệnh) để tìm kiếm, khôi phục từng hoặc nhiều hồ sơ, hoặc xóa vĩnh viễn kèm đồng bộ xóa trên Firestore và Cloud Storage."
+  },
+  "cloud_backup": {
+    "consent_title": "Bật sao lưu ảnh CT và phiếu PDF?",
+    "consent_body": "Ảnh CT và phiếu PDF của bạn có thể được sao lưu riêng theo tài khoản trên Firebase Cloud Storage để khôi phục khi đổi thiết bị. AI vẫn chạy 100% trên điện thoại. Mặc định chỉ tải lên khi có Wi-Fi và bạn có thể tắt bất cứ lúc nào trong mục Tôi.",
+    "consent_enable_btn": "Bật sao lưu (chỉ Wi-Fi)",
+    "consent_later_btn": "Để sau",
+    "toggle_title": "Sao lưu ảnh CT và phiếu PDF",
+    "toggle_sub_on": "Đang bật sao lưu riêng theo tài khoản để khôi phục khi đổi máy.",
+    "toggle_sub_off": "Đang tắt — ngừng tải tệp mới lên Cloud Storage, không xóa tệp đã sao lưu trước đó.",
+    "wifi_only_title": "Chỉ tải lên khi có Wi-Fi",
+    "wifi_only_sub": "Tránh dùng dữ liệu di động 4G/5G khi sao lưu ảnh CT.",
+    "status_off_short": "Đang tắt",
+    "skipped_wifi_only": "Đang chờ Wi-Fi để tải ảnh CT & phiếu PDF lên Cloud Storage.",
+    "skipped_disabled": "Sao lưu ảnh CT & PDF đang tắt trong mục Tôi (chỉ đồng bộ hồ sơ văn bản)."
   },
   "app_info_ai": {
     "title": "Thông tin ứng dụng & AI",

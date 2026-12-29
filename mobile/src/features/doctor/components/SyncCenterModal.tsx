@@ -113,7 +113,7 @@ export const SyncCenterModal: React.FC<SyncCenterModalProps> = ({
             {isOnline
               ? t(
                   'sync.online_desc',
-                  'Sẵn sàng đồng bộ hai chiều dữ liệu hồ sơ bệnh án với máy chủ đám mây Cloud Firestore.',
+                  'Sẵn sàng đồng bộ hai chiều hồ sơ bệnh án lên Cloud Firestore và sao lưu ảnh CT/PDF lên Cloud Storage theo tùy chọn của bạn.',
                 )
               : t(
                   'sync.offline_desc',
@@ -165,7 +165,9 @@ export const SyncCenterModal: React.FC<SyncCenterModalProps> = ({
                 {t('sync.pending_media_backups', 'Ảnh CT & PDF chờ sao lưu Cloud')}
               </AppText>
               <AppText variant="labelL" color={colors.text.primary}>
-                {stats.pendingMediaBackups ?? 0}
+                {stats.mediaBackupEnabled === false
+                  ? t('cloud_backup.status_off_short', 'Đang tắt')
+                  : (stats.pendingMediaBackups ?? 0)}
               </AppText>
             </View>
 
@@ -232,6 +234,22 @@ export const SyncCenterModal: React.FC<SyncCenterModalProps> = ({
                     count: summary.restoredFiles ?? 0,
                     defaultValue: `Đã khôi phục từ Cloud Storage: ${summary.restoredFiles ?? 0} tệp`,
                   })}
+                </AppText>
+              )}
+              {summary.mediaBackupSkippedReason === 'wifi_required' && (
+                <AppText variant="caption" color={colors.status.warning.fg} style={{ marginTop: 2 }}>
+                  {t(
+                    'cloud_backup.skipped_wifi_only',
+                    'Đang chờ Wi-Fi để tải ảnh CT & phiếu PDF lên Cloud Storage.',
+                  )}
+                </AppText>
+              )}
+              {summary.mediaBackupSkippedReason === 'disabled' && (
+                <AppText variant="caption" color={colors.text.secondary} style={{ marginTop: 2 }}>
+                  {t(
+                    'cloud_backup.skipped_disabled',
+                    'Sao lưu ảnh CT & PDF đang tắt trong mục Tôi (chỉ đồng bộ hồ sơ văn bản).',
+                  )}
                 </AppText>
               )}
               {summary.conflicts > 0 && (

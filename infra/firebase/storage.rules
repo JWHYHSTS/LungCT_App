@@ -2,34 +2,42 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
 
-    function isAuthenticated() {
-      return request.auth != null;
+    // Chỉ cho phép bác sĩ đang hoạt động (role == 'doctor' && status == 'active')
+    // truy cập tệp trong đúng phân vùng UID của chính mình.
+    function isActiveDoctor(doctorId) {
+      return request.auth != null
+        && request.auth.uid == doctorId
+        && firestore.exists(/databases/(default)/documents/users/$(request.auth.uid))
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'doctor'
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.status == 'active';
     }
 
-    // 1. Ảnh CT sao lưu cục bộ -> Cloud Storage (cô lập tuyệt đối theo UID bác sĩ)
+    // 1. Ảnh CT sao lưu cục bộ -> Cloud Storage (cô lập tuyệt đối theo UID bác sĩ, chặn ghi đè)
     // Đường dẫn: doctors/{doctorId}/cases/{caseId}/images/{fileName}
     match /doctors/{doctorId}/cases/{caseId}/images/{fileName} {
-      allow read, delete: if isAuthenticated() && request.auth.uid == doctorId;
-      allow write: if isAuthenticated()
-                   && request.auth.uid == doctorId
-                   && request.resource != null
-                   && request.resource.size <= 20 * 1024 * 1024
-                   && (request.resource.contentType == 'image/jpeg'
-                       || request.resource.contentType == 'image/png');
+      allow read, delete: if isActiveDoctor(doctorId);
+      allow create: if isActiveDoctor(doctorId)
+                    && resource == null
+                    && request.resource != null
+                    && request.resource.size > 0
+                    && request.resource.size <= 20 * 1024 * 1024
+                    && (request.resource.contentType == 'image/jpeg'
+                        || request.resource.contentType == 'image/png');
     }
 
-    // 2. Báo cáo PDF y tế sao lưu (cô lập tuyệt đối theo UID bác sĩ)
+    // 2. Báo cáo PDF y tế sao lưu (cô lập tuyệt đối theo UID bác sĩ, chặn ghi đè)
     // Đường dẫn: doctors/{doctorId}/cases/{caseId}/reports/{fileName}
     match /doctors/{doctorId}/cases/{caseId}/reports/{fileName} {
-      allow read, delete: if isAuthenticated() && request.auth.uid == doctorId;
-      allow write: if isAuthenticated()
-                   && request.auth.uid == doctorId
-                   && request.resource != null
-                   && request.resource.size <= 25 * 1024 * 1024
-                   && request.resource.contentType == 'application/pdf';
+      allow read, delete: if isActiveDoctor(doctorId);
+      allow create: if isActiveDoctor(doctorId)
+                    && resource == null
+                    && request.resource != null
+                    && request.resource.size > 0
+                    && request.resource.size <= 25 * 1024 * 1024
+                    && request.resource.contentType == 'application/pdf';
     }
 
-    // Mặc định từ chối mọi đường dẫn khác
+    // Mặc định từ chối mọi đường dẫn và thao tác ghi đè khác
     match /{allPaths=**} {
       allow read, write: if false;
     }

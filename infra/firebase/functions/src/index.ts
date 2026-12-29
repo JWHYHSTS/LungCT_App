@@ -7,6 +7,7 @@ if (!admin.apps.length) {
 }
 
 const REGION = 'asia-southeast1';
+const STORAGE_BUCKET_NAME = process.env.LUNGCT_STORAGE_BUCKET || 'lungct1.firebasestorage.app';
 const ANDROID_ALERT_CHANNEL_ID = 'lungct_clinical_alerts';
 
 export interface StatusNotificationContent {
@@ -275,7 +276,7 @@ export const onAccountDeletionRequestUpdated = onDocumentUpdated(
 
     // 4. Xóa toàn bộ ảnh CT & báo cáo PDF sao lưu trong Firebase Cloud Storage (doctors/{uid}/)
     try {
-      const bucket = admin.storage().bucket();
+      const bucket = admin.storage().bucket(STORAGE_BUCKET_NAME);
       await bucket.deleteFiles({ prefix: `doctors/${uid}/` });
       storageDeleted = true;
     } catch (err: unknown) {

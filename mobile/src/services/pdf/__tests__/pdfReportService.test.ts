@@ -114,7 +114,7 @@ describe('PDF-01: PdfReportService Unit Tests', () => {
     const result = await PdfReportService.exportCasePdf(sampleData);
 
     expect(Print.printToFileAsync).toHaveBeenCalledTimes(1);
-    expect(result.fileName).toBe('BaoCao_CT_CA-2026-9901_vi.pdf');
+    expect(result.fileName).toMatch(/^BaoCao_CT_CA-2026-9901_vi_\d{8}_\d{9}_[a-z0-9]+\.pdf$/);
     expect(result.fileUri).toContain('BaoCao_CT_CA-2026-9901_vi.pdf');
     expect(result.language).toBe('vi');
     expect(result.hasGradCam).toBe(true);

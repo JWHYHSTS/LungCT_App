@@ -1,7 +1,12 @@
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { ClinicalReportData, ExportedPdfResult } from './types';
-import { readFileAsBase64, persistPdfFile } from '../storage/fileUtil';
+import {
+  formatByteSize,
+  getLocalFileMetadata,
+  persistPdfFile,
+  readFileAsBase64,
+} from '../storage/fileUtil';
 
 export const FALLBACK_CT_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(
   `<svg width="240" height="240" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">
@@ -635,8 +640,12 @@ export class PdfReportService {
 
     const now = new Date();
     const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
+    const pad3 = (n: number) => String(n).padStart(3, '0');
     const dateStr = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
-    const fileName = `BaoCao_CT_${data.caseCode}_${data.language}.pdf`;
+    const randSuffix = Math.random().toString(36).substring(2, 6);
+    const pdfId = `pdf-${now.getTime()}-${randSuffix}`;
+    const fileStamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}${pad3(now.getMilliseconds())}_${randSuffix}`;
+    const fileName = `BaoCao_CT_${data.caseCode}_${data.language}_${fileStamp}.pdf`;
 
     // Lưu bền vững sang thư mục dicom_reports để tránh bị hệ thống Android dọn dẹp cache
     let finalUri = uri;
@@ -646,12 +655,18 @@ export class PdfReportService {
       console.warn('[PdfReportService] Không thể sao chép tệp PDF sang dicom_reports:', e);
     }
 
+    const fileMeta = await getLocalFileMetadata(finalUri);
+    const realByteSize = fileMeta.exists ? fileMeta.byteSize : 0;
+    const realFileSize = realByteSize > 0 ? formatByteSize(realByteSize) : '—';
+
     return {
-      id: `pdf-${Date.now()}`,
+      id: pdfId,
       fileName,
       fileUri: finalUri,
       createdAt: dateStr,
-      fileSize: '1.2 MB',
+      fileSize: realFileSize,
+      byteSize: realByteSize > 0 ? realByteSize : undefined,
+      sha256: fileMeta.sha256 || undefined,
       language: data.language,
       hasGradCam: data.includeGradCam,
       hasSuspiciousOverlay: Boolean(data.includeSuspiciousOverlay),
