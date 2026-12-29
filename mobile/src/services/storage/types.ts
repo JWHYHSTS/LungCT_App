@@ -91,6 +91,9 @@ export interface CTImageEntity {
   state: ImageState;
   imageComment?: string; // <= 2000 ký tự
   createdAt: string;
+  cloudStoragePath?: string;
+  cloudBackupState?: 'pending' | 'synced' | 'error';
+  cloudBackedUpAt?: string;
 }
 
 export type ClassificationStatus = 'PENDING' | 'RUNNING' | 'PASS' | 'FAIL';
@@ -155,6 +158,9 @@ export interface ExportedPdfEntity {
   hasGradCam: boolean;
   version?: string;
   isTrashed?: boolean;
+  cloudStoragePath?: string;
+  cloudBackupState?: 'pending' | 'synced' | 'error';
+  cloudBackedUpAt?: string;
 }
 
 /**
@@ -184,6 +190,8 @@ export interface DeletedTombstoneEntity {
   ownerId: string;
   deletedAt: string;
   syncedToCloud: boolean;
+  /** Các đường dẫn tệp sao lưu trên Firebase Cloud Storage cần xóa đồng bộ */
+  cloudStoragePaths?: string[];
 }
 
 export type ClassificationFeedbackStatus = 'AGREE' | 'DISAGREE' | 'INSUFFICIENT_INFO';

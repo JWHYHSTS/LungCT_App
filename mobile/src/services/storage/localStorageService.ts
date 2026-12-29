@@ -797,8 +797,12 @@ export class EncryptedLocalStorageService implements ILocalStorageAdapter {
       // Bỏ qua nếu môi trường test không mở SQLite native
     }
 
-    // 7. Ghi nhận tombstone để đồng bộ xóa lên Firestore và ngăn hồi sinh sau sync Pull
-    await this.recordTombstone(ownerId, 'case', caseId);
+    // 7. Ghi nhận tombstone (kèm danh sách cloudStoragePaths của ảnh CT & PDF) để đồng bộ xóa lên Firestore & Cloud Storage
+    const cloudPathsToDelete = [
+      ...imagesToDelete.map((img) => img.cloudStoragePath).filter((p): p is string => Boolean(p)),
+      ...reportsToDelete.map((r) => r.cloudStoragePath).filter((p): p is string => Boolean(p)),
+    ];
+    await this.recordTombstone(ownerId, 'case', caseId, cloudPathsToDelete);
 
     return true;
   }
@@ -845,6 +849,55 @@ export class EncryptedLocalStorageService implements ILocalStorageAdapter {
     const keys = this.getKeys(ownerId);
     const all = await this.readEncryptedTable<CTImageEntity>(ownerId, keys.images);
     return all.filter((img) => img.caseId === caseId && img.state !== 'REMOVED');
+  }
+
+  public async getAllImagesForOwner(ownerId: string): Promise<CTImageEntity[]> {
+    const keys = this.getKeys(ownerId);
+    const all = await this.readEncryptedTable<CTImageEntity>(ownerId, keys.images);
+    return all.filter((img) => img.state !== 'REMOVED');
+  }
+
+  public async markImageCloudBackedUp(
+    ownerId: string,
+    imageId: string,
+    cloudStoragePath: string,
+    backedUpAt: string,
+  ): Promise<boolean> {
+    const keys = this.getKeys(ownerId);
+    const all = await this.readEncryptedTable<CTImageEntity>(ownerId, keys.images);
+    const target = all.find((img) => img.imageId === imageId);
+    if (!target) return false;
+    target.cloudStoragePath = cloudStoragePath;
+    target.cloudBackupState = 'synced';
+    target.cloudBackedUpAt = backedUpAt;
+    await this.writeEncryptedTable(ownerId, keys.images, all);
+    return true;
+  }
+
+  public async upsertRestoredImageFromCloud(
+    ownerId: string,
+    image: CTImageEntity,
+  ): Promise<boolean> {
+    const keys = this.getKeys(ownerId);
+    const all = await this.readEncryptedTable<CTImageEntity>(ownerId, keys.images);
+    const idx = all.findIndex((item) => item.imageId === image.imageId);
+    if (idx >= 0) {
+      all[idx] = {
+        ...all[idx],
+        localFileRef: image.localFileRef,
+        cloudStoragePath: image.cloudStoragePath,
+        cloudBackupState: 'synced',
+        cloudBackedUpAt: image.cloudBackedUpAt || all[idx].cloudBackedUpAt,
+      };
+    } else {
+      all.push({
+        ...image,
+        ownerId,
+        cloudBackupState: 'synced',
+      });
+    }
+    await this.writeEncryptedTable(ownerId, keys.images, all);
+    return true;
   }
 
   /**
@@ -979,10 +1032,34 @@ export class EncryptedLocalStorageService implements ILocalStorageAdapter {
     return all.filter((r) => r.caseId === caseId && !r.isTrashed);
   }
 
-  public async deleteExportedPdf(ownerId: string, pdfId: string): Promise<void> {
+  public async getAllExportedPdfsForOwner(ownerId: string): Promise<ExportedPdfEntity[]> {
+    const keys = this.getKeys(ownerId);
+    const all = await this.readEncryptedTable<ExportedPdfEntity>(ownerId, keys.reports);
+    return all.filter((r) => !r.isTrashed);
+  }
+
+  public async markExportedPdfCloudBackedUp(
+    ownerId: string,
+    pdfId: string,
+    cloudStoragePath: string,
+    backedUpAt: string,
+  ): Promise<boolean> {
     const keys = this.getKeys(ownerId);
     const all = await this.readEncryptedTable<ExportedPdfEntity>(ownerId, keys.reports);
     const target = all.find((r) => r.id === pdfId);
+    if (!target) return false;
+    target.cloudStoragePath = cloudStoragePath;
+    target.cloudBackupState = 'synced';
+    target.cloudBackedUpAt = backedUpAt;
+    await this.writeEncryptedTable(ownerId, keys.reports, all);
+    return true;
+  }
+
+  public async deleteExportedPdf(ownerId: string, pdfId: string): Promise<string | undefined> {
+    const keys = this.getKeys(ownerId);
+    const all = await this.readEncryptedTable<ExportedPdfEntity>(ownerId, keys.reports);
+    const target = all.find((r) => r.id === pdfId);
+    const deletedCloudPath = target?.cloudStoragePath;
     if (target && target.fileUri) {
       try {
         await deletePhysicalFile(target.fileUri);
@@ -992,6 +1069,7 @@ export class EncryptedLocalStorageService implements ILocalStorageAdapter {
     }
     const filtered = all.filter((r) => r.id !== pdfId);
     await this.writeEncryptedTable(ownerId, keys.reports, filtered);
+    return deletedCloudPath;
   }
 
   // ==========================================
@@ -1295,6 +1373,7 @@ export class EncryptedLocalStorageService implements ILocalStorageAdapter {
     ownerId: string,
     entityType: 'patient' | 'case',
     entityId: string,
+    cloudStoragePaths?: string[],
   ): Promise<void> {
     const keys = this.getKeys(ownerId);
     const all = await this.readEncryptedTable<DeletedTombstoneEntity>(ownerId, keys.tombstones);
@@ -1307,6 +1386,8 @@ export class EncryptedLocalStorageService implements ILocalStorageAdapter {
       ownerId,
       deletedAt: new Date().toISOString(),
       syncedToCloud: false,
+      cloudStoragePaths:
+        cloudStoragePaths && cloudStoragePaths.length > 0 ? cloudStoragePaths : undefined,
     };
     if (existingIdx >= 0) {
       all[existingIdx] = entry;

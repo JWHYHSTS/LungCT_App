@@ -754,9 +754,27 @@ export class CaseRepository {
     return await localStorageService.getExportedPdfsByCaseId(ownerId, caseId);
   }
 
-  public static async deleteExportedPdf(ownerId: string, pdfId: string): Promise<void> {
+  public static async deleteExportedPdf(
+    ownerId: string,
+    pdfId: string,
+  ): Promise<string | undefined> {
     await this.ensureReady(ownerId);
-    await localStorageService.deleteExportedPdf(ownerId, pdfId);
+    return await localStorageService.deleteExportedPdf(ownerId, pdfId);
+  }
+
+  public static async markExportedPdfCloudBackedUp(
+    ownerId: string,
+    pdfId: string,
+    cloudStoragePath: string,
+    backedUpAt: string,
+  ): Promise<boolean> {
+    await this.ensureReady(ownerId);
+    return await localStorageService.markExportedPdfCloudBackedUp(
+      ownerId,
+      pdfId,
+      cloudStoragePath,
+      backedUpAt,
+    );
   }
 
   /**

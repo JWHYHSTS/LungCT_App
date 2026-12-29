@@ -2108,4 +2108,207 @@ class LungCtPipelineModule(private val reactContext: ReactApplicationContext) :
       promise.resolve(cacheUri)
     }
   }
+
+  /**
+   * Kiểm tra tệp cục bộ có tồn tại và có dung lượng > 0 hay không (phục vụ khôi phục từ Cloud Storage).
+   */
+  @ReactMethod
+  fun fileExists(filePath: String, promise: Promise) {
+    try {
+      val cleanPath = filePath.removePrefix("file://")
+      val file = File(cleanPath)
+      promise.resolve(file.exists() && file.length() > 0L)
+    } catch (_: Throwable) {
+      promise.resolve(false)
+    }
+  }
+
+  /**
+   * Ghi chuỗi Base64 tải về từ Firebase Cloud Storage vào thư mục sandbox nội bộ ứng dụng.
+   * Khử sạch ký tự đường dẫn để ngăn path traversal, chỉ ghi trong filesDir.
+   */
+  @ReactMethod
+  fun writeBase64ToLocalFile(subDir: String, fileName: String, base64Data: String, promise: Promise) {
+    try {
+      val safeSubDir = subDir.replace(Regex("[^a-zA-Z0-9_\\-]"), "_")
+      val safeFileName = fileName.replace(Regex("[^a-zA-Z0-9._\\-]"), "_")
+      if (safeFileName.isBlank()) {
+        promise.reject("ERR_INVALID_NAME", "Tên tệp không hợp lệ.")
+        return
+      }
+      val bytes = Base64.decode(base64Data, Base64.DEFAULT)
+      val targetDir = File(reactContext.filesDir, safeSubDir).apply { if (!exists()) mkdirs() }
+      val destFile = File(targetDir, safeFileName)
+      destFile.writeBytes(bytes)
+      promise.resolve(Uri.fromFile(destFile).toString())
+    } catch (e: Throwable) {
+      android.util.Log.e("LungCtPipeline", "Lỗi ghi tệp khôi phục từ Base64: ${e.message}", e)
+      promise.reject("ERR_WRITE_BASE64", "Không thể lưu tệp khôi phục: ${e.message}", e)
+    }
+  }
+
+  /**
+   * Tải trực tiếp tệp cục bộ lên Firebase Cloud Storage qua HTTPS REST API chính thức kèm Firebase ID Token.
+   * Khắc phục triệt để lỗi React Native Hermes Blob ("Creating blobs from ArrayBuffer is not supported")
+   * và tối ưu RAM bằng cách stream trực tiếp từ FileInputStream; tuân thủ 100% storage.rules.
+   */
+  @ReactMethod
+  fun uploadFileToFirebaseStorage(
+    localFilePath: String,
+    bucket: String,
+    objectPath: String,
+    contentType: String,
+    idToken: String,
+    promise: Promise
+  ) {
+    Thread {
+      var conn: java.net.HttpURLConnection? = null
+      try {
+        val rawPath = if (localFilePath.startsWith("file://")) {
+          try {
+            Uri.parse(localFilePath).path ?: localFilePath.removePrefix("file://")
+          } catch (_: Throwable) {
+            localFilePath.removePrefix("file://")
+          }
+        } else {
+          localFilePath
+        }
+        val decodedPath = try { java.net.URLDecoder.decode(rawPath, "UTF-8") } catch (_: Throwable) { rawPath }
+        val file = if (File(decodedPath).exists()) File(decodedPath) else File(rawPath)
+        if (!file.exists() || file.length() <= 0L) {
+          promise.reject("ERR_NOT_FOUND", "Tệp cục bộ không tồn tại hoặc rỗng.")
+          return@Thread
+        }
+
+        val encodedName = java.net.URLEncoder.encode(objectPath, "UTF-8").replace("+", "%20")
+        val endpoint = "https://firebasestorage.googleapis.com/v0/b/$bucket/o?uploadType=media&name=$encodedName"
+        conn = (java.net.URL(endpoint).openConnection() as java.net.HttpURLConnection).apply {
+          requestMethod = "POST"
+          doOutput = true
+          connectTimeout = 20000
+          readTimeout = 60000
+          setRequestProperty("Authorization", "Firebase $idToken")
+          setRequestProperty("Content-Type", contentType)
+          setFixedLengthStreamingMode(file.length())
+        }
+
+        file.inputStream().use { input ->
+          conn.outputStream.use { output ->
+            val buf = ByteArray(16384)
+            while (true) {
+              val read = input.read(buf)
+              if (read <= 0) break
+              output.write(buf, 0, read)
+            }
+            output.flush()
+          }
+        }
+
+        val code = conn.responseCode
+        val respText = try {
+          (if (code in 200..299) conn.inputStream else conn.errorStream)
+            ?.bufferedReader()?.use { it.readText() } ?: ""
+        } catch (_: Throwable) { "" }
+
+        if (code in 200..299) {
+          val map = Arguments.createMap().apply {
+            putInt("status", code)
+            putDouble("byteSize", file.length().toDouble())
+            putString("objectPath", objectPath)
+          }
+          promise.resolve(map)
+        } else {
+          promise.reject("ERR_STORAGE_UPLOAD_$code", "HTTP $code: $respText")
+        }
+      } catch (e: Throwable) {
+        promise.reject("ERR_STORAGE_UPLOAD", e.message ?: "Lỗi kết nối Firebase Cloud Storage", e)
+      } finally {
+        conn?.disconnect()
+      }
+    }.start()
+  }
+
+  /**
+   * Tải trực tiếp tệp sao lưu từ Firebase Cloud Storage về thư mục sandbox filesDir/<subDir>/<fileName>.
+   */
+  @ReactMethod
+  fun downloadFileFromFirebaseStorage(
+    bucket: String,
+    objectPath: String,
+    subDir: String,
+    fileName: String,
+    idToken: String,
+    promise: Promise
+  ) {
+    Thread {
+      var conn: java.net.HttpURLConnection? = null
+      try {
+        val safeSubDir = subDir.replace(Regex("[^a-zA-Z0-9_\\-]"), "_")
+        val safeFileName = fileName.replace(Regex("[^a-zA-Z0-9._\\-]"), "_")
+        val encodedName = java.net.URLEncoder.encode(objectPath, "UTF-8").replace("+", "%20")
+        val endpoint = "https://firebasestorage.googleapis.com/v0/b/$bucket/o/$encodedName?alt=media"
+        conn = (java.net.URL(endpoint).openConnection() as java.net.HttpURLConnection).apply {
+          requestMethod = "GET"
+          connectTimeout = 20000
+          readTimeout = 60000
+          setRequestProperty("Authorization", "Firebase $idToken")
+        }
+
+        val code = conn.responseCode
+        if (code in 200..299) {
+          val targetDir = File(reactContext.filesDir, safeSubDir).apply { if (!exists()) mkdirs() }
+          val destFile = File(targetDir, safeFileName)
+          conn.inputStream.use { input ->
+            destFile.outputStream().use { output ->
+              input.copyTo(output, 16384)
+            }
+          }
+          promise.resolve(Uri.fromFile(destFile).toString())
+        } else {
+          val errBody = try { conn.errorStream?.bufferedReader()?.use { it.readText() } ?: "" } catch (_: Throwable) { "" }
+          promise.reject("ERR_STORAGE_DOWNLOAD_$code", "HTTP $code: $errBody")
+        }
+      } catch (e: Throwable) {
+        promise.reject("ERR_STORAGE_DOWNLOAD", e.message ?: "Lỗi tải tệp từ Cloud Storage", e)
+      } finally {
+        conn?.disconnect()
+      }
+    }.start()
+  }
+
+  /**
+   * Xóa tệp sao lưu trên Firebase Cloud Storage (404 được coi là đã xóa thành công - idempotent).
+   */
+  @ReactMethod
+  fun deleteFileFromFirebaseStorage(
+    bucket: String,
+    objectPath: String,
+    idToken: String,
+    promise: Promise
+  ) {
+    Thread {
+      var conn: java.net.HttpURLConnection? = null
+      try {
+        val encodedName = java.net.URLEncoder.encode(objectPath, "UTF-8").replace("+", "%20")
+        val endpoint = "https://firebasestorage.googleapis.com/v0/b/$bucket/o/$encodedName"
+        conn = (java.net.URL(endpoint).openConnection() as java.net.HttpURLConnection).apply {
+          requestMethod = "DELETE"
+          connectTimeout = 15000
+          readTimeout = 30000
+          setRequestProperty("Authorization", "Firebase $idToken")
+        }
+        val code = conn.responseCode
+        if (code in 200..299 || code == 404) {
+          promise.resolve(true)
+        } else {
+          val errBody = try { conn.errorStream?.bufferedReader()?.use { it.readText() } ?: "" } catch (_: Throwable) { "" }
+          promise.reject("ERR_STORAGE_DELETE_$code", "HTTP $code: $errBody")
+        }
+      } catch (e: Throwable) {
+        promise.reject("ERR_STORAGE_DELETE", e.message ?: "Lỗi xóa tệp Cloud Storage", e)
+      } finally {
+        conn?.disconnect()
+      }
+    }.start()
+  }
 }

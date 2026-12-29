@@ -2,18 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../../ui/theme';
-import {
-  AppText,
-  Button,
-  Divider,
-  StatusBadge,
-} from '../../../ui/components';
+import { AppText, Button, Divider, StatusBadge } from '../../../ui/components';
 import { Icon } from '../../../ui/icons';
-import {
-  SyncEngine,
-  type PendingSyncStats,
-  type SyncStatusSnapshot,
-} from '../../../services/sync';
+import { SyncEngine, type PendingSyncStats, type SyncStatusSnapshot } from '../../../services/sync';
 
 export interface SyncCenterModalProps {
   visible: boolean;
@@ -44,9 +35,7 @@ export const SyncCenterModal: React.FC<SyncCenterModalProps> = ({
     pendingCases: 0,
     totalPending: 0,
   });
-  const [snapshot, setSnapshot] = useState<SyncStatusSnapshot>(() =>
-    SyncEngine.getSnapshot(),
-  );
+  const [snapshot, setSnapshot] = useState<SyncStatusSnapshot>(() => SyncEngine.getSnapshot());
 
   useEffect(() => {
     if (!visible) return;
@@ -171,6 +160,15 @@ export const SyncCenterModal: React.FC<SyncCenterModalProps> = ({
               </AppText>
             </View>
 
+            <View style={styles.statRow}>
+              <AppText variant="bodyM" color={colors.text.secondary}>
+                {t('sync.pending_media_backups', 'Ảnh CT & PDF chờ sao lưu Cloud')}
+              </AppText>
+              <AppText variant="labelL" color={colors.text.primary}>
+                {stats.pendingMediaBackups ?? 0}
+              </AppText>
+            </View>
+
             <Divider style={{ marginVertical: spacing.xs }} />
 
             <View style={styles.statRow}>
@@ -219,6 +217,23 @@ export const SyncCenterModal: React.FC<SyncCenterModalProps> = ({
                   defaultValue: `Đã tải về: ${summary.pulledPatients} bệnh nhân, ${summary.pulledCases} ca bệnh`,
                 })}
               </AppText>
+              {((summary.uploadedImages ?? 0) > 0 || (summary.uploadedPdfs ?? 0) > 0) && (
+                <AppText variant="caption" color={colors.text.primary}>
+                  {t('sync.last_result_storage_uploaded', {
+                    images: summary.uploadedImages ?? 0,
+                    pdfs: summary.uploadedPdfs ?? 0,
+                    defaultValue: `Cloud Storage: đã sao lưu ${summary.uploadedImages ?? 0} ảnh CT, ${summary.uploadedPdfs ?? 0} báo cáo PDF`,
+                  })}
+                </AppText>
+              )}
+              {(summary.restoredFiles ?? 0) > 0 && (
+                <AppText variant="caption" color={colors.text.primary}>
+                  {t('sync.last_result_storage_restored', {
+                    count: summary.restoredFiles ?? 0,
+                    defaultValue: `Đã khôi phục từ Cloud Storage: ${summary.restoredFiles ?? 0} tệp`,
+                  })}
+                </AppText>
+              )}
               {summary.conflicts > 0 && (
                 <AppText
                   variant="caption"
@@ -232,11 +247,7 @@ export const SyncCenterModal: React.FC<SyncCenterModalProps> = ({
                 </AppText>
               )}
               {summary.errors.length > 0 && (
-                <AppText
-                  variant="caption"
-                  color={colors.status.danger.fg}
-                  style={{ marginTop: 2 }}
-                >
+                <AppText variant="caption" color={colors.status.danger.fg} style={{ marginTop: 2 }}>
                   {summary.errors[0]}
                 </AppText>
               )}

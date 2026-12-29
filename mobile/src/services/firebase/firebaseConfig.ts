@@ -1,13 +1,13 @@
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import * as FirebaseAuth from 'firebase/auth';
 import { getFirestore, Firestore } from 'firebase/firestore';
+import { getStorage, FirebaseStorage } from 'firebase/storage';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const { initializeAuth, getAuth } = FirebaseAuth;
 // getReactNativePersistence được cung cấp bởi gói React Native của Firebase Auth
 const getRNPersistence = (FirebaseAuth as Record<string, unknown>).getReactNativePersistence as
-  | ((storage: typeof AsyncStorage) => FirebaseAuth.Persistence)
-  | undefined;
+  ((storage: typeof AsyncStorage) => FirebaseAuth.Persistence) | undefined;
 
 /**
  * Cấu hình Firebase Client cho ứng dụng di động LungCT.
@@ -31,7 +31,8 @@ export const firebaseApp: FirebaseApp =
 let authInstance: FirebaseAuth.Auth;
 try {
   authInstance = initializeAuth(firebaseApp, {
-    persistence: typeof getRNPersistence === 'function' ? getRNPersistence(AsyncStorage) : undefined,
+    persistence:
+      typeof getRNPersistence === 'function' ? getRNPersistence(AsyncStorage) : undefined,
   });
 } catch {
   // Nếu đã được khởi tạo trong môi trường hot-reload, lấy instance hiện tại
@@ -42,3 +43,6 @@ export const auth: FirebaseAuth.Auth = authInstance;
 
 // Khởi tạo Cloud Firestore instance
 export const firestore: Firestore = getFirestore(firebaseApp);
+
+// Khởi tạo Firebase Cloud Storage instance (bucket: lungct1.firebasestorage.app)
+export const firebaseStorage: FirebaseStorage = getStorage(firebaseApp);

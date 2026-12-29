@@ -11,20 +11,33 @@ import {
   EmptyState,
   IconButton,
   Segmented,
+  StatusBadge,
   TopBar,
 } from '../../../ui/components';
 import { findCaseById, type MockCase } from '../../../mocks';
 import { CaseRepository } from '../../../services/storage';
 import { deletePhysicalFile } from '../../../services/storage/fileUtil';
+import {
+  deleteCloudBackupFile,
+  uploadPdfReportBackup,
+} from '../../../services/firebase/storageBackupService';
 import { useAuth } from '../../../features/auth';
-import { PdfReportService, type ClinicalReportData, type ExportedPdfResult } from '../../../services/pdf';
+import {
+  PdfReportService,
+  type ClinicalReportData,
+  type ExportedPdfResult,
+} from '../../../services/pdf';
 
 export interface ExportPdfScreenProps {
   caseId: string;
   onBack: () => void;
 }
 
-export type ExportedPdfItem = ExportedPdfResult;
+export type ExportedPdfItem = ExportedPdfResult & {
+  cloudStoragePath?: string;
+  cloudBackupState?: 'pending' | 'synced' | 'error';
+  cloudBackedUpAt?: string;
+};
 
 /**
  * SCR-D01 (17-export-pdf): Màn hình Cấu hình và Xuất báo cáo PDF Y tế.
@@ -42,7 +55,7 @@ export const ExportPdfScreen: React.FC<ExportPdfScreenProps> = ({ caseId, onBack
   const { t } = useTranslation();
   const { theme } = useTheme();
   const { colors, spacing, radius } = theme;
-  const { user } = useAuth();
+  const { user, isOnline } = useAuth();
   const ownerId = user?.id || '';
 
   const [currentCase, setCurrentCase] = useState<MockCase | undefined>(() => findCaseById(caseId));
@@ -105,7 +118,14 @@ export const ExportPdfScreen: React.FC<ExportPdfScreenProps> = ({ caseId, onBack
     }
 
     try {
-      await CaseRepository.deleteExportedPdf(ownerId, selectedPdfToDelete.id);
+      const deletedCloudPath = await CaseRepository.deleteExportedPdf(
+        ownerId,
+        selectedPdfToDelete.id,
+      );
+      const pathToRemove = deletedCloudPath || selectedPdfToDelete.cloudStoragePath;
+      if (isOnline && pathToRemove) {
+        await deleteCloudBackupFile(pathToRemove);
+      }
     } catch (delErr) {
       console.warn('[ExportPdfScreen] Lỗi xóa bản ghi PDF trong repository:', delErr);
     }
@@ -153,7 +173,9 @@ export const ExportPdfScreen: React.FC<ExportPdfScreenProps> = ({ caseId, onBack
     attachSuspicious: boolean = true,
   ): ClinicalReportData => {
     // Chọn lát cắt đã phân tích AI ưu tiên cao nhất (Malignant > Benign > Normal), không bao giờ dùng điểm giả
-    const analyzedSlices = (currentCase.images || []).filter((img) => Boolean(img.aiClass && img.scores));
+    const analyzedSlices = (currentCase.images || []).filter((img) =>
+      Boolean(img.aiClass && img.scores),
+    );
     const pickBest = (cls: 'Malignant' | 'Benign' | 'Normal') =>
       analyzedSlices
         .filter((img) => img.aiClass === cls)
@@ -205,7 +227,10 @@ export const ExportPdfScreen: React.FC<ExportPdfScreenProps> = ({ caseId, onBack
         predictedClass,
         confidence: realConfidence,
         scores,
-        latencyMs: primaryImage?.durationMs && primaryImage.durationMs > 0 ? Math.round(primaryImage.durationMs) : undefined,
+        latencyMs:
+          primaryImage?.durationMs && primaryImage.durationMs > 0
+            ? Math.round(primaryImage.durationMs)
+            : undefined,
         modelName: 'Adaptive AACNN-ViT FP32 (Edge AI On-Device)',
       },
       slices: currentCase.images?.map((img) => ({
@@ -232,13 +257,38 @@ export const ExportPdfScreen: React.FC<ExportPdfScreenProps> = ({ caseId, onBack
       const generated = await PdfReportService.exportCasePdf(reportData);
 
       // Lưu trữ bền vững vào kho lưu trữ mã hóa cục bộ (Chính sách 3A)
+      let savedItem: ExportedPdfItem = { ...generated, cloudBackupState: 'pending' };
       try {
-        await CaseRepository.saveExportedPdf(ownerId, currentCase.id, generated, pdfVersion);
+        const persisted = await CaseRepository.saveExportedPdf(
+          ownerId,
+          currentCase.id,
+          generated,
+          pdfVersion,
+        );
+        // Nếu trực tuyến và là tài khoản thật, tự động sao lưu tệp PDF lên Firebase Cloud Storage (Blaze)
+        if (isOnline && ownerId && ownerId !== 'usr-doc-01') {
+          const backupRes = await uploadPdfReportBackup(ownerId, persisted);
+          if (backupRes.success && backupRes.cloudStoragePath) {
+            const backedUpAt = new Date().toISOString();
+            await CaseRepository.markExportedPdfCloudBackedUp(
+              ownerId,
+              persisted.id,
+              backupRes.cloudStoragePath,
+              backedUpAt,
+            );
+            savedItem = {
+              ...savedItem,
+              cloudStoragePath: backupRes.cloudStoragePath,
+              cloudBackupState: 'synced',
+              cloudBackedUpAt: backedUpAt,
+            };
+          }
+        }
       } catch (saveErr) {
-        console.warn('[ExportPdfScreen] Lỗi lưu báo cáo PDF vào repository:', saveErr);
+        console.warn('[ExportPdfScreen] Lỗi lưu hoặc sao lưu báo cáo PDF:', saveErr);
       }
 
-      setExportedList((prev) => [generated, ...prev]);
+      setExportedList((prev) => [savedItem, ...prev]);
 
       const langLabel =
         pdfLanguage === 'vi'
@@ -414,7 +464,9 @@ export const ExportPdfScreen: React.FC<ExportPdfScreenProps> = ({ caseId, onBack
           </View>
 
           {isGenerating ? (
-            <View style={{ marginTop: spacing.md, alignItems: 'center', paddingVertical: spacing.sm }}>
+            <View
+              style={{ marginTop: spacing.md, alignItems: 'center', paddingVertical: spacing.sm }}
+            >
               <ActivityIndicator size="small" color={colors.border.focus} />
               <AppText variant="caption" color={colors.text.secondary} style={{ marginTop: 4 }}>
                 {t('doctor_detail.pdf_generating_hint', 'Đang biên dịch tệp PDF y tế cục bộ...')}
@@ -492,6 +544,17 @@ export const ExportPdfScreen: React.FC<ExportPdfScreenProps> = ({ caseId, onBack
                     ? t('doctor_detail.pdf_lang_vi', 'Tiếng Việt')
                     : t('doctor_detail.pdf_lang_en', 'English')}
                 </AppText>
+                <View style={{ alignSelf: 'flex-start', marginTop: 6 }}>
+                  <StatusBadge
+                    label={
+                      item.cloudBackupState === 'synced'
+                        ? t('sync.pdf_backed_up_cloud', 'Đã sao lưu Cloud')
+                        : t('sync.pdf_pending_cloud', 'Chờ sao lưu Cloud')
+                    }
+                    tone={item.cloudBackupState === 'synced' ? 'success' : 'neutral'}
+                    icon={item.cloudBackupState === 'synced' ? 'success' : 'sync'}
+                  />
+                </View>
               </View>
               <View style={{ flexDirection: 'row', gap: spacing.xs, alignItems: 'center' }}>
                 <Button

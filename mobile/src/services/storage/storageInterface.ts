@@ -108,11 +108,19 @@ export interface ILocalStorageAdapter {
 
   // === ẢNH CT & KẾT QUẢ AI ===
   getImagesByCaseId(ownerId: string, caseId: string): Promise<CTImageEntity[]>;
+  getAllImagesForOwner(ownerId: string): Promise<CTImageEntity[]>;
   removeCTImage(ownerId: string, imageId: string): Promise<boolean>;
   saveCTImage(
     ownerId: string,
     image: Omit<CTImageEntity, 'imageId' | 'createdAt'>,
   ): Promise<CTImageEntity>;
+  markImageCloudBackedUp(
+    ownerId: string,
+    imageId: string,
+    cloudStoragePath: string,
+    backedUpAt: string,
+  ): Promise<boolean>;
+  upsertRestoredImageFromCloud(ownerId: string, image: CTImageEntity): Promise<boolean>;
   savePredictionResult(
     ownerId: string,
     result: Omit<AIPredictionResultEntity, 'resultId'>,
@@ -122,7 +130,14 @@ export interface ILocalStorageAdapter {
   // === BÁO CÁO PDF (EXPORTED PDF REPORTS - CHÍNH SÁCH 3A) ===
   saveExportedPdf(ownerId: string, report: ExportedPdfEntity): Promise<ExportedPdfEntity>;
   getExportedPdfsByCaseId(ownerId: string, caseId: string): Promise<ExportedPdfEntity[]>;
-  deleteExportedPdf(ownerId: string, pdfId: string): Promise<void>;
+  getAllExportedPdfsForOwner(ownerId: string): Promise<ExportedPdfEntity[]>;
+  markExportedPdfCloudBackedUp(
+    ownerId: string,
+    pdfId: string,
+    cloudStoragePath: string,
+    backedUpAt: string,
+  ): Promise<boolean>;
+  deleteExportedPdf(ownerId: string, pdfId: string): Promise<string | undefined>;
 
   // === GHI CHÚ THỦ CÔNG CỦA BÁC SĨ TRÊN LÁT CẮT CT (UI-10) ===
   getSliceAnnotations(ownerId: string, imageId: string): Promise<SliceAnnotationEntity[]>;

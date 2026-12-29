@@ -15,7 +15,19 @@ jest.mock('firebase/firestore', () => ({
 
 jest.mock('../../firebase/firebaseConfig', () => ({
   firestore: {},
+  firebaseStorage: {},
   auth: {},
+}));
+
+jest.mock('../../firebase/storageBackupService', () => ({
+  uploadCTImageBackup: jest
+    .fn()
+    .mockResolvedValue({ success: true, cloudStoragePath: 'mock/path' }),
+  uploadPdfReportBackup: jest
+    .fn()
+    .mockResolvedValue({ success: true, cloudStoragePath: 'mock/pdf' }),
+  restoreFileFromCloudBackup: jest.fn().mockResolvedValue({ success: false }),
+  deleteCloudBackupFile: jest.fn().mockResolvedValue({ success: true }),
 }));
 
 describe('SYNC-01: SyncEngine Outbox & Cloud Firestore Tests', () => {
@@ -54,6 +66,9 @@ describe('SYNC-01: SyncEngine Outbox & Cloud Firestore Tests', () => {
     jest.clearAllMocks();
     jest.spyOn(localStorageService, 'getPendingTombstones').mockResolvedValue([]);
     jest.spyOn(localStorageService, 'getPendingFeedbackSyncItems').mockResolvedValue([]);
+    jest.spyOn(localStorageService, 'getAllImagesForOwner').mockResolvedValue([]);
+    jest.spyOn(localStorageService, 'getAllExportedPdfsForOwner').mockResolvedValue([]);
+    jest.spyOn(localStorageService, 'getExportedPdfsByCaseId').mockResolvedValue([]);
   });
 
   test('1. Offline mode: Không gọi Firestore và giữ an toàn dữ liệu cục bộ', async () => {

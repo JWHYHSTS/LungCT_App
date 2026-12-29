@@ -5,6 +5,7 @@ export interface PendingSyncStats {
   pendingCases: number;
   pendingDeletes?: number;
   pendingFeedbacks?: number;
+  pendingMediaBackups?: number;
   totalPending: number;
 }
 
@@ -16,6 +17,9 @@ export interface SyncSummary {
   pulledCases: number;
   pushedFeedbacks?: number;
   pulledFeedbacks?: number;
+  uploadedImages?: number;
+  uploadedPdfs?: number;
+  restoredFiles?: number;
   deletedRemoteCount?: number;
   conflicts: number;
   errors: string[];

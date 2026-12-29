@@ -49,10 +49,7 @@ export async function readFileAsBase64(filePath?: string | null): Promise<string
 /**
  * Sao chép tệp PDF từ cache tạm thời sang vùng lưu trữ vĩnh viễn (dicom_reports)
  */
-export async function persistPdfFile(
-  cacheUri: string,
-  targetFileName: string,
-): Promise<string> {
+export async function persistPdfFile(cacheUri: string, targetFileName: string): Promise<string> {
   if (!cacheUri) return '';
   try {
     if (PipelineModule?.persistPdfFile) {
@@ -64,3 +61,43 @@ export async function persistPdfFile(
   return cacheUri;
 }
 
+/**
+ * Kiểm tra tệp cục bộ có tồn tại trên thiết bị hay không (hỗ trợ cả Android native và Node/Jest).
+ */
+export async function localFileExists(filePath?: string | null): Promise<boolean> {
+  if (!filePath) return false;
+  try {
+    if (PipelineModule?.fileExists) {
+      return Boolean(await PipelineModule.fileExists(filePath));
+    }
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const fs = require('fs');
+      const cleanPath = filePath.startsWith('file://') ? filePath.substring(7) : filePath;
+      return fs.existsSync(cleanPath) && fs.statSync(cleanPath).size > 0;
+    } catch {
+      return false;
+    }
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Ghi tệp khôi phục từ chuỗi Base64 (tải từ Firebase Cloud Storage) vào vùng sandbox nội bộ ứng dụng.
+ */
+export async function writeBase64ToLocalFile(
+  subDir: string,
+  fileName: string,
+  base64Data: string,
+): Promise<string> {
+  if (!fileName || !base64Data) return '';
+  try {
+    if (PipelineModule?.writeBase64ToLocalFile) {
+      return await PipelineModule.writeBase64ToLocalFile(subDir, fileName, base64Data);
+    }
+  } catch (err) {
+    console.warn('[writeBase64ToLocalFile] Lỗi ghi tệp khôi phục:', err);
+  }
+  return '';
+}
