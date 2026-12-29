@@ -229,10 +229,8 @@ export async function cancelMyDeletionRequest(
 }
 
 /**
- * Quản trị viên duyệt yêu cầu xóa tài khoản (Phương án A - gói Spark):
- * - Đánh dấu yêu cầu sang APPROVED_LOCKED.
- * - Khóa truy cập tài khoản bác sĩ (status = 'locked') và ghi nhật ký quản trị trên Firestore.
- * - Không báo đã xóa Firebase Auth nếu quản trị viên chưa xóa thủ công trên Firebase Console.
+ * Quản trị viên duyệt yêu cầu xóa tài khoản:
+ * chuyển trạng thái sang APPROVED_LOCKED, khóa tài khoản bác sĩ và ghi nhật ký để Cloud Function xóa trên máy chủ.
  */
 export async function approveDeletionRequestByAdmin(
   requestId: string,
@@ -242,7 +240,7 @@ export async function approveDeletionRequestByAdmin(
   const nowIso = new Date().toISOString();
   const cleanNote =
     adminNote.trim() ||
-    'Đã duyệt yêu cầu xóa tài khoản, khóa quyền truy cập; chờ hoàn tất xóa Firebase Auth trên Console.';
+    'Đã duyệt yêu cầu xóa tài khoản và khóa quyền truy cập; kích hoạt xóa dữ liệu tự động trên máy chủ.';
 
   await updateDoc(doc(firestore, 'accountDeletionRequests', requestId), {
     status: 'APPROVED_LOCKED',

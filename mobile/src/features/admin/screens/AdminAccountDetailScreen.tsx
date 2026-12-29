@@ -503,7 +503,7 @@ export const AdminAccountDetailScreen: React.FC<AdminAccountDetailScreenProps> =
         title={t('account_deletion.admin_approve_title', 'Duyệt yêu cầu xóa tài khoản?')}
         body={t(
           'account_deletion.admin_approve_body',
-          'Hệ thống sẽ đánh dấu yêu cầu đã duyệt và khóa quyền truy cập của tài khoản bác sĩ này (ghi nhật ký quản trị). Để xóa vĩnh viễn tài khoản Firebase Auth (gói Spark), quản trị viên thực hiện thêm bước xóa UID trong Firebase Console sau khi hoàn tất rà soát hồ sơ y tế.',
+          'Xác nhận duyệt yêu cầu này? Tài khoản bác sĩ sẽ bị khóa và hệ thống sẽ tự động xóa tài khoản cùng toàn bộ hồ sơ, dữ liệu liên quan.',
         )}
         confirmLabel={t('account_deletion.admin_approve_btn', 'Duyệt & khóa')}
         cancelLabel={t('common.cancel', 'Hủy')}
@@ -515,7 +515,7 @@ export const AdminAccountDetailScreen: React.FC<AdminAccountDetailScreenProps> =
             const { auditEntry } = await approveDeletionRequestByAdmin(
               deletionRequest.requestId,
               account.id,
-              'Đã duyệt yêu cầu xóa và khóa quyền truy cập; chờ hoàn tất xóa Auth trên Firebase Console.',
+              'Đã duyệt yêu cầu xóa tài khoản và khóa quyền truy cập; kích hoạt xóa dữ liệu tự động trên máy chủ.',
             );
             setDeletionRequest({
               ...deletionRequest,

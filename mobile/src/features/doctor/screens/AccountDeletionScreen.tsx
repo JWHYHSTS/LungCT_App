@@ -27,13 +27,8 @@ export interface AccountDeletionScreenProps {
 }
 
 /**
- * Màn hình Yêu cầu xóa tài khoản (Phương án A - gói Spark miễn phí, không nhúng Admin SDK).
- * Quy trình:
- * 1. Hiển thị minh bạch các nhóm dữ liệu bị ảnh hưởng & chính sách lưu giữ hồ sơ y tế.
- * 2. Yêu cầu xác thực lại danh tính bằng mật khẩu thật (Firebase reauthenticateWithCredential).
- * 3. Xác nhận hiểu hậu quả và gửi yêu cầu lưu vào Cloud Firestore (/accountDeletionRequests).
- * 4. Hiển thị trạng thái thực tế ("Đang chờ quản trị viên xử lý"), cho phép hủy hoặc dọn dữ liệu cục bộ.
- * Tuyệt đối không báo "đã xóa tài khoản" khi mới chỉ gửi yêu cầu.
+ * Màn hình gửi và theo dõi yêu cầu xóa tài khoản bác sĩ.
+ * Yêu cầu xác thực lại mật khẩu trước khi ghi vào /accountDeletionRequests để quản trị viên duyệt.
  */
 export const AccountDeletionScreen: React.FC<AccountDeletionScreenProps> = ({ onBack }) => {
   const { t } = useTranslation();

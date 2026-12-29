@@ -36,7 +36,7 @@ jest.mock('firebase/firestore', () => ({
   where: jest.fn(),
 }));
 
-describe('CN2 — Account Deletion Request Service (Option A Spark)', () => {
+describe('AccountDeletionService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });

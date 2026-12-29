@@ -152,12 +152,12 @@ export const DoctorHomeScreen: React.FC<DoctorHomeScreenProps> = ({
               accessibilityLabel="Thông báo hệ thống (FCM)"
               onPress={() => {
                 notifyLocalSystem(
-                  'LungCT — Thông báo hệ thống FCM',
-                  'Dịch vụ Firebase Cloud Messaging (gói Spark) đang hoạt động trên thiết bị này. Sẵn sàng nhận cảnh báo duyệt tài khoản và trạng thái đồng bộ.',
+                  'LungCT — Thông báo hệ thống',
+                  'Thông báo đẩy đang bật trên thiết bị này. Ứng dụng sẵn sàng nhận thông báo duyệt tài khoản và cập nhật trạng thái đồng bộ.',
                 ).catch(() => {});
                 showFeatureNotice(
-                  'Thông báo đẩy Firebase (FCM)',
-                  'Thiết bị đã kích hoạt kênh thông báo hệ thống Android (lungct_clinical_alerts) và đồng bộ FCM Device Token với Cloud Firestore. Vừa gửi một thông báo kiểm tra lên thanh trạng thái.',
+                  'Thông báo đẩy (FCM)',
+                  'Thiết bị đã bật kênh thông báo Android (lungct_clinical_alerts) và đồng bộ token thiết bị. Một thông báo kiểm tra vừa được gửi lên thanh trạng thái.',
                 );
               }}
             />

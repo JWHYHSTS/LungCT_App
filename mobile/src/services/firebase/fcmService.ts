@@ -33,9 +33,8 @@ function getNativeNotifications(): NativeNotificationsBridge | null {
 }
 
 /**
- * Yêu cầu quyền thông báo (Android 13+), lấy FCM Device Token thật trên thiết bị
- * và lưu vào hồ sơ người dùng trên Cloud Firestore (`users/{userId}`).
- * Hoạt động hoàn toàn miễn phí trên gói Firebase Spark.
+ * Yêu cầu quyền thông báo (Android 13+), lấy FCM Device Token trên thiết bị
+ * và đồng bộ vào hồ sơ người dùng trên Cloud Firestore (`users/{userId}`).
  */
 export async function initializeFcmForUser(userId: string): Promise<FcmRegistrationResult> {
   const nativeMod = getNativeNotifications();
