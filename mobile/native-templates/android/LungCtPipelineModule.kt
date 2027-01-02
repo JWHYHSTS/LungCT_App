@@ -2405,6 +2405,7 @@ class LungCtPipelineModule(private val reactContext: ReactApplicationContext) :
           val actualSha256 = bytesToHex(digest.digest())
           val emptyHash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
           val cleanExpectedSha = expectedSha256.trim().lowercase()
+          val isLegacyV25Default = cleanExpectedSha == emptyHash && expectedByteSize.toLong() == 1024L
           val hasValidExpectedSha =
             cleanExpectedSha.length == 64 &&
               cleanExpectedSha.matches(Regex("^[0-9a-f]{64}$")) &&
@@ -2419,7 +2420,7 @@ class LungCtPipelineModule(private val reactContext: ReactApplicationContext) :
               )
               return@Thread
             }
-          } else if (expectedByteSize > 0.0) {
+          } else if (!isLegacyV25Default && expectedByteSize > 0.0) {
             val expBytes = expectedByteSize.toLong()
             if (downloadedBytes != expBytes) {
               tmpFile?.delete()

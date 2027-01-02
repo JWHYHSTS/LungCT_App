@@ -210,6 +210,12 @@ export interface ILocalStorageAdapter {
   purgeLocalOwnerDataOnly(
     ownerId: string,
   ): Promise<{ deletedCases: number; deletedPatients: number }>;
+  applyRemoteCaseDeletions(
+    ownerId: string,
+    caseId: string,
+    removedImageIds: string[],
+    removedReportIds: string[],
+  ): Promise<{ removedImages: number; removedReports: number }>;
 
   // === BẢO MẬT & XỬ LÝ TÀI KHOẢN BỊ KHÓA (AUTH-08) ===
   /**

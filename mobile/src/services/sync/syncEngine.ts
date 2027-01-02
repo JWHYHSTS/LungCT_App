@@ -202,6 +202,8 @@ export class SyncEngine {
       uploadedImages: 0,
       uploadedPdfs: 0,
       restoredFiles: 0,
+      failedRestoreImages: 0,
+      failedRestorePdfs: 0,
       deletedRemoteCount: 0,
       conflicts: 0,
       errors: [],
@@ -460,7 +462,7 @@ export class SyncEngine {
             }
           });
           images
-            .filter((img) => Boolean(img.cloudStoragePath))
+            .filter((img) => Boolean(img.cloudStoragePath) && !removedImgSet.has(img.imageId))
             .forEach((img) => {
               mergedCloudImagesMap.set(img.imageId, {
                 imageId: img.imageId,
@@ -488,7 +490,7 @@ export class SyncEngine {
             }
           });
           caseReports
-            .filter((r) => Boolean(r.cloudStoragePath))
+            .filter((r) => Boolean(r.cloudStoragePath) && !removedRepSet.has(r.id))
             .forEach((r) => {
               mergedCloudReportsMap.set(r.id, {
                 id: r.id,
@@ -507,7 +509,7 @@ export class SyncEngine {
           const cloudReports = Array.from(mergedCloudReportsMap.values());
 
           const uniqueImageIds = new Set<string>([
-            ...images.map((i) => i.imageId),
+            ...images.filter((i) => !removedImgSet.has(i.imageId)).map((i) => i.imageId),
             ...cloudImages.map((ci) => ci.imageId),
           ]);
           const computedImageCount =
@@ -556,6 +558,8 @@ export class SyncEngine {
               imageCount: computedImageCount,
               cloudImages,
               cloudReports,
+              removedImageIds: Array.from(removedImgSet),
+              removedReportIds: Array.from(removedRepSet),
               aiSummary,
               syncedAt: nowIso,
             },
@@ -671,6 +675,13 @@ export class SyncEngine {
                 }
               : undefined;
 
+          const parsedRemovedImageIds: string[] = Array.isArray(d.removedImageIds)
+            ? d.removedImageIds.filter((id: unknown): id is string => typeof id === 'string' && id.length > 0)
+            : [];
+          const parsedRemovedReportIds: string[] = Array.isArray(d.removedReportIds)
+            ? d.removedReportIds.filter((id: unknown): id is string => typeof id === 'string' && id.length > 0)
+            : [];
+
           const remoteCase: CaseEntity = {
             caseId: d.caseId || docSnap.id,
             caseCode: d.caseCode || '',
@@ -694,6 +705,8 @@ export class SyncEngine {
             remoteCloudReports: parsedCloudReports,
             remoteImageCount: typeof d.imageCount === 'number' ? d.imageCount : undefined,
             remoteAiSummary: parsedAiSummary,
+            removedImageIds: parsedRemovedImageIds,
+            removedReportIds: parsedRemovedReportIds,
           };
 
           const mergeOutcome = await localStorageService.upsertCaseFromCloud(ownerId, remoteCase);
@@ -702,6 +715,22 @@ export class SyncEngine {
           } else if (mergeOutcome === 'conflict') {
             summary.conflicts += 1;
           }
+
+          // Lỗi 1: Xóa cục bộ các ảnh CT và phiếu PDF đã bị xóa ở máy khác (chỉ dựa trên removedImageIds/removedReportIds)
+          if (
+            (parsedRemovedImageIds.length > 0 || parsedRemovedReportIds.length > 0) &&
+            typeof localStorageService.applyRemoteCaseDeletions === 'function'
+          ) {
+            await localStorageService.applyRemoteCaseDeletions(
+              ownerId,
+              remoteCase.caseId,
+              parsedRemovedImageIds,
+              parsedRemovedReportIds,
+            );
+          }
+
+          const removedImgSetPull = new Set(parsedRemovedImageIds);
+          const removedRepSetPull = new Set(parsedRemovedReportIds);
 
           // Khôi phục tự động ảnh CT / báo cáo PDF từ Cloud Storage nếu thiết bị hiện tại thiếu tệp cục bộ
           if (
@@ -715,6 +744,7 @@ export class SyncEngine {
                 remoteCase.caseId,
               );
               for (const ci of parsedCloudImages) {
+                if (removedImgSetPull.has(ci.imageId)) continue;
                 const existing = localImgs.find((item) => item.imageId === ci.imageId);
                 const hasValidLocal = existing?.localFileRef
                   ? await localFileExists(existing.localFileRef)
@@ -739,8 +769,8 @@ export class SyncEngine {
                     mimeType: ci.mimeType,
                     width: ci.width,
                     height: ci.height,
-                    byteSize: ci.byteSize,
-                    sha256: ci.sha256,
+                    byteSize: restored.byteSize || ci.byteSize,
+                    sha256: restored.sha256 || ci.sha256,
                     localFileRef: restored.localUri,
                     state: 'ACTIVE',
                     createdAt: ci.createdAt,
@@ -749,10 +779,18 @@ export class SyncEngine {
                     cloudBackedUpAt: ci.cloudBackedUpAt,
                   });
                   summary.restoredFiles = (summary.restoredFiles || 0) + 1;
+                } else {
+                  summary.failedRestoreImages = (summary.failedRestoreImages || 0) + 1;
+                  summary.errors.push(
+                    restored.error ||
+                      `Không thể khôi phục ảnh CT ${ci.imageId} từ Cloud Storage.`,
+                  );
                 }
               }
-            } catch {
-              // Không làm gián đoạn Pull ca bệnh nếu khôi phục tệp bị lỗi mạng tạm thời
+            } catch (restoreErr) {
+              summary.failedRestoreImages = (summary.failedRestoreImages || 0) + 1;
+              const msg = restoreErr instanceof Error ? restoreErr.message : String(restoreErr);
+              summary.errors.push(`Lỗi khôi phục ảnh CT ca ${remoteCase.caseCode}: ${msg}`);
             }
           }
 
@@ -767,6 +805,7 @@ export class SyncEngine {
                 remoteCase.caseId,
               );
               for (const cr of parsedCloudReports) {
+                if (removedRepSetPull.has(cr.id)) continue;
                 const existing = localPdfs.find((item) => item.id === cr.id);
                 const hasValidLocal = existing?.fileUri
                   ? await localFileExists(existing.fileUri)
@@ -794,8 +833,8 @@ export class SyncEngine {
                     fileUri: restored.localUri,
                     createdAt: cr.createdAt,
                     fileSize: cr.fileSize,
-                    byteSize: cr.byteSize,
-                    sha256: cr.sha256,
+                    byteSize: restored.byteSize || cr.byteSize,
+                    sha256: restored.sha256 || cr.sha256,
                     language: cr.language,
                     hasGradCam: cr.hasGradCam,
                     version: cr.version ?? undefined,
@@ -804,10 +843,19 @@ export class SyncEngine {
                     cloudBackedUpAt: cr.cloudBackedUpAt,
                   });
                   summary.restoredFiles = (summary.restoredFiles || 0) + 1;
+                } else {
+                  summary.failedRestorePdfs = (summary.failedRestorePdfs || 0) + 1;
+                  summary.errors.push(
+                    restored.error ||
+                      `Không thể khôi phục phiếu PDF ${cr.fileName} từ Cloud Storage.`,
+                  );
                 }
               }
-            } catch {
-              // ignore restore failure
+            } catch (restorePdfErr) {
+              summary.failedRestorePdfs = (summary.failedRestorePdfs || 0) + 1;
+              const msg =
+                restorePdfErr instanceof Error ? restorePdfErr.message : String(restorePdfErr);
+              summary.errors.push(`Lỗi khôi phục phiếu PDF ca ${remoteCase.caseCode}: ${msg}`);
             }
           }
         }

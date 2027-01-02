@@ -213,7 +213,7 @@ describe('Local Encrypted Storage Persistence & Security Tests', () => {
         clinicalNote: 'Nốt mờ thùy trên phổi phải',
       });
 
-      expect(c.caseCode).toMatch(/^CA-\d{4}-\d{6}$/);
+      expect(c.caseCode).toMatch(/^CA-\d{4}-\d{6}-[A-Z0-9]{4}$/);
 
       // 2. Giả lập app bị kill / đóng storage service
       await storage.close();

@@ -164,6 +164,8 @@ export interface CloudBackupRestoreOptions {
 export interface CloudBackupRestoreResult {
   success: boolean;
   localUri?: string;
+  byteSize?: number;
+  sha256?: string;
   error?: string;
 }
 
@@ -486,13 +488,15 @@ export async function restoreFileFromCloudBackup(
     return { success: false, error: 'Thiếu đường dẫn Cloud Storage hoặc tên tệp đích.' };
   }
 
-  const expectedSha256 = isValidNonEmptySha256(options?.expectedSha256)
-    ? options!.expectedSha256!.trim().toLowerCase()
-    : '';
-  const expectedByteSize =
+  const rawExpectedSha = (options?.expectedSha256 || '').trim().toLowerCase();
+  const rawExpectedSize =
     typeof options?.expectedByteSize === 'number' && options.expectedByteSize > 0
       ? Math.round(options.expectedByteSize)
       : 0;
+  // Một số bản sao lưu cũ từ v1.0.25 có sha256 của chuỗi rỗng + byteSize mặc định 1024 -> coi như chưa có thông tin đối chiếu
+  const isLegacyV25Default = rawExpectedSha === EMPTY_STRING_SHA256 && rawExpectedSize === 1024;
+  const expectedSha256 = isValidNonEmptySha256(rawExpectedSha) ? rawExpectedSha : '';
+  const expectedByteSize = isLegacyV25Default ? 0 : rawExpectedSize;
 
   try {
     const nativeBridge = getNativeStorageBridge();
@@ -510,7 +514,13 @@ export async function restoreFileFromCloudBackup(
         expectedSha256,
         expectedByteSize,
       );
-      return { success: true, localUri };
+      const localMeta = await getLocalFileMetadata(localUri);
+      return {
+        success: true,
+        localUri,
+        byteSize: localMeta.exists ? localMeta.byteSize : undefined,
+        sha256: localMeta.sha256 || undefined,
+      };
     }
 
     const storageRef = ref(firebaseStorage, cloudStoragePath);
@@ -520,9 +530,10 @@ export async function restoreFileFromCloudBackup(
       return { success: false, error: 'Tệp tải về từ Cloud Storage bị rỗng.' };
     }
 
+    const actualSha256 = computeSha256HexSync(bytes);
+
     // Đối chiếu toàn vẹn trước khi ghi xuống tệp đích
     if (expectedSha256) {
-      const actualSha256 = computeSha256HexSync(bytes);
       if (actualSha256 && actualSha256 !== expectedSha256) {
         return {
           success: false,
@@ -545,7 +556,12 @@ export async function restoreFileFromCloudBackup(
       };
     }
 
-    return { success: true, localUri };
+    return {
+      success: true,
+      localUri,
+      byteSize: bytes.byteLength,
+      sha256: actualSha256 || undefined,
+    };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
     return { success: false, error: `Không thể khôi phục tệp từ Cloud Storage: ${msg}` };

@@ -602,13 +602,36 @@ export class EncryptedLocalStorageService implements ILocalStorageAdapter {
     return cases.find((c) => c.caseId === caseId) || null;
   }
 
+  private async getOrCreateDeviceTag(): Promise<string> {
+    const deviceKey = '@lungct/device_short_id';
+    try {
+      const existing = await AsyncStorage.getItem(deviceKey);
+      if (existing && /^[A-Z0-9]{4}$/.test(existing)) {
+        return existing;
+      }
+    } catch {
+      // ignore read errors
+    }
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let tag = '';
+    for (let i = 0; i < 4; i += 1) {
+      tag += alphabet[Math.floor(Math.random() * alphabet.length)];
+    }
+    try {
+      await AsyncStorage.setItem(deviceKey, tag);
+    } catch {
+      // ignore write errors
+    }
+    return tag;
+  }
+
   public async createCase(ownerId: string, input: CreateCaseInput): Promise<CaseEntity> {
     const keys = this.getKeys(ownerId);
     const cases = await this.getCases(ownerId, undefined, true);
 
     const now = new Date();
     const year = now.getFullYear();
-    const yearPrefixRegex = new RegExp(`^CA-${year}-(\\d+)$`);
+    const yearPrefixRegex = new RegExp(`^CA-${year}-(\\d+)(?:-[A-Z0-9]{4})?$`);
     let maxSeq = 0;
     for (const existing of cases) {
       const m = existing.caseCode?.match(yearPrefixRegex);
@@ -619,7 +642,29 @@ export class EncryptedLocalStorageService implements ILocalStorageAdapter {
         }
       }
     }
-    const caseCode = `CA-${year}-${String(maxSeq + 1).padStart(6, '0')}`;
+
+    // Đọc bộ đếm bền vững theo tài khoản/năm (không bị xóa khi dọn dữ liệu trên máy)
+    const seqKey = `@lungct/case_seq/${ownerId}/${year}`;
+    let storedSeq = 0;
+    try {
+      const rawSeq = await AsyncStorage.getItem(seqKey);
+      const parsed = rawSeq ? parseInt(rawSeq, 10) : 0;
+      if (Number.isFinite(parsed) && parsed > 0) {
+        storedSeq = parsed;
+      }
+    } catch {
+      // ignore
+    }
+
+    const nextSeq = Math.max(storedSeq, maxSeq) + 1;
+    try {
+      await AsyncStorage.setItem(seqKey, String(nextSeq));
+    } catch {
+      // ignore
+    }
+
+    const deviceTag = await this.getOrCreateDeviceTag();
+    const caseCode = `CA-${year}-${String(nextSeq).padStart(6, '0')}-${deviceTag}`;
 
     const newCase: CaseEntity = {
       caseId: `case_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
@@ -1733,6 +1778,104 @@ export class EncryptedLocalStorageService implements ILocalStorageAdapter {
     return 'skipped';
   }
 
+  /**
+   * Áp dụng danh sách ảnh CT và phiếu PDF đã bị xóa từ thiết bị khác (Lỗi 1):
+   * - Xóa bản ghi và tệp vật lý cục bộ của đúng các ID nằm trong removedImageIds / removedReportIds.
+   * - KHÔNG xóa ảnh/PDF cục bộ chưa sao lưu không có trong danh sách đã xóa.
+   * - KHÔNG đẩy lệnh vào cloudDeleteQueue và KHÔNG đánh dấu ca sang pending.
+   */
+  public async applyRemoteCaseDeletions(
+    ownerId: string,
+    caseId: string,
+    removedImageIds: string[],
+    removedReportIds: string[],
+  ): Promise<{ removedImages: number; removedReports: number }> {
+    let removedImages = 0;
+    let removedReports = 0;
+    const keys = this.getKeys(ownerId);
+
+    const imgRemoveSet = new Set((removedImageIds || []).filter(Boolean));
+    if (imgRemoveSet.size > 0) {
+      const images = await this.readEncryptedTable<CTImageEntity>(ownerId, keys.images);
+      let imagesChanged = false;
+      const actuallyRemovedIds = new Set<string>();
+
+      for (const img of images) {
+        if (img.caseId === caseId && imgRemoveSet.has(img.imageId) && img.state !== 'REMOVED') {
+          img.state = 'REMOVED';
+          imagesChanged = true;
+          removedImages += 1;
+          actuallyRemovedIds.add(img.imageId);
+          if (img.localFileRef) {
+            try {
+              await deletePhysicalFile(img.localFileRef);
+            } catch {
+              // ignore missing file
+            }
+          }
+        }
+      }
+
+      if (imagesChanged) {
+        await this.writeEncryptedTable(ownerId, keys.images, images);
+
+        const preds = await this.readEncryptedTable<AIPredictionResultEntity>(
+          ownerId,
+          keys.predictions,
+        );
+        let predsChanged = false;
+        for (const p of preds) {
+          if (actuallyRemovedIds.has(p.imageId) && p.state === 'CURRENT') {
+            p.state = 'SUPERSEDED';
+            predsChanged = true;
+            for (const uri of [
+              p.camRef,
+              p.lungMaskUri,
+              p.suspiciousOverlayUri,
+              p.triPanelUri,
+            ]) {
+              if (uri) {
+                try {
+                  await deletePhysicalFile(uri);
+                } catch {
+                  // ignore missing cache file
+                }
+              }
+            }
+          }
+        }
+        if (predsChanged) {
+          await this.writeEncryptedTable(ownerId, keys.predictions, preds);
+        }
+      }
+    }
+
+    const repRemoveSet = new Set((removedReportIds || []).filter(Boolean));
+    if (repRemoveSet.size > 0) {
+      const reports = await this.readEncryptedTable<ExportedPdfEntity>(ownerId, keys.reports);
+      const remaining: ExportedPdfEntity[] = [];
+      for (const rep of reports) {
+        if (rep.caseId === caseId && repRemoveSet.has(rep.id)) {
+          removedReports += 1;
+          if (rep.fileUri) {
+            try {
+              await deletePhysicalFile(rep.fileUri);
+            } catch {
+              // ignore missing report file
+            }
+          }
+        } else {
+          remaining.push(rep);
+        }
+      }
+      if (removedReports > 0) {
+        await this.writeEncryptedTable(ownerId, keys.reports, remaining);
+      }
+    }
+
+    return { removedImages, removedReports };
+  }
+
   public async upsertCaseFromCloud(
     ownerId: string,
     remoteCase: CaseEntity,
@@ -1756,20 +1899,28 @@ export class EncryptedLocalStorageService implements ILocalStorageAdapter {
     }
 
     const local = cases[idx];
-    // Luôn bảo toàn ảnh chụp danh sách tệp đám mây mới nhất từ Firestore (trừ ID đã chủ động xóa trên máy này)
-    const removedImgSet = new Set(local.removedImageIds || []);
-    const removedRepSet = new Set(local.removedReportIds || []);
+    // Hợp nhất danh sách ID ảnh/PDF đã bị xóa từ cả máy cục bộ lẫn máy khác qua Firestore
+    const mergedRemovedImgIds = Array.from(
+      new Set([...(local.removedImageIds || []), ...(remoteCase.removedImageIds || [])]),
+    );
+    const mergedRemovedRepIds = Array.from(
+      new Set([...(local.removedReportIds || []), ...(remoteCase.removedReportIds || [])]),
+    );
+    const removedImgSet = new Set(mergedRemovedImgIds);
+    const removedRepSet = new Set(mergedRemovedRepIds);
     const filteredRemoteImages = remoteCase.remoteCloudImages
       ? remoteCase.remoteCloudImages.filter((ci) => !removedImgSet.has(ci.imageId))
-      : local.remoteCloudImages;
+      : local.remoteCloudImages?.filter((ci) => !removedImgSet.has(ci.imageId));
     const filteredRemoteReports = remoteCase.remoteCloudReports
       ? remoteCase.remoteCloudReports.filter((cr) => !removedRepSet.has(cr.id))
-      : local.remoteCloudReports;
+      : local.remoteCloudReports?.filter((cr) => !removedRepSet.has(cr.id));
 
     if (local.syncState === 'pending' && remoteCase.revision > local.revision) {
       local.syncState = 'conflict';
       local.remoteCloudImages = filteredRemoteImages;
       local.remoteCloudReports = filteredRemoteReports;
+      local.removedImageIds = mergedRemovedImgIds;
+      local.removedReportIds = mergedRemovedRepIds;
       if (typeof remoteCase.remoteImageCount === 'number') {
         local.remoteImageCount = remoteCase.remoteImageCount;
       }
@@ -1787,21 +1938,25 @@ export class EncryptedLocalStorageService implements ILocalStorageAdapter {
         syncState: 'synced',
         remoteCloudImages: filteredRemoteImages,
         remoteCloudReports: filteredRemoteReports,
-        removedImageIds: local.removedImageIds,
-        removedReportIds: local.removedReportIds,
+        removedImageIds: mergedRemovedImgIds,
+        removedReportIds: mergedRemovedRepIds,
       };
       await this.writeEncryptedTable(ownerId, keys.cases, cases);
       return 'updated';
     }
 
-    // Ngay cả khi cùng revision, cập nhật lại cache metadata đám mây nếu máy chưa lưu
+    // Ngay cả khi cùng revision, cập nhật lại cache metadata đám mây & danh sách đã xóa nếu có
     if (
       remoteCase.remoteCloudImages !== undefined ||
       remoteCase.remoteCloudReports !== undefined ||
-      remoteCase.remoteAiSummary !== undefined
+      remoteCase.remoteAiSummary !== undefined ||
+      (remoteCase.removedImageIds && remoteCase.removedImageIds.length > 0) ||
+      (remoteCase.removedReportIds && remoteCase.removedReportIds.length > 0)
     ) {
       local.remoteCloudImages = filteredRemoteImages;
       local.remoteCloudReports = filteredRemoteReports;
+      local.removedImageIds = mergedRemovedImgIds;
+      local.removedReportIds = mergedRemovedRepIds;
       if (typeof remoteCase.remoteImageCount === 'number') {
         local.remoteImageCount = remoteCase.remoteImageCount;
       }
@@ -1836,45 +1991,167 @@ export class EncryptedLocalStorageService implements ILocalStorageAdapter {
   }> {
     const keys = this.getKeys(ownerId);
 
-    // 1. Lọc Ca bệnh: Giữ lại toàn bộ ca nháp / xung đột chưa đồng bộ
     const allCases = await this.readEncryptedTable<CaseEntity>(ownerId, keys.cases);
-    const retainedCases = allCases.filter((c) => c.syncState !== 'synced');
-    const purgedCasesCount = allCases.length - retainedCases.length;
-    await this.writeEncryptedTable<CaseEntity>(ownerId, keys.cases, retainedCases);
-
-    // 2. Thu thập danh sách ID bệnh nhân cần thiết để giữ trọn vẹn ca nháp
-    const patientIdsRequiredByDraftCases = new Set(retainedCases.map((c) => c.patientId));
-
-    // 3. Lọc Bệnh nhân:
-    // Giữ lại bệnh nhân nếu:
-    // a) Bản thân bệnh nhân chưa đồng bộ (syncState !== 'synced')
-    // HOẶC b) Bệnh nhân gắn với một ca nháp chưa đồng bộ (để không đứt gãy liên kết)
     const allPatients = await this.readEncryptedTable<PatientEntity>(ownerId, keys.patients);
-    const retainedPatients = allPatients.filter(
-      (p) => p.syncState !== 'synced' || patientIdsRequiredByDraftCases.has(p.patientId),
-    );
-    const purgedPatientsCount = allPatients.length - retainedPatients.length;
-    await this.writeEncryptedTable<PatientEntity>(ownerId, keys.patients, retainedPatients);
-
-    // 4. Lọc Ảnh CT và Kết quả AI gắn liền với các ca còn giữ lại
-    const retainedCaseIdSet = new Set(retainedCases.map((c) => c.caseId));
     const allImages = await this.readEncryptedTable<CTImageEntity>(ownerId, keys.images);
-    const retainedImages = allImages.filter((img) => retainedCaseIdSet.has(img.caseId));
-    await this.writeEncryptedTable<CTImageEntity>(ownerId, keys.images, retainedImages);
-
-    const retainedImageIdSet = new Set(retainedImages.map((img) => img.imageId));
     const allPredictions = await this.readEncryptedTable<AIPredictionResultEntity>(
       ownerId,
       keys.predictions,
     );
-    const retainedPredictions = allPredictions.filter((pred) =>
-      retainedImageIdSet.has(pred.imageId),
+    const allReports = await this.readEncryptedTable<ExportedPdfEntity>(ownerId, keys.reports);
+    const allAnnotations = await this.readEncryptedTable<SliceAnnotationEntity>(
+      ownerId,
+      keys.annotations,
     );
+
+    // 1. Xác định các ca đang chứa ảnh CT hoặc phiếu PDF chưa sao lưu xong lên Cloud Storage
+    const caseIdsWithUnsyncedMedia = new Set<string>();
+    for (const img of allImages) {
+      if (
+        img.state !== 'REMOVED' &&
+        img.cloudBackupState !== 'synced' &&
+        Boolean(img.localFileRef && !img.localFileRef.startsWith('mock://'))
+      ) {
+        caseIdsWithUnsyncedMedia.add(img.caseId);
+      }
+    }
+    for (const rep of allReports) {
+      if (!rep.isTrashed && rep.cloudBackupState !== 'synced' && Boolean(rep.fileUri)) {
+        caseIdsWithUnsyncedMedia.add(rep.caseId);
+      }
+    }
+
+    // 2. Lọc Ca bệnh: Giữ lại ca nháp/xung đột (syncState !== 'synced') HOẶC ca còn ảnh/PDF chưa sao lưu
+    const retainedCases = allCases.filter(
+      (c) => c.syncState !== 'synced' || caseIdsWithUnsyncedMedia.has(c.caseId),
+    );
+    const purgedCases = allCases.filter(
+      (c) => c.syncState === 'synced' && !caseIdsWithUnsyncedMedia.has(c.caseId),
+    );
+    const purgedCasesCount = purgedCases.length;
+    await this.writeEncryptedTable<CaseEntity>(ownerId, keys.cases, retainedCases);
+
+    // 3. Thu thập danh sách ID bệnh nhân cần thiết để giữ trọn vẹn các ca được giữ lại
+    const patientIdsRequiredByRetainedCases = new Set(retainedCases.map((c) => c.patientId));
+    const retainedPatients = allPatients.filter(
+      (p) => p.syncState !== 'synced' || patientIdsRequiredByRetainedCases.has(p.patientId),
+    );
+    const purgedPatients = allPatients.filter(
+      (p) => p.syncState === 'synced' && !patientIdsRequiredByRetainedCases.has(p.patientId),
+    );
+    const purgedPatientsCount = purgedPatients.length;
+    await this.writeEncryptedTable<PatientEntity>(ownerId, keys.patients, retainedPatients);
+
+    // 4. Lọc Ảnh CT: xóa tệp ảnh vật lý của các ca đã đồng bộ hoàn tất bị dọn
+    const retainedCaseIdSet = new Set(retainedCases.map((c) => c.caseId));
+    const retainedImages: CTImageEntity[] = [];
+    const purgedImages: CTImageEntity[] = [];
+    for (const img of allImages) {
+      if (retainedCaseIdSet.has(img.caseId)) {
+        retainedImages.push(img);
+      } else {
+        purgedImages.push(img);
+      }
+    }
+    for (const img of purgedImages) {
+      if (img.localFileRef) {
+        try {
+          await deletePhysicalFile(img.localFileRef);
+        } catch {
+          // ignore missing file
+        }
+      }
+    }
+    await this.writeEncryptedTable<CTImageEntity>(ownerId, keys.images, retainedImages);
+
+    // 5. Lọc Kết quả AI & xóa tệp Grad-CAM/overlay vật lý của các ảnh bị dọn
+    const retainedImageIdSet = new Set(retainedImages.map((img) => img.imageId));
+    const retainedPredictions: AIPredictionResultEntity[] = [];
+    const purgedPredictions: AIPredictionResultEntity[] = [];
+    for (const pred of allPredictions) {
+      if (retainedImageIdSet.has(pred.imageId)) {
+        retainedPredictions.push(pred);
+      } else {
+        purgedPredictions.push(pred);
+      }
+    }
+    for (const pred of purgedPredictions) {
+      for (const uri of [
+        pred.camRef,
+        pred.lungMaskUri,
+        pred.suspiciousOverlayUri,
+        pred.triPanelUri,
+      ]) {
+        if (uri) {
+          try {
+            await deletePhysicalFile(uri);
+          } catch {
+            // ignore missing cache file
+          }
+        }
+      }
+    }
     await this.writeEncryptedTable<AIPredictionResultEntity>(
       ownerId,
       keys.predictions,
       retainedPredictions,
     );
+
+    // 6. Lọc Phiếu PDF & xóa tệp PDF vật lý của các ca bị dọn
+    const retainedReports: ExportedPdfEntity[] = [];
+    const purgedReports: ExportedPdfEntity[] = [];
+    for (const rep of allReports) {
+      if (retainedCaseIdSet.has(rep.caseId)) {
+        retainedReports.push(rep);
+      } else {
+        purgedReports.push(rep);
+      }
+    }
+    for (const rep of purgedReports) {
+      if (rep.fileUri) {
+        try {
+          await deletePhysicalFile(rep.fileUri);
+        } catch {
+          // ignore missing report file
+        }
+      }
+    }
+    await this.writeEncryptedTable<ExportedPdfEntity>(ownerId, keys.reports, retainedReports);
+
+    // 7. Lọc Ghi chú thủ công trên lát cắt của các ảnh bị dọn
+    const retainedAnnotations = allAnnotations.filter((ann) => retainedImageIdSet.has(ann.imageId));
+    await this.writeEncryptedTable<SliceAnnotationEntity>(
+      ownerId,
+      keys.annotations,
+      retainedAnnotations,
+    );
+
+    // 8. Đồng bộ dọn bảng SQLite cho các bản ghi đã dọn
+    try {
+      for (const img of purgedImages) {
+        await CryptoVault.executeSecureSqlAsync(
+          ownerId,
+          'DELETE FROM secure_predictions WHERE image_id = ? AND owner_id = ?',
+          [img.imageId, ownerId],
+        );
+      }
+      for (const c of purgedCases) {
+        await CryptoVault.executeSecureSqlAsync(
+          ownerId,
+          'DELETE FROM secure_cases WHERE case_id = ? AND owner_id = ?',
+          [c.caseId, ownerId],
+        );
+      }
+      for (const p of purgedPatients) {
+        await CryptoVault.executeSecureSqlAsync(
+          ownerId,
+          'DELETE FROM secure_patients WHERE patient_id = ? AND owner_id = ?',
+          [p.patientId, ownerId],
+        );
+      }
+    } catch {
+      // Bỏ qua nếu môi trường test không mở SQLite native
+    }
 
     return {
       purgedPatientsCount,

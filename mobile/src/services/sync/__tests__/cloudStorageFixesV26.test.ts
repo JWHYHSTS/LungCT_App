@@ -521,7 +521,7 @@ describe('v1.0.26 Cloud Storage Regression Suite (8 Bugs TDD)', () => {
     await localStorageService.hardDeleteCase(OWNER, c2.id);
     const c4 = await CaseRepository.createCase(OWNER, p);
     expect(c4.caseCode).not.toBe(c3.caseCode);
-    expect(c4.caseCode.endsWith('000004')).toBe(true);
+    expect(c4.caseCode).toMatch(/^CA-\d{4}-000004-[A-Z0-9]{4}$/);
   });
 
   test('Bổ sung 2: Khi đánh dấu PDF đã sao lưu Cloud trực tiếp, ca bệnh cha chuyển sang pending để đồng bộ cloudReports lên Firestore', async () => {

@@ -22,6 +22,8 @@ export interface SyncSummary {
   uploadedImages?: number;
   uploadedPdfs?: number;
   restoredFiles?: number;
+  failedRestoreImages?: number;
+  failedRestorePdfs?: number;
   deletedRemoteCount?: number;
   mediaBackupSkippedReason?: 'disabled' | 'wifi_required';
   conflicts: number;

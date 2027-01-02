@@ -65,7 +65,7 @@ describe('CaseRepository & Encrypted Storage Integration Tests', () => {
     });
 
     const createdCase = await CaseRepository.createCase(DOC_1, patient);
-    expect(createdCase.caseCode).toMatch(/^CA-\d{4}-\d{6}$/);
+    expect(createdCase.caseCode).toMatch(/^CA-\d{4}-\d{6}-[A-Z0-9]{4}$/);
     expect(createdCase.patientId).toBe(patient.id);
 
     // Đọc lại từ kho lưu trữ
