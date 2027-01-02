@@ -322,8 +322,8 @@ describe('UI-07: Doctor Detail Screens Unit Tests', () => {
     expect(i18n.t('doctor_detail.patient_form_title')).toBe('Thêm bệnh nhân');
     expect(i18n.t('doctor_detail.patient_code_label')).toBe('Mã bệnh nhân *');
     expect(i18n.t('doctor_detail.ai_result_title')).toBe('Kết quả ảnh');
-    expect(i18n.t('doctor_detail.export_pdf_title')).toBe('Xuất PDF');
-    expect(i18n.t('doctor_detail.pdf_generate_btn')).toBe('Tạo báo cáo PDF mới');
+    expect(i18n.t('doctor_detail.export_pdf_title')).toBe('Xuất phiếu PDF');
+    expect(i18n.t('doctor_detail.pdf_generate_btn')).toBe('Tạo phiếu PDF mới');
 
     await i18n.changeLanguage('en');
     expect(i18n.language).toBe('en');
@@ -331,7 +331,7 @@ describe('UI-07: Doctor Detail Screens Unit Tests', () => {
     expect(i18n.t('doctor_detail.patient_code_label')).toBe('Patient ID *');
     expect(i18n.t('doctor_detail.ai_result_title')).toBe('Image Result');
     expect(i18n.t('doctor_detail.export_pdf_title')).toBe('Export PDF');
-    expect(i18n.t('doctor_detail.pdf_generate_btn')).toBe('Generate New PDF Report');
+    expect(i18n.t('doctor_detail.pdf_generate_btn')).toBe('Create New PDF');
 
     // Reset lại vi
     await i18n.changeLanguage('vi');

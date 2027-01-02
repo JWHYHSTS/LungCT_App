@@ -32,7 +32,7 @@ export const AppInfoAiScreen: React.FC<AppInfoAiScreenProps> = ({ onBack }) => {
   return (
     <View style={[styles.screen, { backgroundColor: colors.bg.app }]}>
       <TopBar
-        title={t('app_info_ai.title', 'Thông tin ứng dụng & AI')}
+        title={t('app_info_ai.title', 'Thông tin ứng dụng và AI')}
         type="stack"
         onBackPress={onBack}
       />
@@ -41,13 +41,13 @@ export const AppInfoAiScreen: React.FC<AppInfoAiScreenProps> = ({ onBack }) => {
         contentContainerStyle={[styles.content, { padding: spacing.md }]}
         showsVerticalScrollIndicator={false}
       >
-        {/* 3 Khuyến cáo y khoa & giới hạn nghiên cứu bắt buộc */}
+        {/* Khuyến cáo phạm vi nghiên cứu */}
         <Banner
           type="warning"
-          title={t('app_info_ai.disclaimer_title', 'Khuyến cáo quan trọng về phạm vi nghiên cứu')}
+          title={t('app_info_ai.disclaimer_title', 'Lưu ý quan trọng')}
           body={t(
             'app_info_ai.disclaimer_body',
-            '• Điểm dự đoán của mô hình KHÔNG phải xác suất mắc bệnh đã được xác nhận lâm sàng.\n• Grad-CAM thể hiện vùng ảnh đóng góp nhiều nhất vào dự đoán của mô hình, KHÔNG xác nhận hay định vị vị trí khối u.\n• LungCT là sản phẩm nghiên cứu khóa luận tốt nghiệp, KHÔNG thay thế kết luận chuyên môn của bác sĩ.',
+            '• Kết quả AI chỉ để tham khảo, không thay thế kết luận của bác sĩ. Điểm dự đoán không phải xác suất mắc bệnh.\n• Grad-CAM là vùng ảnh mô hình dựa vào nhiều khi dự đoán, không phải vị trí khối u.\n• LungCT là sản phẩm nghiên cứu.',
           )}
           style={{ marginBottom: spacing.md }}
         />
@@ -81,7 +81,7 @@ export const AppInfoAiScreen: React.FC<AppInfoAiScreenProps> = ({ onBack }) => {
 
           {renderInfoRow(
             t('app_info_ai.app_version_label', 'Ứng dụng'),
-            'LungCT Android v1.0.26 (Build 27)',
+            'LungCT Android v1.0.28 (Build 29)',
           )}
           {renderInfoRow(
             t('app_info_ai.model_name_label', 'Mô hình AI'),
@@ -96,8 +96,8 @@ export const AppInfoAiScreen: React.FC<AppInfoAiScreenProps> = ({ onBack }) => {
             'ONNX Runtime 1.31.1 + LiteRT 1.4.0',
           )}
           {renderInfoRow(
-            t('app_info_ai.storage_label', 'Bảo mật lưu trữ'),
-            'SQLCipher 4.6.1 + Android Keystore',
+            t('app_info_ai.storage_label', 'Lưu trữ trên máy'),
+            'Mã hóa cục bộ trên thiết bị',
           )}
         </View>
 
@@ -128,40 +128,37 @@ export const AppInfoAiScreen: React.FC<AppInfoAiScreenProps> = ({ onBack }) => {
           <AppText variant="bodyS" color={colors.text.secondary} style={styles.paragraph}>
             {t(
               'app_info_ai.arch_overview',
-              'LungCT chạy 100% suy luận trực tiếp trên điện thoại Android theo kiến trúc Edge AI thuần túy, không gửi ảnh CT lên máy chủ hay API bên ngoài.',
+              'LungCT phân tích ảnh CT trực tiếp trên điện thoại, không gửi ảnh đến máy chủ để phân tích. Khi bác sĩ bật sao lưu, ảnh CT và phiếu PDF được lưu trên Cloud Storage.',
             )}
           </AppText>
 
           <AppText variant="labelM" color={colors.text.primary} style={{ marginTop: spacing.sm }}>
-            {t('app_info_ai.branch_vit_title', '1. Nhánh Vision Transformer — ViT (ONNX Runtime)')}
+            {t('app_info_ai.branch_vit_title', '1. Nhánh ViT (ONNX Runtime)')}
           </AppText>
           <AppText variant="bodyS" color={colors.text.secondary} style={styles.paragraph}>
             {t(
               'app_info_ai.branch_vit_desc',
-              'Tệp vit_cls.onnx chạy qua ONNX Runtime Mobile (1.31.1), trích xuất vector đặc trưng toàn cục CLS token (768 chiều) giúp nắm bắt ngữ cảnh cấu trúc phổi trên toàn bộ lát cắt.',
+              'Trích đặc trưng toàn cục (768 chiều) trên toàn lát cắt CT qua vit_cls.onnx.',
             )}
           </AppText>
 
           <AppText variant="labelM" color={colors.text.primary} style={{ marginTop: spacing.sm }}>
-            {t(
-              'app_info_ai.branch_cnn_title',
-              '2. Nhánh AACNN & Tầng Hợp nhất — Fusion (LiteRT / TFLite)',
-            )}
+            {t('app_info_ai.branch_cnn_title', '2. Nhánh AACNN & Hợp nhất (LiteRT)')}
           </AppText>
           <AppText variant="bodyS" color={colors.text.secondary} style={styles.paragraph}>
             {t(
               'app_info_ai.branch_cnn_desc',
-              'Tệp fusion_model.tflite chạy qua Google LiteRT (1.4.0), kết hợp đặc trưng kết cấu cục bộ từ mạng tích chập (CNN) với CLS token 768 chiều từ ViT để xuất điểm dự đoán 3 lớp cố định: 0: Benign (Lành tính), 1: Malignant (Ác tính), 2: Normal (Bình thường).',
+              'Kết hợp đặc trưng CNN và ViT qua fusion_model.tflite để xuất điểm 3 lớp: Benign (Lành tính), Malignant (Ác tính), Normal (Bình thường).',
             )}
           </AppText>
 
           <AppText variant="labelM" color={colors.text.primary} style={{ marginTop: spacing.sm }}>
-            {t('app_info_ai.preprocess_title', '3. Quy trình tiền xử lý đầu vào')}
+            {t('app_info_ai.preprocess_title', '3. Tiền xử lý ảnh đầu vào')}
           </AppText>
           <AppText variant="bodyS" color={colors.text.secondary} style={styles.paragraph}>
             {t(
               'app_info_ai.preprocess_desc',
-              'Nhận lát cắt ảnh CT 2D (JPG/PNG), giải mã cục bộ, chuẩn hóa kích thước 224×224 bằng nội suy Nearest Resampling (tương đương Pillow Nearest) và chuẩn hóa tensor Float32 đồng nhất với quá trình huấn luyện.',
+              'Nhận ảnh CT 2D (JPG/PNG), đổi kích thước và chuẩn hóa Float32 trên điện thoại trước khi suy luận.',
             )}
           </AppText>
         </View>
@@ -186,14 +183,14 @@ export const AppInfoAiScreen: React.FC<AppInfoAiScreenProps> = ({ onBack }) => {
               color={colors.text.primary}
               style={{ marginLeft: 8, flex: 1 }}
             >
-              {t('app_info_ai.gradcam_section', 'Cơ chế giải thích Grad-CAM On-Device')}
+              {t('app_info_ai.gradcam_section', 'Giải thích bằng Grad-CAM')}
             </AppText>
           </View>
 
           <AppText variant="bodyS" color={colors.text.secondary} style={styles.paragraph}>
             {t(
               'app_info_ai.gradcam_desc',
-              'Ứng dụng tính toán bản đồ Grad-CAM trực tiếp trên thiết bị từ lớp tích chập cuối conv5_block3_out bằng nhánh gradcam_tail.tflite xuất đầu ra pre-softmax logits (khắc phục lỗi bão hòa ZERO_CAM khi điểm số tiến gần 1,0). Bản đồ nhiệt và khung "Vùng ảnh hưởng cao" chỉ minh họa vùng ảnh mà mô hình dựa vào nhiều nhất khi dự đoán để bác sĩ kiểm tra tính hợp lý, không dùng để khoanh vùng hay khẳng định vị trí tổn thương.',
+              'Tính Grad-CAM trực tiếp trên điện thoại từ lớp tích chập cuối. Bản đồ nhiệt và vùng ảnh hưởng cao chỉ cho biết vùng mô hình dựa vào nhiều khi dự đoán, không phải vị trí khối u.',
             )}
           </AppText>
         </View>

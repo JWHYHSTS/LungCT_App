@@ -117,20 +117,20 @@ export const DoctorStatsScreen: React.FC<DoctorStatsScreenProps> = ({ initialRan
           <View style={styles.topBarActions}>
             <IconButton
               name="sync"
-              accessibilityLabel="Đồng bộ dữ liệu (SCR-Y01)"
+              accessibilityLabel={t('navigation.sync_center', 'Trung tâm đồng bộ')}
               onPress={() => setShowSyncModal(true)}
             />
             <IconButton
               name="notifications"
-              accessibilityLabel="Thông báo hệ thống (FCM)"
+              accessibilityLabel="Thông báo hệ thống"
               onPress={() => {
                 notifyLocalSystem(
-                  'LungCT — Thông báo hệ thống',
-                  'Thông báo đẩy đang bật trên thiết bị này. Ứng dụng sẵn sàng nhận thông báo duyệt tài khoản và cập nhật trạng thái đồng bộ.',
-                ).catch(() => { });
+                  'LungCT — Thông báo',
+                  'Thông báo đang bật trên máy này để nhận cập nhật duyệt tài khoản và đồng bộ.',
+                ).catch(() => {});
                 showFeatureNotice(
-                  'Thông báo đẩy (FCM)',
-                  'Thiết bị đã bật kênh thông báo Android (lungct_clinical_alerts) và đồng bộ token thiết bị. Một thông báo kiểm tra vừa được gửi lên thanh trạng thái.',
+                  'Thông báo hệ thống',
+                  'Thông báo trên thiết bị đang bật. Một thông báo kiểm tra vừa được gửi.',
                 );
               }}
             />

@@ -184,9 +184,9 @@ export const AdminAccountsScreen: React.FC<AdminAccountsScreenProps> = ({ onNavi
             onPress={() => {
               const summaryText =
                 counts.pending > 0
-                  ? `Hiện có ${counts.pending} tài khoản bác sĩ đang chờ phê duyệt trên Cloud Firestore.`
-                  : 'Không có tài khoản bác sĩ nào đang chờ phê duyệt.';
-              notifyLocalSystem('LungCT — Thông báo Quản trị (FCM)', summaryText).catch(() => {});
+                  ? `Hiện có ${counts.pending} tài khoản bác sĩ đang chờ duyệt.`
+                  : 'Không có tài khoản bác sĩ nào đang chờ duyệt.';
+              notifyLocalSystem('LungCT — Thông báo Quản trị', summaryText).catch(() => {});
               setShowNotifDialog(true);
             }}
           />
@@ -198,10 +198,10 @@ export const AdminAccountsScreen: React.FC<AdminAccountsScreenProps> = ({ onNavi
         <View style={{ marginHorizontal: spacing.md, marginTop: spacing.xs }}>
           <Banner
             type="warning"
-            title={t('admin.offline_banner_title', 'Đang ngoại tuyến — Dữ liệu lưu trong phiên')}
+            title={t('admin.offline_banner_title', 'Đang ngoại tuyến')}
             body={t('admin.offline_banner_body_dynamic', {
               time: lastSyncedAt || t('common.before_offline', 'trước khi mất kết nối'),
-              defaultValue: `Dữ liệu được cập nhật lần cuối lúc ${lastSyncedAt || 'trước khi mất kết nối'}. Các thao tác duyệt và khóa tài khoản tạm thời bị vô hiệu hóa khi không có kết nối mạng (Q-22).`,
+              defaultValue: `Cập nhật lần cuối lúc ${lastSyncedAt || 'trước khi mất kết nối'}. Không thể duyệt hoặc khóa tài khoản khi mất mạng.`,
             })}
           />
         </View>

@@ -28,11 +28,6 @@ import {
   subscribeCaseRepository,
 } from '../../../services/storage';
 import { SCORE_FORMAT_DECISION } from '../../../config/ui-decisions';
-import {
-  loadCloudBackupPreference,
-  saveCloudBackupPreference,
-} from '../../../config/settingsStorage';
-import { SyncEngine } from '../../../services/sync';
 import { notifyLocalSystem } from '../../../services/firebase/fcmService';
 import { useAuth } from '../../auth/context/AuthContext';
 import { SyncCenterModal } from '../components/SyncCenterModal';
@@ -68,7 +63,6 @@ export const DoctorHomeScreen: React.FC<DoctorHomeScreenProps> = ({
   const [isEmpty] = useState(isEmptyInitial);
   const [isModelError] = useState(isModelErrorInitial);
   const [showSyncModal, setShowSyncModal] = useState(false);
-  const [showBackupConsentDialog, setShowBackupConsentDialog] = useState(false);
   const [isSelectPatientSheetVisible, setIsSelectPatientSheetVisible] = useState(false);
 
   const [casesList, setCasesList] = useState<MockCase[]>([]);
@@ -115,46 +109,6 @@ export const DoctorHomeScreen: React.FC<DoctorHomeScreenProps> = ({
     };
   }, [ownerId]);
 
-  React.useEffect(() => {
-    let isMounted = true;
-    if (!ownerId || ownerId === 'usr-doc-01' || user?.role !== 'doctor' || user?.status !== 'active') {
-      return;
-    }
-    loadCloudBackupPreference(ownerId)
-      .then((pref) => {
-        if (isMounted && !pref.prompted) {
-          setShowBackupConsentDialog(true);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      isMounted = false;
-    };
-  }, [ownerId, user?.role, user?.status]);
-
-  const handleEnableCloudBackupConsent = async () => {
-    setShowBackupConsentDialog(false);
-    if (!ownerId) return;
-    await saveCloudBackupPreference(ownerId, {
-      prompted: true,
-      enabled: true,
-      wifiOnly: true,
-    });
-    if (isOnline) {
-      SyncEngine.syncAll(ownerId, true).catch(() => {});
-    }
-  };
-
-  const handleDeclineCloudBackupConsent = async () => {
-    setShowBackupConsentDialog(false);
-    if (!ownerId) return;
-    await saveCloudBackupPreference(ownerId, {
-      prompted: true,
-      enabled: false,
-      wifiOnly: true,
-    });
-  };
-
   const [dialogNotice, setDialogNotice] = useState<{
     visible: boolean;
     title: string;
@@ -190,20 +144,20 @@ export const DoctorHomeScreen: React.FC<DoctorHomeScreenProps> = ({
           <View style={styles.topBarActions}>
             <IconButton
               name="sync"
-              accessibilityLabel="Đồng bộ dữ liệu (SCR-Y01)"
+              accessibilityLabel={t('navigation.sync_center', 'Trung tâm đồng bộ')}
               onPress={() => setShowSyncModal(true)}
             />
             <IconButton
               name="notifications"
-              accessibilityLabel="Thông báo hệ thống (FCM)"
+              accessibilityLabel="Thông báo hệ thống"
               onPress={() => {
                 notifyLocalSystem(
-                  'LungCT — Thông báo hệ thống',
-                  'Thông báo đẩy đang bật trên thiết bị này. Ứng dụng sẵn sàng nhận thông báo duyệt tài khoản và cập nhật trạng thái đồng bộ.',
+                  'LungCT — Thông báo',
+                  'Thông báo đang bật trên máy này để nhận cập nhật duyệt tài khoản và đồng bộ.',
                 ).catch(() => {});
                 showFeatureNotice(
-                  'Thông báo đẩy (FCM)',
-                  'Thiết bị đã bật kênh thông báo Android (lungct_clinical_alerts) và đồng bộ token thiết bị. Một thông báo kiểm tra vừa được gửi lên thanh trạng thái.',
+                  'Thông báo hệ thống',
+                  'Thông báo trên thiết bị đang bật. Một thông báo kiểm tra vừa được gửi.',
                 );
               }}
             />
@@ -220,8 +174,8 @@ export const DoctorHomeScreen: React.FC<DoctorHomeScreenProps> = ({
             type="offline"
             title={t('ui.ang_ngoai_tuyen', 'Đang ngoại tuyến')}
             body={t(
-              'ui.offline_banner_msg08',
-              'Dữ liệu mới sẽ được lưu cục bộ và đồng bộ khi có mạng (MSG-08).',
+              'msg.msg_08',
+              'Không kết nối được máy chủ. Bạn vẫn làm việc được và đồng bộ khi có mạng.',
             )}
             style={{ marginBottom: spacing.sm }}
           />
@@ -230,10 +184,10 @@ export const DoctorHomeScreen: React.FC<DoctorHomeScreenProps> = ({
         {isModelError && (
           <Banner
             type="error"
-            title={t('ui.su_co_mo_hinh_ai', 'Sự cố mô hình AI')}
+            title={t('ui.mo_hinh_chua_san_sang', 'Mô hình chưa sẵn sàng')}
             body={t(
-              'ui.model_corrupted_msg09',
-              'Mô hình AI trên thiết bị gặp sự cố hoặc tệp trọng số bị hỏng (MSG-09). Vui lòng cài lại ứng dụng.',
+              'ui.mo_hinh_phan_tich_chua_san_sang_tren_thiet_bi_na',
+              'Mô hình AI chưa sẵn sàng. Không thể phân tích ảnh lúc này.',
             )}
             style={{ marginBottom: spacing.sm }}
           />
@@ -262,7 +216,7 @@ export const DoctorHomeScreen: React.FC<DoctorHomeScreenProps> = ({
                 }}
               >
                 {isModelError
-                  ? t('ui.mo_hinh_chua_san_sang', 'Mô hình AI: Sự cố (MSG-09)')
+                  ? t('ui.mo_hinh_chua_san_sang', 'Mô hình chưa sẵn sàng')
                   : t('ui.mo_hinh_tren_thiet_bi_san_sang', 'Mô hình trên thiết bị: Sẵn sàng')}
               </AppText>
               <View style={[styles.mockBadge, { backgroundColor: colors.status.success.bg }]}>
@@ -454,8 +408,8 @@ export const DoctorHomeScreen: React.FC<DoctorHomeScreenProps> = ({
                       onNavigateToCaseDetail(createdCase.id);
                     } else {
                       showFeatureNotice(
-                        'Đã tạo ca khám mới (CASE-01)',
-                        `Đã tạo thành công ca ${createdCase.caseCode} cho bệnh nhân ${p.fullName}. Dữ liệu đã lưu an toàn trong kho lưu trữ mã hóa cục bộ.`,
+                        'Đã tạo ca mới',
+                        `Đã tạo ca ${createdCase.caseCode} cho bệnh nhân ${p.fullName}.`,
                       );
                     }
                   } catch (createErr) {
@@ -479,10 +433,7 @@ export const DoctorHomeScreen: React.FC<DoctorHomeScreenProps> = ({
               if (onNavigateToCreatePatient) {
                 onNavigateToCreatePatient();
               } else {
-                showFeatureNotice(
-                  'Biểu mẫu bệnh nhân (SCR-P02)',
-                  'Mở biểu mẫu thêm bệnh nhân mới.',
-                );
+                showFeatureNotice('Thêm bệnh nhân', 'Mở biểu mẫu thêm bệnh nhân mới.');
               }
             }}
             style={{ marginTop: spacing.sm }}
@@ -498,20 +449,6 @@ export const DoctorHomeScreen: React.FC<DoctorHomeScreenProps> = ({
         confirmLabel={t('common.understood', 'Đã hiểu')}
         onConfirm={closeNotice}
         onCancel={closeNotice}
-      />
-
-      <Dialog
-        visible={showBackupConsentDialog}
-        type="default"
-        title={t('cloud_backup.consent_title', 'Bật sao lưu ảnh CT và phiếu PDF?')}
-        body={t(
-          'cloud_backup.consent_body',
-          'Ảnh CT và phiếu PDF của bạn có thể được sao lưu riêng theo tài khoản trên Firebase Cloud Storage để khôi phục khi đổi thiết bị. AI vẫn chạy 100% trên điện thoại. Mặc định chỉ tải lên khi có Wi-Fi và bạn có thể tắt bất cứ lúc nào trong mục Tôi.',
-        )}
-        confirmLabel={t('cloud_backup.consent_enable_btn', 'Bật sao lưu (chỉ Wi-Fi)')}
-        cancelLabel={t('cloud_backup.consent_later_btn', 'Để sau')}
-        onConfirm={handleEnableCloudBackupConsent}
-        onCancel={handleDeclineCloudBackupConsent}
       />
 
       <SyncCenterModal

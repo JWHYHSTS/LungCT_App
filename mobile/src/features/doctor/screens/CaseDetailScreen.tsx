@@ -605,13 +605,10 @@ export const CaseDetailScreen: React.FC<CaseDetailScreenProps> = ({
         {isCompleted && !isTrashed && (
           <Banner
             type="info"
-            title={t(
-              'doctor_detail.case_completed_read_only_banner_title',
-              'Hồ sơ ca bệnh đã hoàn tất',
-            )}
+            title={t('doctor_detail.case_completed_read_only_banner_title', 'Ca đã hoàn tất')}
             body={t(
               'doctor_detail.case_completed_read_only_banner',
-              'Ca bệnh đã hoàn tất và được khóa theo quy tắc y tế BR-CASE-02 (Chế độ chỉ đọc). Không thể thêm, xóa ảnh lát cắt hoặc thay đổi nhận xét.',
+              'Ca đã hoàn tất, chỉ xem được.',
             )}
             style={{ marginBottom: spacing.md }}
           />
@@ -911,7 +908,7 @@ export const CaseDetailScreen: React.FC<CaseDetailScreenProps> = ({
             isCompleted
               ? t(
                   'doctor_detail.case_notes_locked_helper',
-                  'Hồ sơ đã hoàn tất — nhận xét được khóa cố định theo quy tắc BR-CASE-02.',
+                  'Ca đã hoàn tất, không thể sửa nhận xét.',
                 )
               : t('doctor_detail.case_notes_helper')
           }

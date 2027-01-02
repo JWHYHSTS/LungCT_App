@@ -230,22 +230,10 @@ export const AccountDeletionScreen: React.FC<AccountDeletionScreenProps> = ({ on
   };
 
   const impactItems = [
-    t(
-      'account_deletion.impact_auth',
-      'Firebase Authentication: tài khoản đăng nhập sẽ bị thu hồi sau khi Quản trị viên hoàn tất xử lý.',
-    ),
-    t(
-      'account_deletion.impact_profile',
-      'Cloud Firestore (/users): hồ sơ cá nhân, vai trò và FCM Token thông báo đẩy.',
-    ),
-    t(
-      'account_deletion.impact_records',
-      'Dữ liệu bệnh nhân, ca bệnh & phản hồi AI: được rà soát theo chính sách lưu giữ hồ sơ y tế trước khi xóa vĩnh viễn.',
-    ),
-    t(
-      'account_deletion.impact_local',
-      'Dữ liệu cục bộ trên thiết bị: CSDL mã hóa SQLCipher, ảnh CT, bản đồ nhiệt Grad-CAM, tệp PDF đã xuất và phiên đăng nhập lưu đệm.',
-    ),
+    'Tài khoản đăng nhập sẽ bị xóa sau khi quản trị viên hoàn tất xử lý.',
+    'Hồ sơ cá nhân, vai trò và thông báo của tài khoản sẽ bị xóa.',
+    'Dữ liệu bệnh nhân, ca, ảnh CT, phiếu PDF và phản hồi AI sẽ bị xóa vĩnh viễn trên đám mây sau khi duyệt.',
+    'Dữ liệu trên máy gồm hồ sơ, ảnh CT, Grad-CAM, phiếu PDF và phiên đăng nhập.',
   ];
 
   return (
@@ -465,7 +453,7 @@ export const AccountDeletionScreen: React.FC<AccountDeletionScreenProps> = ({ on
           ]}
         >
           <AppText variant="titleS" style={{ marginBottom: 4 }}>
-            {t('account_deletion.local_wipe_title', 'Dọn dữ liệu cục bộ trên thiết bị này')}
+            {t('account_deletion.local_wipe_title', 'Dọn dữ liệu trên máy này')}
           </AppText>
           <AppText
             variant="bodyS"
@@ -474,7 +462,7 @@ export const AccountDeletionScreen: React.FC<AccountDeletionScreenProps> = ({ on
           >
             {t(
               'account_deletion.local_wipe_desc',
-              'Xóa toàn bộ ảnh CT, Grad-CAM, tệp PDF, CSDL cục bộ, phiên đăng nhập và gỡ FCM Token của tài khoản này trên thiết bị hiện tại rồi đăng xuất. Không ảnh hưởng dữ liệu của tài khoản khác.',
+              'Xóa hồ sơ, ảnh CT, phiếu PDF và phiên đăng nhập của tài khoản này trên máy rồi đăng xuất. Dữ liệu đã đồng bộ trên đám mây vẫn giữ nguyên.',
             )}
           </AppText>
           <Button

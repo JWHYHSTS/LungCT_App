@@ -375,7 +375,7 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
       setSelectedFileLabel(null);
       setNoticeDialog({
         visible: true,
-        title: t('doctor_detail.ai_error_title', 'Lỗi phân tích tệp CT (MSG-10)'),
+        title: t('doctor_detail.ai_error_title', 'Không phân tích được ảnh'),
         body:
           err?.message ||
           t(
@@ -456,7 +456,7 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
       setSelectedFileLabel(null);
       setNoticeDialog({
         visible: true,
-        title: t('doctor_detail.ai_error_title', 'Lỗi phân tích tệp CT (MSG-10)'),
+        title: t('doctor_detail.ai_error_title', 'Không phân tích được ảnh'),
         body:
           err?.message ||
           t(
@@ -491,7 +491,7 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
         setOnDeviceResult(null);
         throw new Error(
           activeImage.failReason ||
-            'Không thể phân tích ảnh này (MSG-10). Chất lượng lát cắt hoặc định dạng ảnh không hợp lệ.',
+            'Không phân tích được ảnh này. Hãy kiểm tra chất lượng hoặc định dạng ảnh.',
         );
       }
 
@@ -607,7 +607,7 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
       setOnDeviceResult(null);
       setNoticeDialog({
         visible: true,
-        title: t('doctor_detail.ai_error_title', 'Lỗi phân tích AI (MSG-10)'),
+        title: t('doctor_detail.ai_error_title', 'Không phân tích được ảnh'),
         body:
           err?.message ||
           t(
@@ -1001,12 +1001,12 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
         {isFail && (
           <View style={{ marginVertical: spacing.sm }}>
             <Banner
-              title={t('doctor_detail.ai_banner_fail_title', 'Lỗi phân tích hội tụ (MSG-10)')}
+              title={t('doctor_detail.ai_banner_fail_title', 'Không phân tích được ảnh')}
               body={
                 activeImage.failReason ||
                 t(
                   'doctor_detail.ai_banner_fail_body',
-                  'Ảnh lát cắt chất lượng thấp hoặc hội tụ thuật toán thất bại. Không thể xuất bản đồ nhiệt và điểm AI.',
+                  'Không phân tích được ảnh này. Hãy thử lại hoặc chọn ảnh khác.',
                 )
               }
               type="error"
@@ -1017,8 +1017,8 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
         {isZeroCam && !isFail && (
           <View style={{ marginVertical: spacing.sm }}>
             <Banner
-              title="Độ tin cậy tuyệt đối (ZERO_CAM)"
-              body="Bản đồ nhiệt bằng 0 do gradient hàm Softmax bão hòa (mô hình dự đoán với độ tin cậy tiệm cận 100%, tuân thủ đúng nguyên lý toán học Grad-CAM)."
+              title="Không tạo được bản đồ nhiệt nổi bật"
+              body="Ảnh này không có vùng nhiệt nổi bật trên bản đồ Grad-CAM."
               type="info"
             />
           </View>
@@ -1027,8 +1027,8 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
         {isPending && !isFail && (
           <View style={{ marginVertical: spacing.sm }}>
             <Banner
-              title="Chưa phân tích AI On-Device"
-              body="Lát cắt này chưa được chạy chẩn đoán AI trên thiết bị. Nhấn nút 'Chạy phân tích AI Lát Cắt Này (FP32)' bên dưới để nhận diện và trích xuất bản đồ nhiệt Grad-CAM."
+              title="Chưa phân tích AI"
+              body='Ảnh CT này chưa được phân tích. Bấm "Phân tích ảnh CT này" bên dưới để chạy AI trên điện thoại.'
               type="info"
             />
           </View>
@@ -1717,14 +1717,14 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
             <AppText variant="bodyM" style={styles.metaValue}>
               {onDeviceResult
                 ? onDeviceResult.gradcamAvailable
-                  ? 'Đạt (On-Device Native Jet)'
+                  ? t('doctor_detail.at', 'Đạt')
                   : onDeviceResult.gradcamStatus === 'ZERO_CAM'
-                    ? 'Bão hòa (ZERO_CAM)'
+                    ? 'Không có vùng nổi bật'
                     : t('doctor_detail.khong_kha_dung', 'Không khả dụng')
                 : hasCam
                   ? t('doctor_detail.at', 'Đạt')
                   : isZeroCam
-                    ? 'Bão hòa (ZERO_CAM)'
+                    ? 'Không có vùng nổi bật'
                     : isPending
                       ? 'Chưa phân tích'
                       : t('doctor_detail.khong_kha_dung', 'Không khả dụng')}

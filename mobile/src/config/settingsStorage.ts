@@ -9,9 +9,17 @@ const STORAGE_KEY_CLOUD_BACKUP_PREFIX = '@lungct/cloud_backup_pref_';
 export const VALID_THEME_PREFERENCES: ThemePreference[] = ['system', 'light', 'dark'];
 export const VALID_LANGUAGES: ('vi' | 'en')[] = ['vi', 'en'];
 
+type CloudBackupListener = (ownerId: string, pref: CloudBackupPreference) => void;
+const cloudBackupListeners = new Set<CloudBackupListener>();
+
+export function subscribeCloudBackupPreference(listener: CloudBackupListener): () => void {
+  cloudBackupListeners.add(listener);
+  return () => {
+    cloudBackupListeners.delete(listener);
+  };
+}
+
 export interface CloudBackupPreference {
-  /** Đã hỏi bác sĩ ít nhất 1 lần sau khi đăng nhập (bản v1.0.26 trở đi) */
-  prompted: boolean;
   /** Công tắc "Sao lưu ảnh CT và phiếu PDF" theo từng tài khoản */
   enabled: boolean;
   /** Mặc định chỉ tải lên khi có Wi-Fi */
@@ -21,7 +29,6 @@ export interface CloudBackupPreference {
 
 export function getDefaultCloudBackupPreference(): CloudBackupPreference {
   return {
-    prompted: false,
     enabled: false,
     wifiOnly: true,
     updatedAt: '',
@@ -38,7 +45,6 @@ export async function loadCloudBackupPreference(ownerId: string): Promise<CloudB
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<CloudBackupPreference>;
       return {
-        prompted: Boolean(parsed.prompted),
         enabled: Boolean(parsed.enabled),
         wifiOnly: parsed.wifiOnly !== false,
         updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : '',
@@ -59,7 +65,6 @@ export async function saveCloudBackupPreference(
 ): Promise<CloudBackupPreference> {
   const current = await loadCloudBackupPreference(ownerId);
   const next: CloudBackupPreference = {
-    prompted: pref.prompted !== undefined ? Boolean(pref.prompted) : current.prompted,
     enabled: pref.enabled !== undefined ? Boolean(pref.enabled) : current.enabled,
     wifiOnly: pref.wifiOnly !== undefined ? Boolean(pref.wifiOnly) : current.wifiOnly,
     updatedAt: new Date().toISOString(),
@@ -73,6 +78,13 @@ export async function saveCloudBackupPreference(
     } catch (err) {
       console.warn('[Storage] Lỗi lưu tùy chọn sao lưu Cloud Storage:', err);
     }
+    cloudBackupListeners.forEach((cb) => {
+      try {
+        cb(ownerId, next);
+      } catch {
+        // Bỏ qua lỗi listener đơn lẻ
+      }
+    });
   }
   return next;
 }

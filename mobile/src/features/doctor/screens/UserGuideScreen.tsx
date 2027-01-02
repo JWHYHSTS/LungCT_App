@@ -46,10 +46,10 @@ const GUIDE_STEPS: GuideStepConfig[] = [
     titleKey: 'user_guide.step1_title',
     defaultTitle: 'Đăng ký và đăng nhập',
     summaryKey: 'user_guide.step1_summary',
-    defaultSummary: 'Tạo tài khoản bác sĩ, chờ quản trị viên phê duyệt và đăng nhập bảo mật.',
+    defaultSummary: 'Tạo tài khoản bác sĩ, chờ duyệt và đăng nhập.',
     detailsKey: 'user_guide.step1_details',
     defaultDetails:
-      '• Chọn "Đăng ký" với email công việc, họ tên, đơn vị công tác và chuyên khoa.\n• Tài khoản mới có trạng thái "Chờ duyệt" cho đến khi Quản trị viên kích hoạt.\n• Sau khi đăng nhập thành công, ứng dụng vẫn hoạt động ngoại tuyến hoàn toàn cho công việc lâm sàng và AI On-Device.',
+      '• Bấm "Đăng ký" và nhập họ tên, email, nơi công tác, chuyên khoa.\n• Chờ quản trị viên duyệt tài khoản.\n• Sau khi đăng nhập, bạn vẫn dùng được AI trên điện thoại khi ngoại tuyến.',
   },
   {
     id: 'patient',
@@ -58,26 +58,25 @@ const GUIDE_STEPS: GuideStepConfig[] = [
     titleKey: 'user_guide.step2_title',
     defaultTitle: 'Tạo hồ sơ bệnh nhân',
     summaryKey: 'user_guide.step2_summary',
-    defaultSummary: 'Quản lý danh sách bệnh nhân riêng biệt, mã hóa theo từng tài khoản bác sĩ.',
+    defaultSummary: 'Thêm và quản lý bệnh nhân theo tài khoản của bạn.',
     detailsKey: 'user_guide.step2_details',
     defaultDetails:
-      '• Tại tab "Bệnh nhân" hoặc nút nhanh trên "Trang chủ", chọn "Thêm bệnh nhân".\n• Nhập mã bệnh nhân duy nhất, họ tên, ngày sinh, giới tính và tiền sử/triệu chứng.\n• Dữ liệu được mã hóa AES-256 trong SQLCipher cục bộ và cô lập 100% theo tài khoản của bạn.',
+      '• Mở tab "Bệnh nhân" hoặc "Trang chủ", bấm "Thêm bệnh nhân".\n• Nhập mã bệnh nhân, họ tên, ngày sinh, giới tính và triệu chứng.\n• Hồ sơ được lưu riêng trên máy theo tài khoản của bạn.',
     image: GUIDE_IMAGES.home,
     captionKey: 'user_guide.step2_caption',
-    defaultCaption:
-      'Màn hình Trang chủ LungCT với các thao tác nhanh tạo bệnh nhân và theo dõi ca khám.',
+    defaultCaption: 'Trang chủ LungCT với thao tác tạo bệnh nhân và xem ca nháp.',
   },
   {
     id: 'case',
     stepNumber: 3,
     icon: 'cases',
     titleKey: 'user_guide.step3_title',
-    defaultTitle: 'Tạo ca bệnh mới',
+    defaultTitle: 'Tạo ca mới',
     summaryKey: 'user_guide.step3_summary',
-    defaultSummary: 'Mở hồ sơ bệnh nhân và tạo ca chụp CT theo ngày khám.',
+    defaultSummary: 'Mở hồ sơ bệnh nhân và tạo ca theo ngày chụp.',
     detailsKey: 'user_guide.step3_details',
     defaultDetails:
-      '• Trong trang chi tiết bệnh nhân, nhấn "Tạo ca bệnh mới".\n• Hệ thống tự cấp mã ca duy nhất (CA-YYYY-XXXXXX) ở trạng thái "Nháp" để bạn thêm ảnh CT và ghi chú lâm sàng.\n• Sau khi phân tích xong, bạn có thể nhấn "Hoàn tất ca bệnh" để khóa kết quả.',
+      '• Trong Chi tiết bệnh nhân, bấm "+ Tạo ca mới".\n• Ca mới ở trạng thái "Nháp" để thêm ảnh CT và ghi nhận xét.\n• Xong việc thì bấm "Hoàn tất ca" để khóa chỉ xem.',
   },
   {
     id: 'multi-image',
@@ -86,27 +85,25 @@ const GUIDE_STEPS: GuideStepConfig[] = [
     titleKey: 'user_guide.step4_title',
     defaultTitle: 'Thêm một hoặc nhiều ảnh CT',
     summaryKey: 'user_guide.step4_summary',
-    defaultSummary: 'Hỗ trợ chọn nhiều lát cắt 2D JPG/PNG cùng lúc, chọn 1 ảnh hoặc chụp camera.',
+    defaultSummary: 'Chọn nhiều ảnh CT (JPG/PNG), chọn 1 ảnh hoặc chụp camera.',
     detailsKey: 'user_guide.step4_details',
     defaultDetails:
-      '• Trong Chi tiết ca bệnh, nhấn "Thêm ảnh CT" để chọn: Chọn nhiều ảnh CT, Chọn 1 ảnh từ thư viện hoặc Chụp bằng camera.\n• Khi chọn nhiều ảnh, màn hình xem trước cho phép bỏ chọn từng ảnh, tự kiểm tra định dạng JPG/PNG, dung lượng ≤ 20 MB và cảnh báo ảnh trùng lặp bằng SHA-256.\n• Ảnh chỉ lưu trong vùng sandbox nội bộ ứng dụng, không tải lên máy chủ suy luận.',
+      '• Trong Chi tiết ca, bấm "+ Thêm ảnh CT" để chọn nhiều ảnh, 1 ảnh hoặc chụp camera.\n• Kiểm tra lại ảnh trên màn hình xem trước và bỏ chọn ảnh không cần.\n• Ảnh được giữ trên điện thoại để phân tích AI; chỉ sao lưu lên Cloud Storage khi bạn bật trong Trung tâm đồng bộ.',
     image: GUIDE_IMAGES.multislice,
     captionKey: 'user_guide.step4_caption',
-    defaultCaption:
-      'Màn hình Chi tiết ca bệnh hiển thị nhiều lát cắt CT cùng hàng đợi phân tích AI.',
+    defaultCaption: 'Chi tiết ca với danh sách ảnh CT và phân tích hàng loạt.',
   },
   {
     id: 'analyze',
     stepNumber: 5,
     icon: 'on-device',
     titleKey: 'user_guide.step5_title',
-    defaultTitle: 'Phân tích bằng AI On-Device',
+    defaultTitle: 'Phân tích bằng AI trên điện thoại',
     summaryKey: 'user_guide.step5_summary',
-    defaultSummary:
-      'Chạy phân tích từng ảnh hoặc hàng loạt tuần tự 100% trên điện thoại, không cần Internet.',
+    defaultSummary: 'Phân tích từng ảnh hoặc nhiều ảnh ngay trên điện thoại, không cần mạng.',
     detailsKey: 'user_guide.step5_details',
     defaultDetails:
-      '• Bấm "Phân tích ảnh chưa xử lý" hoặc "Phân tích tất cả ảnh" trong Chi tiết ca bệnh để chạy hàng đợi tuần tự (1 ảnh/lượt để tránh tràn RAM).\n• Theo dõi tiến độ trực tiếp (ví dụ: 3/10 ảnh), có thể bấm "Dừng hàng đợi an toàn" bất cứ lúc nào hoặc "Thử lại ảnh lỗi".\n• Kết quả của từng lát cắt được lưu độc lập; hệ thống không tự suy ra kết luận chẩn đoán toàn bệnh nhân.',
+      '• Bấm "Phân tích ảnh chưa xử lý" hoặc "Phân tích tất cả ảnh" trong Chi tiết ca.\n• Ứng dụng chạy lần lượt từng ảnh; bạn có thể dừng hoặc thử lại ảnh lỗi.\n• Kết quả AI chỉ để tham khảo, mỗi ảnh được đánh giá riêng.',
   },
   {
     id: 'gradcam',
@@ -115,15 +112,13 @@ const GUIDE_STEPS: GuideStepConfig[] = [
     titleKey: 'user_guide.step6_title',
     defaultTitle: 'Xem kết quả phân loại và Grad-CAM',
     summaryKey: 'user_guide.step6_summary',
-    defaultSummary:
-      'Kiểm tra điểm số 3 lớp, bản đồ nhiệt Grad-CAM, phóng to và ghim ghi chú thủ công.',
+    defaultSummary: 'Xem điểm 3 lớp, bản đồ nhiệt Grad-CAM và vùng ảnh hưởng cao.',
     detailsKey: 'user_guide.step6_details',
     defaultDetails:
-      '• Chạm vào từng lát cắt để xem điểm dự đoán 3 lớp (Lành tính / Ác tính / Bình thường) và độ trễ thực thi thực tế.\n• Chuyển đổi giữa Ảnh gốc, Grad-CAM và Vùng ảnh hưởng cao, kết hợp thanh trượt độ mờ và phóng to 1.5x.\n• Lưu ý: Grad-CAM chỉ cho biết vùng ảnh mô hình dựa vào nhiều nhất khi dự đoán để bác sĩ kiểm chứng tính hợp lý, không dùng để định vị khối u lâm sàng.',
+      '• Chạm vào từng ảnh CT để xem điểm 3 lớp (Lành tính, Ác tính, Bình thường).\n• Chuyển giữa Ảnh gốc, Grad-CAM và Vùng ảnh hưởng cao; có thể phóng to và ghim ghi chú.\n• Grad-CAM là vùng ảnh mô hình dựa vào nhiều khi dự đoán, không phải vị trí khối u.',
     image: GUIDE_IMAGES.gradcam,
     captionKey: 'user_guide.step6_caption',
-    defaultCaption:
-      'Màn hình Kết quả AI hiển thị Vùng ảnh hưởng cao (Grad-CAM) tách biệt với ghim ghi chú thủ công của bác sĩ.',
+    defaultCaption: 'Kết quả AI với vùng ảnh hưởng cao và ghim ghi chú của bác sĩ.',
   },
   {
     id: 'feedback',
@@ -132,26 +127,25 @@ const GUIDE_STEPS: GuideStepConfig[] = [
     titleKey: 'user_guide.step7_title',
     defaultTitle: 'Gửi phản hồi kết quả AI',
     summaryKey: 'user_guide.step7_summary',
-    defaultSummary:
-      'Đánh giá mức độ đồng ý với kết quả phân loại và tính hữu ích của Grad-CAM cho từng lát cắt.',
+    defaultSummary: 'Đánh giá dự đoán AI và mức độ hữu ích của Grad-CAM cho từng ảnh.',
     detailsKey: 'user_guide.step7_details',
     defaultDetails:
-      '• Ngay dưới khu vực kết quả AI & Grad-CAM của mỗi lát cắt, chọn trạng thái phản hồi (Đồng ý / Không đồng ý / Chưa đủ thông tin), đánh giá Grad-CAM (không bắt buộc) và nhập nhận xét bổ sung.\n• Phản hồi gắn chặt với đúng phiên bản ảnh và ID kết quả AI, lưu mã hóa độc lập mà không ghi đè kết quả AI gốc hay tự huấn luyện lại mô hình.',
+      '• Dưới kết quả AI của mỗi ảnh, chọn Đồng ý, Không đồng ý hoặc Chưa đủ thông tin.\n• Có thể đánh giá thêm Grad-CAM và nhập nhận xét ngắn.\n• Phản hồi được lưu riêng, không thay đổi kết quả AI ban đầu.',
   },
   {
     id: 'pdf',
     stepNumber: 8,
     icon: 'pdf-export',
     titleKey: 'user_guide.step8_title',
-    defaultTitle: 'Xuất báo cáo PDF cục bộ',
+    defaultTitle: 'Xuất phiếu PDF',
     summaryKey: 'user_guide.step8_summary',
-    defaultSummary: 'Tạo phiếu báo cáo PDF đa lát cắt ngay trên thiết bị để lưu trữ hoặc chia sẻ.',
+    defaultSummary: 'Tạo phiếu PDF ngay trên điện thoại để lưu hoặc chia sẻ.',
     detailsKey: 'user_guide.step8_details',
     defaultDetails:
-      '• Trong Chi tiết ca bệnh, chọn "Xuất báo cáo PDF" để chọn ngôn ngữ (Tiếng Việt / English) và tùy chọn kèm ảnh Grad-CAM / Vùng ảnh hưởng cao.\n• Phiếu PDF được biên dịch cục bộ trên máy, hiển thị đầy đủ điểm số từng lát cắt, nhận xét bác sĩ và khuyến cáo giới hạn của hệ thống nghiên cứu.',
+      '• Trong Chi tiết ca, bấm "Xuất PDF" và chọn ngôn ngữ cùng ảnh đính kèm.\n• Mỗi lần xuất tạo một phiếu PDF riêng trên máy.\n• Phiếu PDF có thông tin bệnh nhân, chỉ chia sẻ cho người có thẩm quyền.',
     image: GUIDE_IMAGES.pdf,
     captionKey: 'user_guide.step8_caption',
-    defaultCaption: 'Xem trước báo cáo PDF đa lát cắt được tạo hoàn toàn trên thiết bị Android.',
+    defaultCaption: 'Xem trước phiếu PDF đa lát cắt tạo trên điện thoại.',
   },
   {
     id: 'sync-trash',
@@ -160,11 +154,10 @@ const GUIDE_STEPS: GuideStepConfig[] = [
     titleKey: 'user_guide.step9_title',
     defaultTitle: 'Đồng bộ và quản lý dữ liệu',
     summaryKey: 'user_guide.step9_summary',
-    defaultSummary:
-      'Đồng bộ hồ sơ khi có Internet và quản lý khôi phục/xóa vĩnh viễn trong Thùng rác.',
+    defaultSummary: 'Đồng bộ hồ sơ, bật/tắt sao lưu và quản lý Thùng rác.',
     detailsKey: 'user_guide.step9_details',
     defaultDetails:
-      '• Mở "Trung tâm đồng bộ" tại tab Tôi để đẩy siêu dữ liệu bệnh nhân, ca bệnh và phản hồi AI lên Cloud Firestore khi có mạng (ảnh CT gốc luôn giữ trên thiết bị).\n• Mở "Thùng rác" (2 nhóm Bệnh nhân & Ca bệnh) để tìm kiếm, khôi phục từng hoặc nhiều hồ sơ, hoặc xóa vĩnh viễn kèm đồng bộ xóa lên đám mây.',
+      '• Mở "Trung tâm đồng bộ" để đồng bộ bệnh nhân, ca và bật/tắt sao lưu ảnh CT, phiếu PDF lên Cloud Storage.\n• Mở "Thùng rác" để khôi phục bệnh nhân, ca hoặc xóa vĩnh viễn.\n• Xóa vĩnh viễn không thể khôi phục và xóa cả trên đám mây.',
   },
 ];
 
@@ -192,10 +185,10 @@ export const UserGuideScreen: React.FC<UserGuideScreenProps> = ({ onBack }) => {
       >
         <Banner
           type="info"
-          title={t('user_guide.intro_title', 'Quy trình sử dụng LungCT (9 bước)')}
+          title={t('user_guide.intro_title', 'Hướng dẫn nhanh (9 bước)')}
           body={t(
             'user_guide.intro_body',
-            'Chạm vào từng bước bên dưới để xem hướng dẫn chi tiết và hình ảnh minh họa thực tế từ ứng dụng LungCT Android.',
+            'Chạm vào từng bước để xem hướng dẫn ngắn và ảnh minh họa.',
           )}
           style={{ marginBottom: spacing.md }}
         />

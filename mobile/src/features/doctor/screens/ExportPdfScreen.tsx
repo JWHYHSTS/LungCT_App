@@ -317,20 +317,20 @@ export const ExportPdfScreen: React.FC<ExportPdfScreenProps> = ({ caseId, onBack
 
       setNoticeDialog({
         visible: true,
-        title: t('doctor_detail.pdf_success_title', 'Xuất PDF thành công'),
+        title: t('doctor_detail.pdf_success_title', 'Đã tạo phiếu PDF'),
         body: t('doctor_detail.pdf_success_body', {
           fileName: generated.fileName,
           size: generated.fileSize,
           lang: langLabel,
-          defaultValue: `Đã biên dịch thành công tệp "${generated.fileName}" (${generated.fileSize}). Tệp đã được lưu an toàn vào bộ nhớ máy, sẵn sàng để xem hoặc chia sẻ.`,
+          defaultValue: `Đã tạo phiếu ${generated.fileName} (${generated.fileSize}).`,
         }),
       });
     } catch (err: any) {
       console.error('[ExportPdfScreen] Lỗi khi tạo PDF:', err);
       setNoticeDialog({
         visible: true,
-        title: t('doctor_detail.pdf_error_title', 'Lỗi xuất tài liệu'),
-        body: err?.message || 'Không thể biên dịch tệp PDF trên thiết bị. Vui lòng thử lại.',
+        title: t('doctor_detail.pdf_error_title', 'Không tạo được phiếu PDF'),
+        body: err?.message || 'Không tạo được phiếu PDF. Vui lòng thử lại.',
       });
     } finally {
       setIsGenerating(false);
@@ -489,12 +489,12 @@ export const ExportPdfScreen: React.FC<ExportPdfScreenProps> = ({ caseId, onBack
             >
               <ActivityIndicator size="small" color={colors.border.focus} />
               <AppText variant="caption" color={colors.text.secondary} style={{ marginTop: 4 }}>
-                {t('doctor_detail.pdf_generating_hint', 'Đang biên dịch tệp PDF y tế cục bộ...')}
+                {t('doctor_detail.pdf_generating_hint', 'Đang tạo phiếu PDF...')}
               </AppText>
             </View>
           ) : (
             <Button
-              label={t('doctor_detail.pdf_generate_btn', 'Tạo báo cáo PDF mới')}
+              label={t('doctor_detail.pdf_generate_btn', 'Tạo phiếu PDF mới')}
               variant="primary"
               size="M"
               leadingIcon="pdf-export"

@@ -184,14 +184,16 @@ describe('UI-08: Admin Screens Unit Tests', () => {
     expect(i18n.t('admin.accounts_title')).toBe('Quản lý tài khoản');
     expect(i18n.t('admin.btn_approve')).toBe('Duyệt tài khoản');
     expect(i18n.t('admin.btn_lock')).toBe('Khóa tài khoản');
-    expect(i18n.t('admin.privacy_notice')).toContain('BR-OWN-03');
+    expect(i18n.t('admin.privacy_notice')).not.toContain('BR-OWN-03');
+    expect(i18n.t('admin.privacy_notice')).toContain('bệnh nhân');
 
     await i18n.changeLanguage('en');
     expect(i18n.language).toBe('en');
     expect(i18n.t('admin.accounts_title')).toBe('Account Management');
     expect(i18n.t('admin.btn_approve')).toBe('Approve Account');
     expect(i18n.t('admin.btn_lock')).toBe('Lock Account');
-    expect(i18n.t('admin.privacy_notice')).toContain('BR-OWN-03');
+    expect(i18n.t('admin.privacy_notice')).not.toContain('BR-OWN-03');
+    expect(i18n.t('admin.privacy_notice')).toContain('Patient');
 
     await i18n.changeLanguage('vi');
   });

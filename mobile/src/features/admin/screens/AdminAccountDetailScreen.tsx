@@ -330,7 +330,7 @@ export const AdminAccountDetailScreen: React.FC<AdminAccountDetailScreenProps> =
           <AppText variant="caption" color={colors.text.secondary}>
             {t(
               'admin.privacy_notice',
-              'Không hiển thị dữ liệu bệnh nhân, ca hay ảnh CT của tài khoản này (BR-OWN-03).',
+              'Không hiển thị thông tin bệnh nhân, ca hay ảnh CT của tài khoản này.',
             )}
           </AppText>
         </View>

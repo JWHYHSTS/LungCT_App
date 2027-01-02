@@ -129,7 +129,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
               title={t('sync.offline_title', 'Đang ngoại tuyến')}
               body={t(
                 'profile_edit.offline_banner',
-                'Cần kết nối Internet để cập nhật và đồng bộ hồ sơ cá nhân với Cloud Firestore.',
+                'Cần kết nối mạng để cập nhật thông tin cá nhân.',
               )}
               style={{ marginBottom: spacing.md }}
             />

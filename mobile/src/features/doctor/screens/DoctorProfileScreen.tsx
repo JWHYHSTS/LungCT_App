@@ -6,16 +6,14 @@ import {
   AppText,
   Button,
   Dialog,
-  Divider,
   ListRow,
   StatusBadge,
-  Toggle,
   TopBar,
 } from '../../../ui/components';
 import {
   getDefaultCloudBackupPreference,
   loadCloudBackupPreference,
-  saveCloudBackupPreference,
+  subscribeCloudBackupPreference,
   type CloudBackupPreference,
 } from '../../../config/settingsStorage';
 import { Icon } from '../../../ui/icons';
@@ -68,41 +66,35 @@ export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({
     getDefaultCloudBackupPreference(),
   );
 
-  useEffect(() => {
-    let isMounted = true;
+  const refreshBackupPref = React.useCallback(async () => {
     if (!ownerId) return;
-    loadCloudBackupPreference(ownerId)
-      .then((pref) => {
-        if (isMounted) setBackupPref(pref);
-      })
-      .catch(() => {});
-    return () => {
-      isMounted = false;
-    };
+    try {
+      const pref = await loadCloudBackupPreference(ownerId);
+      setBackupPref(pref);
+    } catch {
+      // ignore
+    }
   }, [ownerId]);
 
-  const handleToggleBackupEnabled = async (nextEnabled: boolean) => {
-    if (!ownerId) return;
-    const saved = await saveCloudBackupPreference(ownerId, {
-      prompted: true,
-      enabled: nextEnabled,
-    });
-    setBackupPref(saved);
-    if (nextEnabled && isOnline) {
-      SyncEngine.syncAll(ownerId, true).catch(() => {});
+  useEffect(() => {
+    let isMounted = true;
+    if (ownerId) {
+      loadCloudBackupPreference(ownerId)
+        .then((pref) => {
+          if (isMounted) setBackupPref(pref);
+        })
+        .catch(() => {});
     }
-    const stats = await SyncEngine.getPendingStats(ownerId);
-    setPendingCount(stats.totalPending);
-  };
-
-  const handleToggleBackupWifiOnly = async (nextWifiOnly: boolean) => {
-    if (!ownerId) return;
-    const saved = await saveCloudBackupPreference(ownerId, {
-      prompted: true,
-      wifiOnly: nextWifiOnly,
+    const unsubPref = subscribeCloudBackupPreference((changedOwnerId, nextPref) => {
+      if (isMounted && changedOwnerId === ownerId) {
+        setBackupPref(nextPref);
+      }
     });
-    setBackupPref(saved);
-  };
+    return () => {
+      isMounted = false;
+      unsubPref();
+    };
+  }, [ownerId]);
 
   useEffect(() => {
     let isMounted = true;
@@ -281,98 +273,11 @@ export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({
           />
 
           <ListRow
-            title={t('label.thung_rac', 'Thùng rác')}
-            subtitle={t('common.trash_subtitle', 'Khôi phục hoặc dọn dẹp ca và bệnh nhân đã xóa')}
-            type="setting"
-            leadingIcon="trash"
-            onPress={() => {
-              if (onNavigateToTrash) {
-                onNavigateToTrash();
-              }
-            }}
-            style={{ marginBottom: spacing.xs }}
-          />
-
-          {/* Công tắc sao lưu ảnh CT và phiếu PDF theo từng tài khoản (Lỗi 6) */}
-          {user?.role === 'doctor' && (
-            <View
-              style={[
-                styles.backupCard,
-                {
-                  backgroundColor: colors.bg.surface,
-                  borderColor: colors.border.default,
-                  marginBottom: spacing.xs,
-                },
-              ]}
-            >
-              <View style={styles.backupRow}>
-                <View style={styles.backupTextCol}>
-                  <AppText variant="labelL" color={colors.text.primary}>
-                    {t('cloud_backup.toggle_title', 'Sao lưu ảnh CT và phiếu PDF')}
-                  </AppText>
-                  <AppText
-                    variant="caption"
-                    color={colors.text.secondary}
-                    style={{ marginTop: 2 }}
-                  >
-                    {backupPref.enabled
-                      ? t(
-                          'cloud_backup.toggle_sub_on',
-                          'Đang bật sao lưu riêng theo tài khoản để khôi phục khi đổi máy.',
-                        )
-                      : t(
-                          'cloud_backup.toggle_sub_off',
-                          'Đang tắt — ngừng tải tệp mới lên Cloud Storage, không xóa tệp đã sao lưu trước đó.',
-                        )}
-                  </AppText>
-                </View>
-                <Toggle
-                  value={backupPref.enabled}
-                  onValueChange={handleToggleBackupEnabled}
-                  accessibilityLabel={t(
-                    'cloud_backup.toggle_title',
-                    'Sao lưu ảnh CT và phiếu PDF',
-                  )}
-                />
-              </View>
-              {backupPref.enabled && (
-                <>
-                  <Divider style={{ marginVertical: spacing.xs }} />
-                  <View style={styles.backupRow}>
-                    <View style={styles.backupTextCol}>
-                      <AppText variant="bodyM" color={colors.text.primary}>
-                        {t('cloud_backup.wifi_only_title', 'Chỉ tải lên khi có Wi-Fi')}
-                      </AppText>
-                      <AppText variant="caption" color={colors.text.secondary}>
-                        {t(
-                          'cloud_backup.wifi_only_sub',
-                          'Tránh dùng dữ liệu di động 4G/5G khi sao lưu ảnh CT.',
-                        )}
-                      </AppText>
-                    </View>
-                    <Toggle
-                      value={backupPref.wifiOnly}
-                      onValueChange={handleToggleBackupWifiOnly}
-                      accessibilityLabel={t(
-                        'cloud_backup.wifi_only_title',
-                        'Chỉ tải lên khi có Wi-Fi',
-                      )}
-                    />
-                  </View>
-                </>
-              )}
-            </View>
-          )}
-
-          <ListRow
             title={t('navigation.sync_center', 'Trung tâm đồng bộ')}
             subtitle={
-              pendingCount > 0
-                ? t('sync.pending_count_real', {
-                    count: pendingCount,
-                    defaultValue: `${pendingCount} thay đổi chờ gửi`,
-                  })
-                : t('sync.all_synced_sub', 'Tất cả hồ sơ đã được đồng bộ')
+              backupPref.enabled
+                ? t('sync.profile_backup_on', 'Sao lưu ảnh và PDF: Đang bật')
+                : t('sync.profile_backup_off', 'Sao lưu ảnh và PDF: Đang tắt')
             }
             type="setting"
             leadingIcon="sync"
@@ -392,11 +297,21 @@ export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({
           />
 
           <ListRow
+            title={t('label.thung_rac', 'Thùng rác')}
+            subtitle={t('common.trash_subtitle', 'Khôi phục hoặc xóa bệnh nhân và ca đã xóa')}
+            type="setting"
+            leadingIcon="trash"
+            onPress={() => {
+              if (onNavigateToTrash) {
+                onNavigateToTrash();
+              }
+            }}
+            style={{ marginBottom: spacing.xs }}
+          />
+
+          <ListRow
             title={t('user_guide.title', 'Hướng dẫn sử dụng')}
-            subtitle={t(
-              'user_guide.subtitle',
-              '9 bước thao tác chuẩn từ tạo ca đến phân tích AI & PDF',
-            )}
+            subtitle={t('user_guide.subtitle', 'Các bước tạo ca, phân tích AI và xuất phiếu PDF')}
             type="setting"
             leadingIcon="info"
             onPress={() => {
@@ -408,11 +323,8 @@ export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({
           />
 
           <ListRow
-            title={t('app_info_ai.title', 'Thông tin ứng dụng & AI')}
-            subtitle={t(
-              'app_info_ai.subtitle',
-              'Mô hình Adaptive AACNN–ViT, Grad-CAM, phiên bản & giới hạn',
-            )}
+            title={t('app_info_ai.title', 'Thông tin ứng dụng và AI')}
+            subtitle={t('app_info_ai.subtitle', 'Mô hình AI, Grad-CAM, phiên bản và giới hạn')}
             type="setting"
             leadingIcon="ai-analysis"
             onPress={() => {
@@ -425,7 +337,7 @@ export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({
 
           <ListRow
             title={t('account_deletion.title', 'Yêu cầu xóa tài khoản')}
-            subtitle={t('account_deletion.subtitle', 'Gửi yêu cầu rà soát & xử lý xóa tài khoản')}
+            subtitle={t('account_deletion.subtitle', 'Gửi yêu cầu xử lý xóa tài khoản')}
             type="setting"
             leadingIcon="warning"
             onPress={() => {
@@ -484,11 +396,11 @@ export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({
           pendingCount > 0
             ? t('auth.logout_dialog_pending_body', {
                 count: pendingCount,
-                defaultValue: `Hiện còn ${pendingCount} thay đổi chưa được gửi lên máy chủ đám mây. Dữ liệu này vẫn được lưu an toàn trên máy của bạn và sẽ tự động đồng bộ khi bạn đăng nhập lại (MSG-14).`,
+                defaultValue: `Còn ${pendingCount} mục chưa đồng bộ. Dữ liệu vẫn được giữ trên máy và sẽ đồng bộ khi bạn đăng nhập lại.`,
               })
             : t(
                 'auth.logout_dialog_clean_body',
-                'Tất cả dữ liệu ca bệnh của bạn đã được đồng bộ. Bạn có chắc chắn muốn đăng xuất khỏi thiết bị này không?',
+                'Dữ liệu đã được đồng bộ. Bạn muốn đăng xuất khỏi máy này?',
               )
         }
         confirmLabel={t('admin.action_logout', 'Đăng xuất')}
@@ -511,7 +423,10 @@ export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({
         visible={showSyncModal}
         ownerId={ownerId}
         isOnline={isOnline}
-        onClose={() => setShowSyncModal(false)}
+        onClose={() => {
+          setShowSyncModal(false);
+          void refreshBackupPref();
+        }}
       />
 
       <EditProfileModal
@@ -549,21 +464,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-  },
-  backupCard: {
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  backupRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  backupTextCol: {
-    flex: 1,
   },
   statusBadgeWrapper: {
     alignSelf: 'flex-start',
