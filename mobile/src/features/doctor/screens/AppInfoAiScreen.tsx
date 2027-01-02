@@ -70,9 +70,9 @@ export const AppInfoAiScreen: React.FC<AppInfoAiScreenProps> = ({ onBack }) => {
             <AppText
               variant="titleS"
               color={colors.text.primary}
-              style={{ marginLeft: 8, flex: 1 }}
+              style={{ flex: 1, flexShrink: 1 }}
             >
-              {t('app_info_ai.version_section', 'Phiên bản ứng dụng & mô hình')}
+              {t('app_info_ai.version_section', 'Phiên bản ứng dụng và mô hình')}
             </AppText>
             <StatusBadge label="On-Device FP32" tone="info" icon="on-device" />
           </View>
@@ -81,7 +81,7 @@ export const AppInfoAiScreen: React.FC<AppInfoAiScreenProps> = ({ onBack }) => {
 
           {renderInfoRow(
             t('app_info_ai.app_version_label', 'Ứng dụng'),
-            'LungCT Android v1.0.28 (Build 29)',
+            'LungCT Android v1.0.29 (Build 30)',
           )}
           {renderInfoRow(
             t('app_info_ai.model_name_label', 'Mô hình AI'),
@@ -97,7 +97,7 @@ export const AppInfoAiScreen: React.FC<AppInfoAiScreenProps> = ({ onBack }) => {
           )}
           {renderInfoRow(
             t('app_info_ai.storage_label', 'Lưu trữ trên máy'),
-            'Mã hóa cục bộ trên thiết bị',
+            t('app_info_ai.storage_value', 'Mã hóa cục bộ trên thiết bị'),
           )}
         </View>
 
@@ -212,12 +212,14 @@ const styles = StyleSheet.create({
   cardTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
   },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
-    gap: 8,
+    gap: 12,
   },
   paragraph: {
     marginTop: 6,

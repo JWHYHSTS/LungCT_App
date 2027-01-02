@@ -263,7 +263,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             <Pressable
               disabled={!isOnline}
               accessibilityRole="button"
-              accessibilityLabel="Quên mật khẩu"
+              accessibilityLabel={t('ui.quen_mat_khau', 'Quên mật khẩu?')}
               onPress={handleForgotPassword}
             >
               <AppText variant="labelM" color={isOnline ? colors.text.link : colors.text.disabled}>
@@ -274,7 +274,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             <Pressable
               disabled={!isOnline}
               accessibilityRole="button"
-              accessibilityLabel="Đăng ký tài khoản"
+              accessibilityLabel={t('ui.ang_ky_tai_khoan_bac_si', 'Đăng ký tài khoản')}
               onPress={onNavigateToRegister}
             >
               <AppText variant="labelM" color={isOnline ? colors.text.link : colors.text.disabled}>

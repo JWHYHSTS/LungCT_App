@@ -271,8 +271,12 @@ export const PatientFormModal: React.FC<PatientFormModalProps> = ({
 
         setNoticeDialog({
           visible: true,
-          title: 'Cập nhật thành công',
-          body: `Hồ sơ ${trimmedName} (${code}) đã được cập nhật và lưu trữ an toàn trong kho mã hóa.`,
+          title: t('doctor_detail.patient_update_success_title', 'Đã cập nhật bệnh nhân'),
+          body: t('doctor_detail.patient_update_success_body', {
+            name: trimmedName,
+            code,
+            defaultValue: `Đã cập nhật hồ sơ ${trimmedName} (${code}).`,
+          }),
         });
       } else {
         // TẠO MỚI BỆNH NHÂN
@@ -298,7 +302,11 @@ export const PatientFormModal: React.FC<PatientFormModalProps> = ({
         setNoticeDialog({
           visible: true,
           title: t('doctor_detail.patient_save_btn'),
-          body: `Hồ sơ ${created.fullName} (${created.code}) đã được lưu trữ có bảo vệ bằng mã hóa an toàn của tài khoản.`,
+          body: t('doctor_detail.patient_create_success_body', {
+            name: created.fullName,
+            code: created.code,
+            defaultValue: `Đã lưu hồ sơ ${created.fullName} (${created.code}).`,
+          }),
         });
       }
     } catch (storageErr: any) {
@@ -309,16 +317,30 @@ export const PatientFormModal: React.FC<PatientFormModalProps> = ({
 
       setNoticeDialog({
         visible: true,
-        title: isEditMode ? 'Không thể cập nhật hồ sơ' : 'Không thể lưu hồ sơ bệnh nhân',
+        title: isEditMode
+          ? t('doctor_detail.patient_update_error_title', 'Không thể cập nhật hồ sơ')
+          : t('doctor_detail.patient_create_error_title', 'Không thể lưu hồ sơ bệnh nhân'),
         body: isMissingNative
-          ? 'CẢNH BÁO AN TOÀN: Module mã hóa phần cứng an toàn (Android Keystore) chưa sẵn sàng trên bản build này. Ứng dụng từ chối lưu dữ liệu bệnh nhân ở trạng thái chưa được mã hóa để bảo vệ an toàn thông tin y tế.'
-          : `Lỗi lưu trữ: ${storageErr?.message || 'Không thể ghi dữ liệu xuống bộ nhớ cục bộ.'}`,
+          ? t(
+              'doctor_detail.patient_crypto_error_body',
+              'Module mã hóa trên thiết bị chưa sẵn sàng. Không thể lưu dữ liệu bệnh nhân chưa mã hóa.',
+            )
+          : t('doctor_detail.patient_storage_error_body', {
+              message:
+                storageErr?.message ||
+                t('doctor_detail.patient_storage_error_fallback', 'Không thể ghi dữ liệu cục bộ.'),
+              defaultValue: `Lỗi lưu trữ: ${storageErr?.message || 'Không thể ghi dữ liệu cục bộ.'}`,
+            }),
       });
     }
   };
 
   const handleConfirmNotice = () => {
-    const isError = noticeDialog.title.includes('Không thể');
+    const isError =
+      noticeDialog.title === t('doctor_detail.patient_update_error_title', 'Không thể cập nhật hồ sơ') ||
+      noticeDialog.title ===
+        t('doctor_detail.patient_create_error_title', 'Không thể lưu hồ sơ bệnh nhân') ||
+      noticeDialog.title.includes('Không thể');
     setNoticeDialog({ visible: false, title: '', body: '' });
     if (!isError) {
       onSuccess(isEditMode && initialPatientId ? initialPatientId : code.trim().toUpperCase());
@@ -337,7 +359,11 @@ export const PatientFormModal: React.FC<PatientFormModalProps> = ({
       style={[styles.container, { backgroundColor: colors.bg.app }]}
     >
       <TopBar
-        title={isEditMode ? 'Sửa thông tin bệnh nhân' : t('doctor_detail.patient_form_title')}
+        title={
+          isEditMode
+            ? t('doctor_detail.patient_edit_title', 'Sửa thông tin bệnh nhân')
+            : t('doctor_detail.patient_form_title')
+        }
         type="modal"
         onClosePress={handleClose}
       />
@@ -358,7 +384,10 @@ export const PatientFormModal: React.FC<PatientFormModalProps> = ({
           style={{ marginBottom: spacing.xs }}
         >
           {isEditMode
-            ? 'Cập nhật thông tin hành chính của bệnh nhân. Mã bệnh nhân không thể thay đổi.'
+            ? t(
+                'doctor_detail.patient_edit_desc',
+                'Cập nhật thông tin bệnh nhân. Không thể đổi mã bệnh nhân.',
+              )
             : t('doctor_detail.patient_form_desc')}
         </AppText>
 
@@ -375,7 +404,7 @@ export const PatientFormModal: React.FC<PatientFormModalProps> = ({
           placeholder={t('doctor_detail.patient_code_placeholder')}
           helper={
             isEditMode
-              ? 'Mã định danh bệnh nhân cố định không được phép chỉnh sửa.'
+              ? t('doctor_detail.patient_code_locked_helper', 'Mã bệnh nhân cố định, không sửa được.')
               : t('doctor_detail.patient_code_helper')
           }
           error={errors.code}
@@ -474,7 +503,11 @@ export const PatientFormModal: React.FC<PatientFormModalProps> = ({
         />
 
         <Button
-          label={isEditMode ? 'Lưu thay đổi' : t('doctor_detail.patient_save_btn')}
+          label={
+            isEditMode
+              ? t('doctor_detail.patient_edit_save_btn', 'Lưu thay đổi')
+              : t('doctor_detail.patient_save_btn')
+          }
           variant="primary"
           size="L"
           onPress={handleSave}

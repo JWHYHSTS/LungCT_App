@@ -839,7 +839,7 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
     { key: 'orig', label: t('doctor_detail.ai_mode_orig', 'Ảnh gốc') },
     { key: 'cam', label: t('doctor_detail.ai_mode_cam', 'Grad-CAM') },
     ...(currentSuspiciousOverlayUri || currentSuspiciousCount > 0
-      ? [{ key: 'boxes', label: 'Vùng ảnh hưởng cao' }]
+      ? [{ key: 'boxes', label: t('doctor_detail.ai_mode_high_impact', 'Vùng ảnh hưởng cao') }]
       : []),
   ];
 
@@ -872,7 +872,9 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
     try {
       const available = await Sharing.isAvailableAsync();
       if (!available) {
-        throw new Error('Thiết bị không hỗ trợ bảng chia sẻ hệ thống Android.');
+        throw new Error(
+          t('doctor_detail.ai_share_unsupported', 'Thiết bị không hỗ trợ chia sẻ tệp.'),
+        );
       }
       await Sharing.shareAsync(shareUri, {
         dialogTitle: t('doctor_detail.ai_share_dialog_title', {
@@ -888,7 +890,7 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
         body:
           err instanceof Error
             ? err.message
-            : 'Không thể mở bảng chia sẻ hệ thống cho lát cắt này.',
+            : t('doctor_detail.ai_share_error_fallback', 'Không thể mở chia sẻ cho ảnh này.'),
       });
     }
   };
@@ -1017,8 +1019,11 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
         {isZeroCam && !isFail && (
           <View style={{ marginVertical: spacing.sm }}>
             <Banner
-              title="Không tạo được bản đồ nhiệt nổi bật"
-              body="Ảnh này không có vùng nhiệt nổi bật trên bản đồ Grad-CAM."
+              title={t('doctor_detail.ai_zero_cam_title', 'Không tạo được bản đồ nhiệt nổi bật')}
+              body={t(
+                'doctor_detail.ai_zero_cam_body',
+                'Ảnh này không có vùng nhiệt nổi bật trên bản đồ Grad-CAM.',
+              )}
               type="info"
             />
           </View>
@@ -1027,8 +1032,11 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
         {isPending && !isFail && (
           <View style={{ marginVertical: spacing.sm }}>
             <Banner
-              title="Chưa phân tích AI"
-              body='Ảnh CT này chưa được phân tích. Bấm "Phân tích ảnh CT này" bên dưới để chạy AI trên điện thoại.'
+              title={t('doctor_detail.ai_pending_title', 'Chưa phân tích AI')}
+              body={t(
+                'doctor_detail.ai_pending_body',
+                'Ảnh CT này chưa được phân tích. Bấm nút bên dưới để chạy AI trên điện thoại.',
+              )}
               type="info"
             />
           </View>
@@ -1040,10 +1048,13 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
               title={t('doctor_detail.ai_banner_nocam_title', 'Không có bản đồ Grad-CAM')}
               body={
                 activeImage.status === 'passNoCam' && !onDeviceResult
-                  ? 'Lát cắt này được phân tích trước khi cập nhật tính năng Grad-CAM on-device. Vui lòng bấm nút phân tích bên dưới để tạo bản đồ nhiệt.'
+                  ? t(
+                      'doctor_detail.ai_banner_nocam_legacy',
+                      'Ảnh này được phân tích trước khi có Grad-CAM. Bấm phân tích lại để tạo bản đồ nhiệt.',
+                    )
                   : t(
                       'doctor_detail.ai_banner_nocam_body',
-                      'Lát cắt này không có bản đồ nhiệt do độ tin cậy thấp hoặc chưa được tính toán.',
+                      'Ảnh này không có bản đồ nhiệt hoặc chưa được tính toán.',
                     )
               }
               type="warning"
@@ -1168,7 +1179,7 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
                   color={ANNOTATION_PIN_WHITE}
                   style={{ fontWeight: '700' }}
                 >
-                  BÁC SĨ
+                  {t('doctor_detail.annotation_doctor_tag', 'BÁC SĨ')}
                 </AppText>
               </View>
             </View>
@@ -1197,7 +1208,13 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
                     }
                   >
                     <AppText variant="labelM" color={colors.text.primary}>
-                      {`Điểm #${idx + 1} (${Math.round(ann.xRatio * 100)}%, ${Math.round(ann.yRatio * 100)}%): ${ann.note}`}
+                      {t('doctor_detail.annotation_point_item', {
+                        index: idx + 1,
+                        x: Math.round(ann.xRatio * 100),
+                        y: Math.round(ann.yRatio * 100),
+                        note: ann.note,
+                        defaultValue: `Điểm #${idx + 1} (${Math.round(ann.xRatio * 100)}%, ${Math.round(ann.yRatio * 100)}%): ${ann.note}`,
+                      })}
                     </AppText>
                   </TouchableOpacity>
                   <TouchableOpacity
@@ -1267,7 +1284,10 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
                     color={colors.text.inverse}
                     style={{ fontWeight: 'bold' }}
                   >
-                    {`${currentSuspiciousCount} vùng ảnh hưởng cao`}
+                    {t('doctor_detail.high_impact_count_badge', {
+                      count: currentSuspiciousCount,
+                      defaultValue: `${currentSuspiciousCount} vùng ảnh hưởng cao`,
+                    })}
                   </AppText>
                 </View>
               )}
@@ -1330,8 +1350,8 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
                 marginBottom: spacing.xs,
               }}
             >
-              <AppText variant="titleS" style={{ color: colors.text.primary }}>
-                Vùng ảnh hưởng cao (Grad-CAM)
+              <AppText variant="titleS" style={{ color: colors.text.primary, flex: 1, flexShrink: 1 }}>
+                {t('doctor_detail.high_impact_section_title', 'Vùng ảnh hưởng cao (Grad-CAM)')}
               </AppText>
               <View
                 style={{
@@ -1349,7 +1369,9 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
                   color={colors.text.inverse}
                   style={{ fontWeight: 'bold' }}
                 >
-                  {activeImage.aiClass === 'Benign' ? 'BENIGN (CAM)' : 'MALIGNANT (ĐỎ)'}
+                  {activeImage.aiClass === 'Benign'
+                    ? t('doctor_detail.high_impact_badge_benign', 'BENIGN (CAM)')
+                    : t('doctor_detail.high_impact_badge_malignant', 'MALIGNANT (ĐỎ)')}
                 </AppText>
               </View>
             </View>
@@ -1366,8 +1388,10 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
                 <View
                   style={{
                     flexDirection: 'row',
+                    flexWrap: 'wrap',
                     justifyContent: 'space-between',
                     alignItems: 'center',
+                    gap: 8,
                   }}
                 >
                   <AppText
@@ -1378,16 +1402,29 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
                           ? SUSPICIOUS_COLOR_BENIGN
                           : SUSPICIOUS_COLOR_MALIGNANT,
                       fontWeight: 'bold',
+                      flexShrink: 1,
                     }}
                   >
-                    {`Vùng #${region.id}: Khung [x=${region.x}, y=${region.y}, w=${region.w}, h=${region.h}]`}
+                    {t('doctor_detail.high_impact_region_box', {
+                      id: region.id,
+                      x: region.x,
+                      y: region.y,
+                      w: region.w,
+                      h: region.h,
+                      defaultValue: `Vùng #${region.id}: Khung [x=${region.x}, y=${region.y}, w=${region.w}, h=${region.h}]`,
+                    })}
                   </AppText>
                   <AppText variant="labelM" style={{ color: colors.text.link, fontWeight: '600' }}>
                     {`CAM max: ${region.camMax.toFixed(2)}`}
                   </AppText>
                 </View>
                 <AppText variant="caption" color={colors.text.secondary} style={{ marginTop: 2 }}>
-                  {`Diện tích: ${region.areaPx} px (${(region.areaRatio * 100).toFixed(2)}% lát cắt) · CAM TB: ${region.camMean.toFixed(2)}`}
+                  {t('doctor_detail.high_impact_region_area', {
+                    areaPx: region.areaPx,
+                    ratio: (region.areaRatio * 100).toFixed(2),
+                    camMean: region.camMean.toFixed(2),
+                    defaultValue: `Diện tích: ${region.areaPx} px (${(region.areaRatio * 100).toFixed(2)}% lát cắt) · CAM TB: ${region.camMean.toFixed(2)}`,
+                  })}
                 </AppText>
               </View>
             ))}
@@ -1405,9 +1442,10 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
                 color={colors.text.secondary}
                 style={{ fontStyle: 'italic', fontSize: 11 }}
               >
-                * Grad-CAM (≥ 50%) chỉ cho biết vùng ảnh mà mô hình dựa vào nhiều nhất khi đưa ra dự
-                đoán để bác sĩ tự kiểm tra xem mô hình có nhìn vào vùng hợp lý hay không — không
-                dùng để xác định vị trí tổn thương.
+                {t(
+                  'doctor_detail.high_impact_disclaimer',
+                  '* Grad-CAM (≥ 50%) thể hiện vùng ảnh mô hình dựa vào nhiều khi dự đoán, không phải vị trí khối u.',
+                )}
               </AppText>
             </View>
           </View>
@@ -1667,7 +1705,7 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
             >
               {t(
                 'ai_feedback.policy_note',
-                'Phản hồi gắn với đúng phiên bản ảnh và mã kết quả AI hiện tại; không tự huấn luyện lại mô hình và không phải nhãn chuẩn lâm sàng khi chưa xác minh độc lập.',
+                'Phản hồi lưu riêng theo ảnh và kết quả AI, không tự huấn luyện lại mô hình.',
               )}
             </AppText>
           </View>
@@ -1719,14 +1757,14 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
                 ? onDeviceResult.gradcamAvailable
                   ? t('doctor_detail.at', 'Đạt')
                   : onDeviceResult.gradcamStatus === 'ZERO_CAM'
-                    ? 'Không có vùng nổi bật'
+                    ? t('doctor_detail.gradcam_no_highlight', 'Không có vùng nổi bật')
                     : t('doctor_detail.khong_kha_dung', 'Không khả dụng')
                 : hasCam
                   ? t('doctor_detail.at', 'Đạt')
                   : isZeroCam
-                    ? 'Không có vùng nổi bật'
+                    ? t('doctor_detail.gradcam_no_highlight', 'Không có vùng nổi bật')
                     : isPending
-                      ? 'Chưa phân tích'
+                      ? t('doctor_detail.ai_status_pending', 'Chưa phân tích')
                       : t('doctor_detail.khong_kha_dung', 'Không khả dụng')}
             </AppText>
           </View>
@@ -1881,7 +1919,11 @@ export const AIImageResultScreen: React.FC<AIImageResultScreenProps> = ({
         <View style={{ gap: spacing.sm, paddingBottom: spacing.md }}>
           {pendingAnnotationPoint && (
             <AppText variant="caption" color={colors.text.secondary}>
-              {`Vị trí đã đánh dấu: X = ${Math.round(pendingAnnotationPoint.xRatio * 100)}%, Y = ${Math.round(pendingAnnotationPoint.yRatio * 100)}% (tách biệt độc lập với vùng AI gợi ý)`}
+              {t('doctor_detail.annotation_marked_pos', {
+                x: Math.round(pendingAnnotationPoint.xRatio * 100),
+                y: Math.round(pendingAnnotationPoint.yRatio * 100),
+                defaultValue: `Vị trí đã đánh dấu: X = ${Math.round(pendingAnnotationPoint.xRatio * 100)}%, Y = ${Math.round(pendingAnnotationPoint.yRatio * 100)}% (tách biệt với vùng AI)`,
+              })}
             </AppText>
           )}
           <TextField

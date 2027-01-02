@@ -88,8 +88,13 @@ export const AdminStatsScreen: React.FC = () => {
             accessibilityLabel={t('admin.notifications', 'Thông báo')}
             onPress={() => {
               notifyLocalSystem(
-                'LungCT — Thông báo Thống kê Quản trị (FCM)',
-                `Hệ thống hiện có ${stats.activeDoctors} bác sĩ hoạt động, ${stats.pendingDoctors} tài khoản chờ duyệt và ${stats.completedCases} ca hoàn tất.`,
+                t('admin.notif_stats_title', 'LungCT — Thông báo thống kê'),
+                t('admin.notif_stats_summary', {
+                  active: stats.activeDoctors,
+                  pending: stats.pendingDoctors,
+                  completed: stats.completedCases,
+                  defaultValue: `Hiện có ${stats.activeDoctors} bác sĩ hoạt động, ${stats.pendingDoctors} chờ duyệt và ${stats.completedCases} ca hoàn tất.`,
+                }),
               ).catch(() => {});
               setShowNotifDialog(true);
             }}
@@ -246,7 +251,12 @@ export const AdminStatsScreen: React.FC = () => {
         visible={showNotifDialog}
         type="default"
         title={t('admin.notifications_fcm_title', 'Thông báo hệ thống Quản trị (FCM)')}
-        body={`Dịch vụ Firebase Cloud Messaging đang hoạt động. Thống kê hiện tại: ${stats.activeDoctors} bác sĩ hoạt động, ${stats.pendingDoctors} chờ duyệt, ${stats.analyzedImages} ảnh đã phân tích.`}
+        body={t('admin.notif_stats_dialog_body', {
+          active: stats.activeDoctors,
+          pending: stats.pendingDoctors,
+          analyzed: stats.analyzedImages,
+          defaultValue: `Thông báo đang hoạt động. Thống kê: ${stats.activeDoctors} bác sĩ hoạt động, ${stats.pendingDoctors} chờ duyệt, ${stats.analyzedImages} ảnh đã phân tích.`,
+        })}
         confirmLabel={t('common.understood', 'Đã hiểu')}
         onConfirm={() => setShowNotifDialog(false)}
         onCancel={() => setShowNotifDialog(false)}

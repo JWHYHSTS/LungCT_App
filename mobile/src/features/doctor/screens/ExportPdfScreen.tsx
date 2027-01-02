@@ -46,7 +46,7 @@ export type ExportedPdfItem = ExportedPdfResult & {
  * - Tùy chọn cấu hình:
  *   + Ngôn ngữ báo cáo: Tiếng Việt (vi) / English (en) - tách biệt hoàn toàn khỏi ngôn ngữ giao diện app.
  *   + Tùy chọn đính kèm: [x] Kèm hình ảnh bản đồ nhiệt Grad-CAM.
- *   + Phiên bản báo cáo: V1.0 (Tiêu chuẩn lâm sàng).
+ *   + Phiên bản biểu mẫu: Mẫu phiếu 1.0.
  * - Biên dịch file PDF vật lý on-device bằng PdfReportService (expo-print).
  * - Danh sách lịch sử các file PDF đã tạo trong ca bệnh này.
  * - Thao tác "Chia sẻ báo cáo":
@@ -66,7 +66,7 @@ export const ExportPdfScreen: React.FC<ExportPdfScreenProps> = ({ caseId, onBack
   const [pdfLanguage, setPdfLanguage] = useState<'vi' | 'en'>('vi');
   const [includeGradCam, setIncludeGradCam] = useState<boolean>(true);
   const [includeSuspiciousOverlay, setIncludeSuspiciousOverlay] = useState<boolean>(true);
-  const [pdfVersion] = useState<string>('V1.0 - Tiêu chuẩn lâm sàng');
+  const pdfVersion = t('doctor_detail.pdf_template_version', 'Mẫu phiếu 1.0');
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
 
   // Danh sách PDF đã xuất lưu bền vững (Chính sách 3A: loại bỏ placeholder mẫu cũ)
@@ -330,7 +330,9 @@ export const ExportPdfScreen: React.FC<ExportPdfScreenProps> = ({ caseId, onBack
       setNoticeDialog({
         visible: true,
         title: t('doctor_detail.pdf_error_title', 'Không tạo được phiếu PDF'),
-        body: err?.message || 'Không tạo được phiếu PDF. Vui lòng thử lại.',
+        body:
+          err?.message ||
+          t('doctor_detail.pdf_error_fallback', 'Không tạo được phiếu PDF. Vui lòng thử lại.'),
       });
     } finally {
       setIsGenerating(false);
@@ -372,7 +374,9 @@ export const ExportPdfScreen: React.FC<ExportPdfScreenProps> = ({ caseId, onBack
       setNoticeDialog({
         visible: true,
         title: t('doctor_detail.pdf_share_error_title', 'Không thể chia sẻ'),
-        body: err?.message || 'Hệ điều hành không hỗ trợ hoặc người dùng đã hủy chia sẻ.',
+        body:
+          err?.message ||
+          t('doctor_detail.pdf_share_error_fallback', 'Không thể chia sẻ phiếu PDF lúc này.'),
       });
     }
   };
@@ -390,7 +394,9 @@ export const ExportPdfScreen: React.FC<ExportPdfScreenProps> = ({ caseId, onBack
       setNoticeDialog({
         visible: true,
         title: t('doctor_detail.pdf_print_error_title', 'Lỗi in ấn'),
-        body: err?.message || 'Không thể kết nối máy in hệ thống. Vui lòng thử lại.',
+        body:
+          err?.message ||
+          t('doctor_detail.pdf_print_error_fallback', 'Không thể kết nối máy in. Vui lòng thử lại.'),
       });
     }
   };
@@ -477,10 +483,16 @@ export const ExportPdfScreen: React.FC<ExportPdfScreenProps> = ({ caseId, onBack
 
           {/* Phiên bản biểu mẫu */}
           <View style={styles.metaRow}>
-            <AppText variant="caption" color={colors.text.secondary}>
+            <AppText
+              variant="caption"
+              color={colors.text.secondary}
+              style={{ flex: 1, flexShrink: 1 }}
+            >
               {t('doctor_detail.pdf_template_label', 'Phiên bản biểu mẫu')}
             </AppText>
-            <AppText variant="labelM">{pdfVersion}</AppText>
+            <AppText variant="labelM" style={{ flexShrink: 0, textAlign: 'right' }}>
+              {pdfVersion}
+            </AppText>
           </View>
 
           {isGenerating ? (
@@ -506,13 +518,13 @@ export const ExportPdfScreen: React.FC<ExportPdfScreenProps> = ({ caseId, onBack
 
         {/* Danh sách các bản PDF đã xuất */}
         <View style={styles.sectionHeader}>
-          <AppText variant="titleS">
+          <AppText variant="titleS" style={{ flexShrink: 1 }}>
             {t('doctor_detail.pdf_history_title', {
               count: exportedList.length,
               defaultValue: `Tài liệu đã tạo (${exportedList.length})`,
             })}
           </AppText>
-          <AppText variant="caption" color={colors.text.secondary}>
+          <AppText variant="caption" color={colors.text.secondary} style={{ flexShrink: 1 }}>
             {t('doctor_detail.pdf_persisted_tag', 'Lưu trữ an toàn trên thiết bị')}
           </AppText>
         </View>
@@ -554,7 +566,7 @@ export const ExportPdfScreen: React.FC<ExportPdfScreenProps> = ({ caseId, onBack
                 },
               ]}
             >
-              <View style={{ flex: 1, marginRight: spacing.sm }}>
+              <View style={{ flex: 1, minWidth: 180 }}>
                 <AppText variant="labelL" style={{ color: colors.text.primary }}>
                   {item.fileName}
                 </AppText>
@@ -576,7 +588,7 @@ export const ExportPdfScreen: React.FC<ExportPdfScreenProps> = ({ caseId, onBack
                   />
                 </View>
               </View>
-              <View style={{ flexDirection: 'row', gap: spacing.xs, alignItems: 'center' }}>
+              <View style={styles.pdfItemActions}>
                 <Button
                   label={t('doctor_detail.pdf_print_btn', 'In')}
                   variant="tertiary"
@@ -693,20 +705,33 @@ const styles = StyleSheet.create({
   },
   metaRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 12,
     paddingVertical: 4,
   },
   sectionHeader: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 12,
     marginBottom: 8,
   },
   pdfItemCard: {
     borderWidth: 1,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 10,
+  },
+  pdfItemActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    alignItems: 'center',
   },
   privacyNoteBox: {
     borderWidth: 1,

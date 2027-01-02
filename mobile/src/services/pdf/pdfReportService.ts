@@ -21,7 +21,7 @@ export const FALLBACK_CT_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(
 
 /**
  * Dịch vụ biên dịch và xuất báo cáo y tế chẩn đoán hình ảnh PDF cục bộ (On-Device Local-First).
- * - Sử dụng expo-print để render template HTML chuẩn y khoa sang tệp PDF vật lý.
+ * - Sử dụng expo-print để tạo tệp PDF trên thiết bị từ mẫu HTML của LungCT.
  * - Sử dụng expo-sharing để mở bảng chia sẻ hệ thống Android System Share Sheet.
  * - Tuyệt đối không gửi dữ liệu bệnh nhân hay file PDF lên server trung gian.
  */

@@ -171,31 +171,39 @@ export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({
           </View>
 
           <View style={[styles.metaRow, { marginTop: spacing.md }]}>
-            <AppText variant="bodyS" style={{ color: colors.text.secondary }}>
+            <AppText variant="bodyS" style={[styles.metaLabel, { color: colors.text.secondary }]}>
               {t('ui.noi_cong_tac_2', 'Nơi công tác')}
             </AppText>
-            <AppText variant="bodyM">{doctorWorkplace}</AppText>
+            <AppText variant="bodyM" style={styles.metaValue}>
+              {doctorWorkplace}
+            </AppText>
           </View>
 
           <View style={[styles.metaRow, { marginTop: spacing.xs }]}>
-            <AppText variant="bodyS" style={{ color: colors.text.secondary }}>
+            <AppText variant="bodyS" style={[styles.metaLabel, { color: colors.text.secondary }]}>
               {t('ui.chuyen_khoa_2', 'Chuyên khoa')}
             </AppText>
-            <AppText variant="bodyM">{doctorSpecialty}</AppText>
+            <AppText variant="bodyM" style={styles.metaValue}>
+              {doctorSpecialty}
+            </AppText>
           </View>
 
           <View style={[styles.metaRow, { marginTop: spacing.xs }]}>
-            <AppText variant="bodyS" style={{ color: colors.text.secondary }}>
+            <AppText variant="bodyS" style={[styles.metaLabel, { color: colors.text.secondary }]}>
               {t('profile_edit.phone_label', 'Số điện thoại')}
             </AppText>
-            <AppText variant="bodyM">{user?.phone || '—'}</AppText>
+            <AppText variant="bodyM" style={styles.metaValue}>
+              {user?.phone || '—'}
+            </AppText>
           </View>
 
           <View style={[styles.metaRow, { marginTop: spacing.xs }]}>
-            <AppText variant="bodyS" style={{ color: colors.text.secondary }}>
+            <AppText variant="bodyS" style={[styles.metaLabel, { color: colors.text.secondary }]}>
               {t('ui.vai_tro', 'Vai trò')}
             </AppText>
-            <AppText variant="bodyM">{doctorRole}</AppText>
+            <AppText variant="bodyM" style={styles.metaValue}>
+              {doctorRole}
+            </AppText>
           </View>
 
           <View style={[styles.statusBadgeWrapper, { marginTop: spacing.sm }]}>
@@ -252,8 +260,14 @@ export const DoctorProfileScreen: React.FC<DoctorProfileScreenProps> = ({
               showFeatureNotice(
                 t('admin.action_change_password', 'Đổi mật khẩu'),
                 ok
-                  ? `Liên kết đặt lại mật khẩu đã được gửi tới email ${user.email}. Vui lòng kiểm tra hòm thư (kể cả Spam) để đổi mật khẩu.`
-                  : 'Không thể gửi email đổi mật khẩu. Vui lòng kiểm tra kết nối mạng.',
+                  ? t('auth.reset_password_sent_body', {
+                      email: user.email,
+                      defaultValue: `Đã gửi liên kết đặt lại mật khẩu tới ${user.email}. Hãy kiểm tra hộp thư (kể cả Spam).`,
+                    })
+                  : t(
+                      'auth.reset_password_failed_body',
+                      'Không gửi được email đổi mật khẩu. Hãy kiểm tra mạng và thử lại.',
+                    ),
               );
             }}
             style={{ marginBottom: spacing.xs }}
@@ -463,7 +477,16 @@ const styles = StyleSheet.create({
   metaRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
+    gap: 12,
+  },
+  metaLabel: {
+    flexShrink: 0,
+  },
+  metaValue: {
+    flex: 1,
+    flexShrink: 1,
+    textAlign: 'right',
   },
   statusBadgeWrapper: {
     alignSelf: 'flex-start',

@@ -193,7 +193,9 @@ export const AccountDeletionScreen: React.FC<AccountDeletionScreenProps> = ({ on
     try {
       const res = await cancelMyDeletionRequest(uid, latestRequest.requestId);
       if (!res.success) {
-        setErrorMsg(res.error || 'Không thể hủy yêu cầu.');
+        setErrorMsg(
+          res.error || t('account_deletion.cancel_failed', 'Không thể hủy yêu cầu.'),
+        );
         return;
       }
       setLatestRequest({
@@ -223,17 +225,31 @@ export const AccountDeletionScreen: React.FC<AccountDeletionScreenProps> = ({ on
       await logout();
     } catch (err: unknown) {
       setErrorMsg(
-        err instanceof Error ? err.message : 'Không thể dọn dữ liệu cục bộ trên thiết bị.',
+        err instanceof Error
+          ? err.message
+          : t('account_deletion.local_wipe_failed', 'Không thể dọn dữ liệu trên máy.'),
       );
       setIsSubmitting(false);
     }
   };
 
   const impactItems = [
-    'Tài khoản đăng nhập sẽ bị xóa sau khi quản trị viên hoàn tất xử lý.',
-    'Hồ sơ cá nhân, vai trò và thông báo của tài khoản sẽ bị xóa.',
-    'Dữ liệu bệnh nhân, ca, ảnh CT, phiếu PDF và phản hồi AI sẽ bị xóa vĩnh viễn trên đám mây sau khi duyệt.',
-    'Dữ liệu trên máy gồm hồ sơ, ảnh CT, Grad-CAM, phiếu PDF và phiên đăng nhập.',
+    t(
+      'account_deletion.impact_item_1',
+      'Tài khoản đăng nhập sẽ bị xóa sau khi quản trị viên hoàn tất xử lý.',
+    ),
+    t(
+      'account_deletion.impact_item_2',
+      'Hồ sơ cá nhân, vai trò và thông báo của tài khoản sẽ bị xóa.',
+    ),
+    t(
+      'account_deletion.impact_item_3',
+      'Dữ liệu bệnh nhân, ca, ảnh CT, phiếu PDF và phản hồi AI sẽ bị xóa vĩnh viễn trên đám mây sau khi duyệt.',
+    ),
+    t(
+      'account_deletion.impact_item_4',
+      'Dữ liệu trên máy gồm hồ sơ, ảnh CT, Grad-CAM, phiếu PDF và phiên đăng nhập.',
+    ),
   ];
 
   return (

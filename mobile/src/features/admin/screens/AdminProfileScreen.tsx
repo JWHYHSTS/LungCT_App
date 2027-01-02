@@ -165,8 +165,14 @@ export const AdminProfileScreen: React.FC<AdminProfileScreenProps> = ({
                 visible: true,
                 title: t('admin.action_change_password', 'Đổi mật khẩu'),
                 body: ok
-                  ? `Liên kết đặt lại mật khẩu đã được gửi tới email ${adminEmail}. Vui lòng kiểm tra hòm thư (kể cả Spam) để đổi mật khẩu.`
-                  : 'Không thể gửi email đặt lại mật khẩu. Vui lòng kiểm tra kết nối mạng và thử lại.',
+                  ? t('auth.reset_password_sent_body', {
+                      email: adminEmail,
+                      defaultValue: `Đã gửi liên kết đặt lại mật khẩu tới ${adminEmail}. Hãy kiểm tra hộp thư (kể cả Spam).`,
+                    })
+                  : t(
+                      'auth.reset_password_failed_body',
+                      'Không gửi được email đổi mật khẩu. Hãy kiểm tra mạng và thử lại.',
+                    ),
               });
             }}
             style={{ marginBottom: spacing.xs }}

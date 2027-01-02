@@ -135,15 +135,21 @@ export const DoctorPatientsScreen: React.FC<DoctorPatientsScreenProps> = ({
             />
             <IconButton
               name="notifications"
-              accessibilityLabel="Thông báo hệ thống"
+              accessibilityLabel={t('common.notif_title', 'Thông báo hệ thống')}
               onPress={() => {
                 notifyLocalSystem(
-                  'LungCT — Thông báo',
-                  'Thông báo đang bật trên máy này để nhận cập nhật duyệt tài khoản và đồng bộ.',
+                  t('common.notif_local_title', 'LungCT — Thông báo'),
+                  t(
+                    'common.notif_local_body',
+                    'Thông báo đang bật trên máy này để nhận cập nhật duyệt tài khoản và đồng bộ.',
+                  ),
                 ).catch(() => {});
                 showFeatureNotice(
-                  'Thông báo hệ thống',
-                  'Thông báo trên thiết bị đang bật. Một thông báo kiểm tra vừa được gửi.',
+                  t('common.notif_title', 'Thông báo hệ thống'),
+                  t(
+                    'common.notif_dialog_body',
+                    'Thông báo trên thiết bị đang bật. Một thông báo kiểm tra vừa được gửi.',
+                  ),
                 );
               }}
             />

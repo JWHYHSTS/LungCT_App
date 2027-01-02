@@ -184,9 +184,18 @@ export const AdminAccountsScreen: React.FC<AdminAccountsScreenProps> = ({ onNavi
             onPress={() => {
               const summaryText =
                 counts.pending > 0
-                  ? `Hiện có ${counts.pending} tài khoản bác sĩ đang chờ duyệt.`
-                  : 'Không có tài khoản bác sĩ nào đang chờ duyệt.';
-              notifyLocalSystem('LungCT — Thông báo Quản trị', summaryText).catch(() => {});
+                  ? t('admin.notif_pending_summary', {
+                      count: counts.pending,
+                      defaultValue: `Hiện có ${counts.pending} tài khoản bác sĩ đang chờ duyệt.`,
+                    })
+                  : t(
+                      'admin.notif_no_pending_summary',
+                      'Không có tài khoản bác sĩ nào đang chờ duyệt.',
+                    );
+              notifyLocalSystem(
+                t('admin.notif_local_title', 'LungCT — Thông báo quản trị'),
+                summaryText,
+              ).catch(() => {});
               setShowNotifDialog(true);
             }}
           />
@@ -277,8 +286,14 @@ export const AdminAccountsScreen: React.FC<AdminAccountsScreenProps> = ({ onNavi
         title={t('admin.notifications_fcm_title', 'Thông báo hệ thống Quản trị (FCM)')}
         body={
           counts.pending > 0
-            ? `Kênh thông báo Firebase Cloud Messaging đang hoạt động. Hiện có ${counts.pending} tài khoản bác sĩ đang chờ phê duyệt.`
-            : 'Kênh thông báo Firebase Cloud Messaging đang hoạt động. Hiện không có tài khoản bác sĩ nào đang chờ phê duyệt.'
+            ? t('admin.notif_dialog_pending', {
+                count: counts.pending,
+                defaultValue: `Thông báo đang hoạt động. Hiện có ${counts.pending} tài khoản bác sĩ chờ duyệt.`,
+              })
+            : t(
+                'admin.notif_dialog_no_pending',
+                'Thông báo đang hoạt động. Không có tài khoản bác sĩ nào chờ duyệt.',
+              )
         }
         confirmLabel={t('common.understood', 'Đã hiểu')}
         onConfirm={() => setShowNotifDialog(false)}

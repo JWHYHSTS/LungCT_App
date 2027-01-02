@@ -211,11 +211,14 @@ export const CaseDetailScreen: React.FC<CaseDetailScreenProps> = ({
   const completeDisabledReason = isImageEmpty
     ? t('doctor_detail.case_complete_disabled_reason')
     : isRunning
-      ? 'Đang phân tích — chờ xong hoặc hủy trước khi hoàn tất.'
+      ? t(
+          'doctor_detail.case_complete_running_reason',
+          'Đang phân tích — chờ xong hoặc dừng trước khi hoàn tất.',
+        )
       : isTrashed
-        ? 'Ca bệnh đang trong thùng rác (Chỉ đọc).'
+        ? t('doctor_detail.case_complete_trashed_reason', 'Ca đang trong thùng rác, chỉ xem được.')
         : currentCase.status !== 'DRAFT'
-          ? 'Ca bệnh đã được hoàn tất trước đó.'
+          ? t('doctor_detail.case_complete_already_reason', 'Ca đã hoàn tất trước đó.')
           : undefined;
 
   const handleConfirmDeleteImage = async () => {
@@ -228,7 +231,7 @@ export const CaseDetailScreen: React.FC<CaseDetailScreenProps> = ({
       setNoticeDialog({
         visible: true,
         title: t('doctor_detail.case_image_delete_error', 'Không thể xóa ảnh'),
-        body: res.reason || 'Có lỗi xảy ra khi xóa lát cắt.',
+        body: res.reason || t('doctor_detail.case_image_delete_error_body', 'Không xóa được ảnh CT.'),
       });
       return;
     }
@@ -497,12 +500,19 @@ export const CaseDetailScreen: React.FC<CaseDetailScreenProps> = ({
     if (refreshedFinal) setCurrentCase(refreshedFinal);
 
     const stopNote = finalProgress.stoppedByUser
-      ? '\n(Hàng đợi đã được dừng an toàn theo yêu cầu; các kết quả đã hoàn thành vẫn được giữ nguyên.)'
+      ? `\n${t('multi_image.batch_stopped_note', '(Đã dừng hàng đợi an toàn; các kết quả xong vẫn được giữ nguyên.)')}`
       : '';
     setNoticeDialog({
       visible: true,
-      title: t('multi_image.batch_done_title', 'Hoàn tất phiên phân tích hàng loạt'),
-      body: `Thành công: ${finalProgress.succeeded}/${finalProgress.total} ảnh · Thất bại: ${finalProgress.failed} · Chưa xử lý: ${finalProgress.pending}.${stopNote}\nLưu ý: Kết quả được lưu riêng biệt cho từng lát cắt CT và chỉ mang tính hỗ trợ tham khảo.`,
+      title: t('multi_image.batch_done_title', 'Hoàn tất phân tích hàng loạt'),
+      body: t('multi_image.batch_done_body', {
+        succeeded: finalProgress.succeeded,
+        total: finalProgress.total,
+        failed: finalProgress.failed,
+        pending: finalProgress.pending,
+        stopNote,
+        defaultValue: `Thành công: ${finalProgress.succeeded}/${finalProgress.total} ảnh · Thất bại: ${finalProgress.failed} · Chưa xử lý: ${finalProgress.pending}.${stopNote}\nKết quả lưu riêng cho từng ảnh CT và chỉ để tham khảo.`,
+      }),
     });
   };
 
@@ -674,7 +684,7 @@ export const CaseDetailScreen: React.FC<CaseDetailScreenProps> = ({
             size="M"
             disabled={isCompleted || isTrashed}
             onPress={() => setShowAddImageSheet(true)}
-            style={{ flex: 1, marginRight: spacing.xs }}
+            style={{ flex: 1, minWidth: 130 }}
           />
           <Button
             label={t('doctor_detail.case_export_pdf_btn')}
@@ -682,7 +692,7 @@ export const CaseDetailScreen: React.FC<CaseDetailScreenProps> = ({
             size="M"
             leadingIcon="pdf-export"
             onPress={() => onNavigateToExportPdf(currentCase.id)}
-            style={{ flex: 1, marginLeft: spacing.xs }}
+            style={{ flex: 1, minWidth: 130 }}
           />
         </View>
 
@@ -701,7 +711,7 @@ export const CaseDetailScreen: React.FC<CaseDetailScreenProps> = ({
             ]}
           >
             <View style={styles.cardRow}>
-              <AppText variant="titleS" style={{ color: colors.text.primary }}>
+              <AppText variant="titleS" style={{ color: colors.text.primary, flex: 1, flexShrink: 1 }}>
                 {t('multi_image.batch_title', 'Phân tích hàng loạt On-Device')}
               </AppText>
               <StatusBadge
@@ -722,7 +732,7 @@ export const CaseDetailScreen: React.FC<CaseDetailScreenProps> = ({
             {isBatchRunning && batchProgress && (
               <View style={{ marginTop: spacing.sm }}>
                 <View style={styles.cardMetaRow}>
-                  <AppText variant="labelM" style={{ color: colors.text.link }}>
+                  <AppText variant="labelM" style={{ color: colors.text.link, flex: 1, flexShrink: 1 }}>
                     {batchProgress.isStopping
                       ? t('multi_image.batch_stopping', 'Đang dừng an toàn sau ảnh hiện tại...')
                       : t('multi_image.batch_progress', {
@@ -731,7 +741,7 @@ export const CaseDetailScreen: React.FC<CaseDetailScreenProps> = ({
                           defaultValue: `Đang phân tích ${Math.min(batchProgress.processed + 1, batchProgress.total)}/${batchProgress.total} ảnh...`,
                         })}
                   </AppText>
-                  <AppText variant="caption" color={colors.text.secondary}>
+                  <AppText variant="caption" color={colors.text.secondary} style={{ flexShrink: 0 }}>
                     {Math.round((batchProgress.processed / Math.max(batchProgress.total, 1)) * 100)}
                     %
                   </AppText>
@@ -802,13 +812,13 @@ export const CaseDetailScreen: React.FC<CaseDetailScreenProps> = ({
 
         {/* Danh sách ảnh lát cắt */}
         <View style={[styles.sectionHeader, { marginTop: spacing.md }]}>
-          <AppText variant="titleS" style={{ flexShrink: 0 }}>
+          <AppText variant="titleS" style={{ flexShrink: 1 }}>
             {t('doctor_detail.case_grid_title', { count: currentCase.images.length })}
           </AppText>
           <AppText
             variant="caption"
             color={colors.text.secondary}
-            style={{ flex: 1, textAlign: 'right' }}
+            style={{ flexShrink: 1, textAlign: 'right' }}
           >
             {t('doctor_detail.case_grid_hint')}
           </AppText>
@@ -885,12 +895,12 @@ export const CaseDetailScreen: React.FC<CaseDetailScreenProps> = ({
 
         {/* Nhận xét của Bác sĩ */}
         <View style={[styles.sectionHeader, { marginTop: spacing.lg }]}>
-          <AppText variant="titleS" style={{ flexShrink: 0 }}>
+          <AppText variant="titleS" style={{ flexShrink: 1 }}>
             {t('doctor_detail.case_notes_section_title')}
           </AppText>
           <AppText
             variant="caption"
-            style={{ color: colors.text.link, flex: 1, textAlign: 'right' }}
+            style={{ color: colors.text.link, flexShrink: 1, textAlign: 'right' }}
           >
             {notesSaveStatus}
           </AppText>
@@ -1100,20 +1110,28 @@ const styles = StyleSheet.create({
   },
   cardRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
+    gap: 8,
   },
   cardMetaRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
+    gap: 12,
   },
   actionButtonsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
   },
   sectionHeader: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 12,
     marginBottom: 8,
   },
   gridContainer: {

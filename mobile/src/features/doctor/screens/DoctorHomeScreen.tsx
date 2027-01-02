@@ -133,12 +133,15 @@ export const DoctorHomeScreen: React.FC<DoctorHomeScreenProps> = ({
     : casesList.filter((c) => c.status === 'COMPLETED').length;
   const recentPatients = isEmpty ? [] : patientsList.slice(0, 3);
 
-  const greetingName = user?.fullName || 'Bác sĩ';
+  const greetingName = user?.fullName || t('ui.bac_si', 'Bác sĩ');
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.bg.app }]}>
       <TopBar
-        title={`Xin chào, ${greetingName}`}
+        title={t('ui.greeting_doctor', {
+          name: greetingName,
+          defaultValue: `Xin chào, ${greetingName}`,
+        })}
         type="root"
         rightActions={
           <View style={styles.topBarActions}>
@@ -149,15 +152,21 @@ export const DoctorHomeScreen: React.FC<DoctorHomeScreenProps> = ({
             />
             <IconButton
               name="notifications"
-              accessibilityLabel="Thông báo hệ thống"
+              accessibilityLabel={t('common.notif_title', 'Thông báo hệ thống')}
               onPress={() => {
                 notifyLocalSystem(
-                  'LungCT — Thông báo',
-                  'Thông báo đang bật trên máy này để nhận cập nhật duyệt tài khoản và đồng bộ.',
+                  t('common.notif_local_title', 'LungCT — Thông báo'),
+                  t(
+                    'common.notif_local_body',
+                    'Thông báo đang bật trên máy này để nhận cập nhật duyệt tài khoản và đồng bộ.',
+                  ),
                 ).catch(() => {});
                 showFeatureNotice(
-                  'Thông báo hệ thống',
-                  'Thông báo trên thiết bị đang bật. Một thông báo kiểm tra vừa được gửi.',
+                  t('common.notif_title', 'Thông báo hệ thống'),
+                  t(
+                    'common.notif_dialog_body',
+                    'Thông báo trên thiết bị đang bật. Một thông báo kiểm tra vừa được gửi.',
+                  ),
                 );
               }}
             />
@@ -213,6 +222,7 @@ export const DoctorHomeScreen: React.FC<DoctorHomeScreenProps> = ({
                 variant="labelM"
                 style={{
                   color: isModelError ? colors.status.danger.fg : colors.text.primary,
+                  flexShrink: 1,
                 }}
               >
                 {isModelError
@@ -302,8 +312,15 @@ export const DoctorHomeScreen: React.FC<DoctorHomeScreenProps> = ({
               caseItem.aiScore !== undefined
                 ? ` (${SCORE_FORMAT_DECISION.format(caseItem.aiScore)})`
                 : '';
-            const aiText = caseItem.aiLabelSummary
-              ? ` · ${caseItem.aiLabelSummary}${scoreText}`
+            const translatedAiLabel = caseItem.aiLabelSummary
+              ? caseItem.aiLabelSummary === 'Ác tính'
+                ? t('label.ac_tinh', 'Ác tính')
+                : caseItem.aiLabelSummary === 'Lành tính'
+                  ? t('label.lanh_tinh', 'Lành tính')
+                  : t('label.binh_thuong', 'Bình thường')
+              : '';
+            const aiText = translatedAiLabel
+              ? ` · ${translatedAiLabel}${scoreText}`
               : ` · ${t('common.unanalyzed', 'Chưa phân tích')}`;
 
             return (
@@ -408,8 +425,12 @@ export const DoctorHomeScreen: React.FC<DoctorHomeScreenProps> = ({
                       onNavigateToCaseDetail(createdCase.id);
                     } else {
                       showFeatureNotice(
-                        'Đã tạo ca mới',
-                        `Đã tạo ca ${createdCase.caseCode} cho bệnh nhân ${p.fullName}.`,
+                        t('doctor_detail.case_created_title', 'Đã tạo ca mới'),
+                        t('doctor_detail.case_created_body', {
+                          code: createdCase.caseCode,
+                          name: p.fullName,
+                          defaultValue: `Đã tạo ca ${createdCase.caseCode} cho bệnh nhân ${p.fullName}.`,
+                        }),
                       );
                     }
                   } catch (createErr) {
@@ -433,7 +454,10 @@ export const DoctorHomeScreen: React.FC<DoctorHomeScreenProps> = ({
               if (onNavigateToCreatePatient) {
                 onNavigateToCreatePatient();
               } else {
-                showFeatureNotice('Thêm bệnh nhân', 'Mở biểu mẫu thêm bệnh nhân mới.');
+                showFeatureNotice(
+                  t('doctor_detail.patient_form_title', 'Thêm bệnh nhân'),
+                  t('doctor_detail.patient_form_desc', 'Nhập thông tin bệnh nhân mới.'),
+                );
               }
             }}
             style={{ marginTop: spacing.sm }}
@@ -488,9 +512,10 @@ const styles = StyleSheet.create({
   rowInline: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
   },
   mockBadge: {
-    marginLeft: 8,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,

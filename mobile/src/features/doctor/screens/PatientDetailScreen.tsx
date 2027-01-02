@@ -148,8 +148,12 @@ export const PatientDetailScreen: React.FC<PatientDetailScreenProps> = ({
     const createdCase = await CaseRepository.createCase(ownerId, patient);
     setNoticeDialog({
       visible: true,
-      title: 'Đã tạo ca mới',
-      body: `Đã tạo thành công ca ${createdCase.caseCode} cho bệnh nhân ${patient.fullName}. Dữ liệu đã được lưu trữ an toàn trong kho mã hóa.`,
+      title: t('doctor_detail.case_created_title', 'Đã tạo ca mới'),
+      body: t('doctor_detail.case_created_body', {
+        code: createdCase.caseCode,
+        name: patient.fullName,
+        defaultValue: `Đã tạo ca ${createdCase.caseCode} cho bệnh nhân ${patient.fullName}.`,
+      }),
       onClose: () => {
         setNoticeDialog({ visible: false, title: '', body: '' });
         onNavigateToCaseDetail(createdCase.id);
@@ -333,15 +337,28 @@ export const PatientDetailScreen: React.FC<PatientDetailScreenProps> = ({
               caseItem.aiScore !== undefined
                 ? ` (${SCORE_FORMAT_DECISION.format(caseItem.aiScore)})`
                 : '';
-            const aiText = caseItem.aiLabelSummary
-              ? ` · ${caseItem.aiLabelSummary}${scoreText}`
+            const translatedAiLabel = caseItem.aiLabelSummary
+              ? caseItem.aiLabelSummary === 'Ác tính'
+                ? t('label.ac_tinh', 'Ác tính')
+                : caseItem.aiLabelSummary === 'Lành tính'
+                  ? t('label.lanh_tinh', 'Lành tính')
+                  : t('label.binh_thuong', 'Bình thường')
+              : '';
+            const aiText = translatedAiLabel
+              ? ` · ${translatedAiLabel}${scoreText}`
               : ` · ${t('label.cho_phan_tich')}`;
 
             return (
               <ListRow
                 key={caseItem.id}
                 title={caseItem.caseCode}
-                subtitle={`Chụp ngày ${caseItem.captureDate} · ${caseItem.imageCount} ảnh · ${statusLabel}${aiText}`}
+                subtitle={t('doctor_detail.patient_case_row_subtitle', {
+                  date: caseItem.captureDate,
+                  count: caseItem.imageCount,
+                  status: statusLabel,
+                  aiText,
+                  defaultValue: `Ngày chụp ${caseItem.captureDate} · ${caseItem.imageCount} ảnh · ${statusLabel}${aiText}`,
+                })}
                 type="case"
                 leadingIcon="cases"
                 badges={

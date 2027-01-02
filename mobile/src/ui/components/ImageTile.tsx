@@ -8,6 +8,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { useTheme } from '../theme';
 import {
   IMAGE_CANVAS,
@@ -48,47 +49,53 @@ export const ImageTile: React.FC<ImageTileProps> = ({
   onPress,
   style,
 }) => {
+  const { t } = useTranslation();
   const { theme } = useTheme();
   const { colors, spacing, radius } = theme;
 
   // Cấu hình nhãn trạng thái và viền theo status
-  let badgeLabel = 'Chờ';
+  let badgeLabel = t('image_tile.pending', 'Chờ');
   let badgeTone: StatusBadgeTone = 'pending';
   let borderColor = colors.border.default;
 
   switch (status) {
     case 'pending':
-      badgeLabel = 'Chờ';
+      badgeLabel = t('image_tile.pending', 'Chờ');
       badgeTone = 'pending';
       break;
     case 'running':
-      badgeLabel = 'Đang chạy';
+      badgeLabel = t('image_tile.running', 'Đang chạy');
       badgeTone = 'brand';
       break;
     case 'pass':
-      badgeLabel = 'Đạt';
+      badgeLabel = t('image_tile.pass', 'Đạt');
       badgeTone = 'success';
       break;
     case 'passNoCam':
-      badgeLabel = 'Thiếu CAM';
+      badgeLabel = t('image_tile.no_cam', 'Thiếu CAM');
       badgeTone = 'warning';
       break;
     case 'fail':
-      badgeLabel = 'Lỗi';
+      badgeLabel = t('image_tile.fail', 'Lỗi');
       badgeTone = 'danger';
       borderColor = colors.status.danger.fg;
       break;
     case 'mock':
-      badgeLabel = 'Giả lập';
+      badgeLabel = t('image_tile.mock', 'Giả lập');
       badgeTone = 'neutral';
       break;
   }
+
+  const sliceTitle = t('image_tile.slice_label', {
+    index,
+    defaultValue: `Ảnh ${index}`,
+  });
 
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`Ảnh ${index}, trạng thái: ${badgeLabel}${aiClass ? `, phân loại: ${aiClass}` : ''}`}
+      accessibilityLabel={`${sliceTitle}, ${badgeLabel}${aiClass ? `, ${aiClass}` : ''}`}
       style={[
         styles.container,
         {
@@ -113,7 +120,7 @@ export const ImageTile: React.FC<ImageTileProps> = ({
       {/* Thông tin mô tả bên dưới ảnh */}
       <View style={[styles.infoWrapper, { padding: spacing.xs, gap: spacing.xxs }]}>
         <AppText variant="labelM" color={colors.text.primary}>
-          {`Ảnh ${index}`}
+          {sliceTitle}
         </AppText>
 
         <View style={styles.badgesCol}>

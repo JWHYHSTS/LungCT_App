@@ -78,8 +78,14 @@ export const StatCard: React.FC<StatCardProps> = ({
       ]}
     >
       <View style={styles.topRow}>
-        <Text style={[typography.labelS, { color: colors.text.secondary }]}>{label}</Text>
-        {icon && <Icon name={icon} size={20} color={iconColor} />}
+        <Text style={[typography.labelS, styles.labelText, { color: colors.text.secondary }]}>
+          {label}
+        </Text>
+        {icon && (
+          <View style={styles.iconWrapper}>
+            <Icon name={icon} size={20} color={iconColor} />
+          </View>
+        )}
       </View>
 
       <Text
@@ -108,7 +114,15 @@ const styles = StyleSheet.create({
   },
   topRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
+    gap: 8,
+  },
+  labelText: {
+    flex: 1,
+    flexShrink: 1,
+  },
+  iconWrapper: {
+    flexShrink: 0,
   },
 });

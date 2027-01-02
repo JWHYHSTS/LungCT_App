@@ -45,7 +45,10 @@ export const DoctorStatsScreen: React.FC<DoctorStatsScreenProps> = ({ initialRan
             unitNotes: {
               caseUnit: 'ca',
               imageUnit: 'ảnh',
-              syncFormulaNote: `Dữ liệu tổng hợp kỳ ${selectedRange} từ SQLite mã hóa nội bộ thiết bị`,
+              syncFormulaNote: t('doctor_stats.sync_formula_note', {
+                range: selectedRange,
+                defaultValue: `Tổng hợp kỳ ${selectedRange} từ dữ liệu đã lưu trên máy`,
+              }),
             },
             isMock: false,
           });
@@ -59,7 +62,7 @@ export const DoctorStatsScreen: React.FC<DoctorStatsScreenProps> = ({ initialRan
     return () => {
       isMounted = false;
     };
-  }, [ownerId, selectedRange]);
+  }, [ownerId, selectedRange, t]);
 
   const [dialogNotice, setDialogNotice] = useState<{
     visible: boolean;
@@ -94,11 +97,14 @@ export const DoctorStatsScreen: React.FC<DoctorStatsScreenProps> = ({ initialRan
       unitNotes: {
         caseUnit: 'ca',
         imageUnit: 'ảnh',
-        syncFormulaNote: `Chưa có dữ liệu phân tích trong kỳ ${selectedRange}`,
+        syncFormulaNote: t('doctor_stats.sync_formula_empty', {
+          range: selectedRange,
+          defaultValue: `Chưa có dữ liệu phân tích trong kỳ ${selectedRange}`,
+        }),
       },
       isMock: false,
     };
-  }, [realStats, selectedRange]);
+  }, [realStats, selectedRange, t]);
 
   const { benign, malignant, normal } = currentStats.labelDistribution;
 
@@ -122,15 +128,21 @@ export const DoctorStatsScreen: React.FC<DoctorStatsScreenProps> = ({ initialRan
             />
             <IconButton
               name="notifications"
-              accessibilityLabel="Thông báo hệ thống"
+              accessibilityLabel={t('common.notif_title', 'Thông báo hệ thống')}
               onPress={() => {
                 notifyLocalSystem(
-                  'LungCT — Thông báo',
-                  'Thông báo đang bật trên máy này để nhận cập nhật duyệt tài khoản và đồng bộ.',
+                  t('common.notif_local_title', 'LungCT — Thông báo'),
+                  t(
+                    'common.notif_local_body',
+                    'Thông báo đang bật trên máy này để nhận cập nhật duyệt tài khoản và đồng bộ.',
+                  ),
                 ).catch(() => {});
                 showFeatureNotice(
-                  'Thông báo hệ thống',
-                  'Thông báo trên thiết bị đang bật. Một thông báo kiểm tra vừa được gửi.',
+                  t('common.notif_title', 'Thông báo hệ thống'),
+                  t(
+                    'common.notif_dialog_body',
+                    'Thông báo trên thiết bị đang bật. Một thông báo kiểm tra vừa được gửi.',
+                  ),
                 );
               }}
             />

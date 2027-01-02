@@ -133,7 +133,7 @@ export const SyncCenterModal: React.FC<SyncCenterModalProps> = ({
           <View style={styles.headerRow}>
             <View style={styles.headerTitleBox}>
               <Icon name="sync" size={20} color={colors.brand.primary} />
-              <AppText variant="titleM" color={colors.text.primary} numberOfLines={1}>
+              <AppText variant="titleM" color={colors.text.primary} style={{ flexShrink: 1 }}>
                 {t('navigation.sync_center', 'Trung tâm đồng bộ')}
               </AppText>
             </View>
@@ -192,28 +192,28 @@ export const SyncCenterModal: React.FC<SyncCenterModalProps> = ({
               </AppText>
 
               <View style={styles.statRow}>
-                <AppText variant="bodyM" color={colors.text.secondary}>
+                <AppText variant="bodyM" color={colors.text.secondary} style={styles.statLabel}>
                   {t('sync.pending_patients', 'Bệnh nhân chờ đồng bộ')}
                 </AppText>
-                <AppText variant="labelL" color={colors.text.primary}>
+                <AppText variant="labelL" color={colors.text.primary} style={styles.statValue}>
                   {stats.pendingPatients}
                 </AppText>
               </View>
 
               <View style={styles.statRow}>
-                <AppText variant="bodyM" color={colors.text.secondary}>
+                <AppText variant="bodyM" color={colors.text.secondary} style={styles.statLabel}>
                   {t('sync.pending_cases', 'Ca chờ đồng bộ')}
                 </AppText>
-                <AppText variant="labelL" color={colors.text.primary}>
+                <AppText variant="labelL" color={colors.text.primary} style={styles.statValue}>
                   {stats.pendingCases}
                 </AppText>
               </View>
 
               <View style={styles.statRow}>
-                <AppText variant="bodyM" color={colors.text.secondary}>
+                <AppText variant="bodyM" color={colors.text.secondary} style={styles.statLabel}>
                   {t('sync.pending_media_backups', 'Ảnh CT và phiếu PDF chờ sao lưu')}
                 </AppText>
-                <AppText variant="labelL" color={colors.text.primary}>
+                <AppText variant="labelL" color={colors.text.primary} style={styles.statValue}>
                   {stats.mediaBackupEnabled === false
                     ? t('cloud_backup.status_off_short', 'Đang tắt')
                     : (stats.pendingMediaBackups ?? 0)}
@@ -223,7 +223,7 @@ export const SyncCenterModal: React.FC<SyncCenterModalProps> = ({
               <Divider style={{ marginVertical: spacing.xs }} />
 
               <View style={styles.statRow}>
-                <AppText variant="labelM" color={colors.text.primary}>
+                <AppText variant="labelM" color={colors.text.primary} style={styles.statLabel}>
                   {t('sync.total_pending', 'Tổng mục chưa đồng bộ')}
                 </AppText>
                 <StatusBadge
@@ -473,13 +473,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
   },
   headerTitleBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    flex: 1,
-    marginRight: 8,
+    flexShrink: 1,
   },
   bodyScroll: {
     flexGrow: 0,
@@ -491,7 +492,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 12,
     paddingVertical: 4,
+  },
+  statLabel: {
+    flex: 1,
+    flexShrink: 1,
+  },
+  statValue: {
+    flexShrink: 0,
+    textAlign: 'right',
   },
   backupRow: {
     flexDirection: 'row',
